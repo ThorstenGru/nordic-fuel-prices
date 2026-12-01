@@ -1455,7 +1455,7 @@ Object.assign(I18N.en, { carPetrol:'Petrol',
   no95:'No petrol 95 price reported for this station', no95Near:'Nearest station with a petrol 95 price: {n}, {d} away, {p}',
   gapLine:'For {f} ({n} stations), sources {o} and {p} differ by a median of {x}', gapP95:'petrol 95', gapDiesel:'diesel',
   deVerified:'Germany: unofficial source, checked against the official feed: {p} % of {n} checks within 1 cent (last {d} days). Source grade stays C.',
-  staleCty:'Prices for {c} were last updated {d} (source temporarily unavailable)' });
+  staleCty:'Prices for {c} were last updated {d} (source temporarily unavailable)', covLow:'Only {p} % of the {n} stations here have a price listed; the others show no price.' });
 Object.assign(I18N.sv, { 
   
   
@@ -1473,7 +1473,7 @@ Object.assign(I18N.sv, { carPetrol:'Bensin',
   no95:'Inget pris för bensin 95 rapporterat för denna station', no95Near:'Närmaste station med pris för bensin 95: {n}, {d} bort, {p}',
   gapLine:'För {f} ({n} stationer) skiljer sig källorna {o} och {p} med en median på {x}', gapP95:'bensin 95', gapDiesel:'diesel',
   deVerified:'Tyskland: inofficiell källa, kontrollerad mot det officiella flödet: {p} % av {n} kontroller inom 1 cent (senaste {d} dagarna). Källbetyget förblir C.',
-  staleCty:'Priserna för {c} uppdaterades senast {d} (källan är tillfälligt otillgänglig)' });
+  staleCty:'Priserna för {c} uppdaterades senast {d} (källan är tillfälligt otillgänglig)', covLow:'Bara {p} % av de {n} stationerna här har ett pris; övriga visar inget pris.' });
 
 // Route planner — French and Spanish (these 29 keys were missing, so the whole Route view showed in English)
 Object.assign(I18N.fr, { routeTab:'Itinéraire', rtPreview:'Aperçu', rtFrom:'Départ', rtTo:'Arrivée', rtPh:'Adresse ou lieu', rtMyLoc:'Ma position', rtPickMap:'Choisir sur la carte',
@@ -3776,6 +3776,21 @@ Object.assign(I18N.es, {
  "noonPast": "Aquí los precios pudieron subir hoy a las 12:00. Repostar antes del mediodía suele ser más barato que justo después."
 });
 // I18N-ES-AUTO-END
+// I18N-DE-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.de, {
+ "covLow": "Nur {p} % der {n} Stationen hier haben einen Preis; die übrigen zeigen keinen Preis."
+});
+// I18N-DE-AUTO-END
+// I18N-FR-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.fr, {
+ "covLow": "Seulement {p} % des {n} stations ici ont un prix ; les autres n’en affichent pas."
+});
+// I18N-FR-AUTO-END
+// I18N-ES-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.es, {
+ "covLow": "Solo el {p} % de las {n} estaciones de aquí tiene precio; el resto no muestra ninguno."
+});
+// I18N-ES-AUTO-END
 let lang = (function () {
   try {
     const saved = localStorage.getItem('efp_lang');
@@ -6039,6 +6054,7 @@ function ctyNote(cc) {
   let h = '';
   const when = String(m.newest_price_at || m.fetched_at || '').slice(0, 10);
   if (m.status === 'stale' && when) h += `<div class="stale">${esc(t('staleCty', { c: CNAMES[cc] || cc, d: when }))}</div>`;
+  if (m.station_count >= 50 && m.priced_count > 0 && m.priced_count / m.station_count < 0.7) h += `<div>${esc(t('covLow', { p: Math.round(100 * m.priced_count / m.station_count), n: m.station_count }))}</div>`;   // locations-only countries (0 priced) have their own wording
   if (Array.isArray(m.source_gap)) for (const g of m.source_gap) {
     if (!g || (g.fuel !== 'p95' && g.fuel !== 'diesel') || typeof g.median_pct !== 'number' || !isFinite(g.median_pct) || !(g.n > 0) || !g.primary || !g.other) continue;
     h += `<div>${esc(t('gapLine', { f: t(g.fuel === 'p95' ? 'gapP95' : 'gapDiesel'), n: g.n, o: g.other, p: g.primary, x: (g.median_pct > 0 ? '+' : '') + (+g.median_pct).toFixed(1) + '%' }))}</div>`;
