@@ -2,8 +2,8 @@
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
 const m = src.match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/); assert(m, 'pure block not found');
-const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth } =
-  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth };')();
+const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel } =
+  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel };')();
 const near = (a, b, e = 1e-9) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 
 // Owner formula: marginal inc VAT = (spot + variable) * 1.25 + 0.773 (markup and discount cancel, transfer 0.2584 + tax 0.36 = 0.6184 ex VAT)
@@ -31,16 +31,20 @@ assert.strictEqual(elHourly(Array(23).fill(1)).length, 23);                   //
 const d = [5, 4, 1, 1, 9, 9, 0.5, 8]; let w = elCheap(d, 2); assert.strictEqual(w.start, 2); near(w.mean, 1);
 w = elCheap(d, 2, 5); assert.strictEqual(w.start, 6); assert.strictEqual(elCheap(d, 2, 7), null); assert.strictEqual(elCheap(d, 9), null);
 
-// outlook: from the pipeline's seasonal block, n months from the current one, with year rollover; months without history are null
-const sn = { 11: { mean: 3, lo: 2, hi: 4, n: 4 }, 12: { mean: 2, lo: 1, hi: 4, n: 4 }, 1: { mean: 1, lo: 1, hi: 1, n: 1 }, 10: { mean: 0.9, lo: 0.5, hi: 1.3, n: 4 }, 5: { mean: null, lo: 1, hi: 2, n: 3 } };
-let o = elOutlook(sn, '2026-11', 12);
+// level: mean of the last 12 complete months, needs 12 consecutive ones; the partial month is skipped
+near(elLevel({ '2025': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, null), 6.5);
+near(elLevel({ '2025': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '2026': [13, null] }, null), 7.5);                 // last 12 = Feb 2025 .. Jan 2026
+assert.strictEqual(elLevel({ '2025': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '2026': [13, 14] }, { month: '2026-02' }) !== null, true);
+assert.strictEqual(elLevel({ '2025': [1, null, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '2026': [13] }, null), null);     // a hole inside the 12 months: no level
+assert.strictEqual(elLevel({}, null), null); assert.strictEqual(elLevel(undefined, null), null); assert.strictEqual(elLevel({ '2026': [1, 2, 3] }, null), null);
+
+// outlook: flat level, n months from the current one, with year rollover; the band widens with the horizon
+let o = elOutlook(2, '2026-11', 12);
 assert.strictEqual(o.length, 12); assert.strictEqual(o[0].ym, '2026-11'); assert.strictEqual(o[1].ym, '2026-12'); assert.strictEqual(o[2].ym, '2027-01'); assert.strictEqual(o[11].ym, '2027-10');
-assert.strictEqual(o[0].n, 4); near(o[0].mean, 3); near(o[0].low, 2); near(o[0].high, 4);
-near(o[1].mean, 2); assert.strictEqual(o[2].n, 1);
-assert.strictEqual(o[3].n, 0); assert.strictEqual(o[3].mean, null); assert.strictEqual(o[3].low, null);   // February: no history, honest null
-assert.strictEqual(o[6].mean, null);                                                                     // a broken entry (null mean) is no data too
-near(o[11].mean, 0.9);
-assert.strictEqual(elOutlook({}, '2026-12', 2)[1].ym, '2027-01'); assert.strictEqual(elOutlook(null, '2026-12', 1)[0].mean, null);
+assert.strictEqual(o[0].n, 12); near(o[0].mean, 2); near(o[11].mean, 2);
+near(o[0].low, 2 * 0.6); near(o[0].high, 2 * 1.4); near(o[1].high, 2 * 1.44); near(o[6].low, 2 * (1 - 0.64)); near(o[11].low, 2 * 0.35);   // capped at +-65 %
+assert(o[3].high - o[3].low > o[0].high - o[0].low);
+assert.strictEqual(elOutlook(null, '2026-12', 2)[1].ym, '2027-01'); assert.strictEqual(elOutlook(null, '2026-12', 1)[0].mean, null); assert.strictEqual(elOutlook(null, '2026-12', 1)[0].n, 0);
 // the band goes through the tariff in the same order: low < mean < high
 assert(tfMarginal(TF_DEFAULT, o[0].low) < tfMarginal(TF_DEFAULT, o[0].mean) && tfMarginal(TF_DEFAULT, o[0].mean) < tfMarginal(TF_DEFAULT, o[0].high));
 
@@ -56,8 +60,8 @@ near(tfMonthlyFee(TF_DEFAULT, '2027-05'), 820); near(tfMonthlyFee(TF_DEFAULT, '2
 near(tfSpotFor(TF_DEFAULT, tfMarginal(TF_DEFAULT, 0.77, '2027-07'), '2027-07'), 0.77);
 near(tfMarginal({ ...TF_DEFAULT, discUntil: '' }, 1, '2030-01'), tfMarginal(TF_DEFAULT, 1));   // empty end date = never ends
 assert.strictEqual(tfClean({ discUntil: 'junk' }).discUntil, '2027-05-31'); assert.strictEqual(tfClean({ discUntil: '' }).discUntil, ''); assert.strictEqual(tfClean({ feeUntil: '2028-02-29' }).feeUntil, '2028-02-29');
-// current month partly known: 6 of 30 days at 3.0 blended with seasonal 1.0 (band 0.5-1.5) -> weight 0.2
-o = elOutlook({ 11: { mean: 1, lo: 0.5, hi: 1.5, n: 3 }, 12: { mean: 2, lo: 1, hi: 3, n: 3 } }, '2026-11', 2, { ym: '2026-11', mean: 3, days: 6 });
-near(o[0].mean, 0.2 * 3 + 0.8 * 1); near(o[0].low, 0.6 + 0.4); near(o[0].high, 0.6 + 1.2); assert.strictEqual(o[0].known, 6); assert.strictEqual(o[0].dim, 30); near(o[1].mean, 2); assert.strictEqual(o[1].known, undefined);
-near(elOutlook({ 11: { mean: 1, lo: 1, hi: 1, n: 1 } }, '2026-11', 1, { ym: '2026-10', mean: 9, days: 5 })[0].mean, 1);   // partial for another month: ignored
+// current month partly known: 6 of 30 days at 3.0 blended with level 1.0 -> weight 0.2 (band 0.6-1.4 shifts with it)
+o = elOutlook(1, '2026-11', 2, { ym: '2026-11', mean: 3, days: 6 });
+near(o[0].mean, 0.2 * 3 + 0.8 * 1); near(o[0].low, 0.6 + 0.8 * 0.6); near(o[0].high, 0.6 + 0.8 * 1.4); assert.strictEqual(o[0].known, 6); assert.strictEqual(o[0].dim, 30); near(o[1].mean, 1); assert.strictEqual(o[1].known, undefined);
+near(elOutlook(1, '2026-11', 1, { ym: '2026-10', mean: 9, days: 5 })[0].mean, 1);   // partial for another month: ignored
 console.log('tariff: all tests passed');
