@@ -117,3 +117,34 @@ class Variety(unittest.TestCase):
 
     def test_post_days_are_the_reduced_plan(self):
         self.assertEqual(fb.POST_DAYS, (0, 2, 4, 5))
+
+
+class TestSwedishTrack(unittest.TestCase):
+    def _post(self, day):
+        import json
+        from pathlib import Path
+        rows = [{"country": c, "name": c, "fuel": f, "median_eur_per_litre": v, "stations": 900, "source_grade": g}
+                for c, v, g in (("SE", 1.6, "D"), ("DK", 1.8, "C"), ("NO", 2.1, "C")) for f in ("p95", "diesel")]
+        doc = {"updated": "2999-01-01 00:00Z", "rows": rows}
+        orig = fb.fetch
+        fb.fetch = lambda url, dest=None, timeout=30: json.dumps(doc).encode()
+        fb.read_log, old = (lambda: []), fb.read_log
+        try:
+            return fb.build(day, Path("."), download=False)
+        finally:
+            fb.fetch, fb.read_log = orig, old
+
+    def test_saturday_is_swedish_local_ask(self):
+        r = self._post(date(2026, 12, 5))
+        self.assertEqual(r["key"], "sv-local-ask")
+        self.assertIn("Skriv", r["text"])
+
+    def test_odd_week_monday_is_swedish_nordic_ranking_marked_as_estimate(self):
+        r = self._post(date(2026, 12, 14))
+        self.assertEqual(r["key"], "sv-nordic")
+        self.assertIn("uppskattningar", r["text"])
+
+    def test_even_week_wednesday_is_swedish_quiz_without_answer(self):
+        r = self._post(date(2026, 12, 9))
+        self.assertTrue(r["key"].startswith("sv-") and r["key"].endswith("-quiz"))
+        self.assertNotIn("billigare i", r["text"])

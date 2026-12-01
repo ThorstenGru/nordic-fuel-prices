@@ -58,6 +58,18 @@ def rotate(pool, today, salt=0):
 
 CTA_TOWN = TOWN_ASKS[0]   # kept for callers that need one fixed text
 CTA_NOLINK = "The live map is behind the website button on our Page."
+# Swedish track (2026-12-01): Sat local-ask every week, Mon Nordic ranking on odd ISO weeks, Wed quiz on even weeks (SE-DK / NO-SE alternating).
+SV_TOWN_ASKS = [
+    "Var tankar du? Skriv “Ort, Sverige” (t.ex. “Malmö, Sverige”) så svarar vi med de billigaste mackarna inom 10 km.",
+    "Pendlar du eller ska ut på resa? Skriv en ort och land, t.ex. “Helsingborg, Sverige”, så svarar vi med billigaste bensin och diesel där.",
+    "Nyfiken på billigaste macken nära dig? Skriv din ort och land så svarar vi med bensin- och dieselpriser inom 10 km.",
+]
+SV_RANKING_ASKS = ["Var tankar du?", "Är din mack billigare eller dyrare än så här?", "Skulle du köra över gränsen för det?"]
+SV_CTA_NOLINK = "Live-kartan finns bakom webbplatsknappen på vår sida."
+SV_NAMES = {"SE": "Sverige", "DK": "Danmark", "NO": "Norge", "DE": "Tyskland", "FI": "Finland"}
+SV_NOTE = "; svenska priser är uppskattningar från community-rapporter"
+SV_LOCAL_ASK = ("Var tankar du? Skriv din ort (och land, t.ex. “Malmö, Sverige”) så svarar vi med de billigaste bensin- och dieselmackarna "
+                "inom 10 km, enligt vår karta. Gratis, utan konto, utan reklam. Vi täcker Sverige, Norge, Danmark, Finland och större delen av Europa.")
 
 
 def link_budget_left(used, today):
@@ -65,13 +77,13 @@ def link_budget_left(used, today):
     return sum(1 for r in used if str(r.get("date", ""))[:7] == month and str(r.get("format", "")).endswith("-link")) < LINKS_PER_MONTH
 
 
-def compose(body, url, label, fmt, used, today, allow_link=True):
+def compose(body, url, label, fmt, used, today, allow_link=True, sv=False):
     """-> (text, logged format). The link goes in only for LINK_FORMATS while the month's allowance lasts; the town invitation goes on every post except the ask itself."""
     link = allow_link and fmt in LINK_FORMATS and link_budget_left(used, today)
     parts = [body]
     if fmt != "local-ask":
-        parts.append(rotate(TOWN_ASKS, today))
-    parts.append(f"{label}{url}" if link else CTA_NOLINK)
+        parts.append(rotate(SV_TOWN_ASKS if sv else TOWN_ASKS, today))
+    parts.append(f"{label}{url}" if link else (SV_CTA_NOLINK if sv else CTA_NOLINK))
     return "\n\n".join(parts), (fmt + "-link" if link else fmt)
 
 FEATURES = [
@@ -238,7 +250,15 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         wd = 3
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None
-    if wd == 0:   # ranking
+    sv = False
+    nordic = [c for c in ("SE", "DK", "NO") if (c, "p95") in m]
+    if wd == 0 and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
+        v = {c: m[(c, "p95")][0] for c in nordic}
+        result = (f"Bensin 95 i Norden idag: Sverige {v['SE']:.2f} €/l, Danmark {v['DK']:.2f} €, Norge {v['NO']:.2f} € "
+                  f"(medianpris per mack{SV_NOTE if m[('SE', 'p95')][2] == 'D' else ''}). {rotate(SV_RANKING_ASKS, today)}",
+                  f"{SITE}/og/europe.png", "ranking", "sv-nordic", f"{SITE}/europe/", "Hela rankingen: ")
+        sv = True
+    elif wd == 0:   # ranking
         p95 = sorted((v[0], c) for (c, f), v in m.items() if f == "p95")
         if len(p95) >= 8:
             lo, hi = p95[0], p95[-1]
@@ -252,9 +272,17 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         if built:
             body, _, url = built[0].rpartition(" More: ")          # fb_local.local_text ends with "More: <town page>"
             result = (body or built[0], f"{SITE}/og-image.png", "spotlight", built[1], url if body else SITE, "More: ")
-    elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby
-        result = ("Where do you fill up? Comment your town (and country, e.g. “Hamburg, Germany”) and we will reply with the cheapest petrol and diesel "
-                  "stations within 10 km, as listed on our map. Covered: DE, AT, CH, SE, NO, DK, FI, FR, ES, PT, NL, BE, PL, IT.", f"{SITE}/og-image.png", "local-ask", "local-ask", SITE, "")
+    elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby (Swedish every week)
+        result = (SV_LOCAL_ASK, f"{SITE}/og-image.png", "local-ask", "sv-local-ask", SITE, "")
+        sv = True
+    elif wd == 2 and any(pair_data(m, *q) for q in (("SE", "DK"), ("NO", "SE"))):   # Swedish quiz
+        opts = [q for q in (("SE", "DK"), ("NO", "SE")) if pair_data(m, *q)]
+        a, b = opts[(today.isocalendar()[1] // 2) % len(opts)]
+        label = max(pair_data(m, a, b), key=lambda r: abs(r[2][0] - r[1][0]))[0]
+        fuel = "Bensin 95" if label == "Petrol 95" else "Diesel"
+        result = (f"Snabbfråga: {fuel.lower()} i {SV_NAMES[a]} eller {SV_NAMES[b]}, var är det billigast idag? Svara i kommentarerna, facit kommer.",
+                  f"{SITE}/og/{pair_slug(a, b)}.png", "quiz", f"sv-{a}-{b}-quiz", f"{SITE}/europe/{pair_slug(a, b)}/", "Siffrorna: ")
+        sv = True
     elif wd in (1, 2):   # border pair / quiz
         ranked = sorted(pairs, key=lambda p: -max(abs(r[2][0] - r[1][0]) for r in pair_data(m, *p)))
         keys = [pair_slug(*p) for p in ranked]
@@ -274,7 +302,7 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
     if not result:
         return {"skip": "not enough data for today's format"}
     body, img_url, fmt, key, url, label = result
-    text, logged = compose(body, url, label, fmt, used, today, allow_link=not nolink)
+    text, logged = compose(body, url, label, fmt, used, today, allow_link=not nolink, sv=sv)
     res = {"text": text, "image_url": img_url, "format": logged, "key": key, "date": today.isoformat()}
     if download:                      # the browser route needs a local file; the Graph API route posts the public URL
         out.mkdir(parents=True, exist_ok=True)
