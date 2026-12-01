@@ -267,7 +267,7 @@ button, .tb, .chip, select, input { touch-action:manipulation; }
 
 /* ── Tab bar: 4 tabs, 52 px + safe area ── */
 #tabbar { position:fixed; bottom:0; left:0; right:0; height:calc(var(--tab-h) + var(--safe-b)); padding-bottom:var(--safe-b); background:var(--nav-bg);
-  display:grid; grid-template-columns:repeat(5,1fr); z-index:800; }
+  display:grid; grid-template-columns:repeat(6,1fr); z-index:800; }
 .tb { position:relative; background:none; border:none; color:var(--nav-fg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; padding:4px 2px; }
 .tb .ic { width:22px; height:22px; }
 .tb-lbl { font-size:.66rem; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
@@ -308,7 +308,7 @@ body.hint-handle .panel.open .drag-handle::after { animation:handleNudge 1.1s ea
 .sort-btn { background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--sub); font-size:.72rem; font-weight:600; min-height:32px; padding:0 10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
 #p-stations .panel-scroll, #p-search .panel-scroll { padding:0 12px 14px; }
 #p-compare .panel-scroll, #p-route .panel-scroll { padding:0 14px 16px; }
-#p-car .panel-scroll, #p-filter .panel-scroll { padding:4px 14px 20px; }
+#p-car .panel-scroll, #p-charge .panel-scroll, #p-filter .panel-scroll { padding:4px 14px 20px; }
 
 /* ── Segment controls ── */
 .view-seg { display:flex; gap:4px; padding:0 14px 8px; border-bottom:1px solid var(--line); margin-bottom:8px; }
@@ -379,6 +379,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .nearby-summary .ns-go { margin-top:8px; }
 .btn-line { width:100%; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); color:var(--ink); font-size:.9rem; font-weight:700; min-height:46px; padding:0 14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
 .btn-line.link { background:none; color:var(--acc-t); }
+.btn-line.danger { color:#d93025; border-color:#d93025; }
 
 /* ── Station sheet + desktop popup ── */
 #p-station { z-index:710; }
@@ -566,7 +567,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .cmp-key .kr { display:inline-block; width:18px; height:4px; border-radius:2px; background:var(--rng); vertical-align:1px; margin-right:3px; }
 
 /* ── Filter + My car ── */
-#p-filter label, #p-car .lbl-s, .car-box label { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); margin:16px 0 6px; }
+#p-filter label, #p-car .lbl-s, #p-charge .lbl-s, .car-box label { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); margin:16px 0 6px; }
 .car-box { border:1px solid var(--line); border-radius:var(--r-m); padding:4px 14px 14px; background:var(--surf2); }
 .car-box h3 { font-size:1rem; font-weight:800; margin:10px 0 0; }
 .car-card { margin-top:12px; padding:10px 12px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); font-size:.8rem; color:var(--sub); }
@@ -728,7 +729,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   #brandbar .bb-links { display:flex; gap:14px; font-size:.78rem; font-weight:600; }
   #brandbar .bb-links a { color:var(--sub); text-decoration:none; }
   #brandbar .bb-links a:hover { color:var(--acc-t); }
-  #tabbar { top:var(--brand-h); bottom:auto; left:0; right:auto; width:var(--side-w); height:var(--tabs-h); padding-bottom:0; grid-template-columns:repeat(4,1fr);
+  #tabbar { top:var(--brand-h); bottom:auto; left:0; right:auto; width:var(--side-w); height:var(--tabs-h); padding-bottom:0; grid-template-columns:repeat(5,1fr);
     background:var(--surf); border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
   #tb-map { display:none; }
   .tb { flex-direction:row; gap:7px; color:var(--sub); }
@@ -788,6 +789,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M6 16.8V9a3 3 0 0 1 3-3h6.8M18 7.2V15a3 3 0 0 1-3 3H8.2"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></symbol>
     <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16V12l2-5h12l2 5v4M3 16h18v3H3z"/><path d="M7 19v1.5M17 19v1.5M5.5 12h13"/><circle cx="7.5" cy="14.2" r=".4"/><circle cx="16.5" cy="14.2" r=".4"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
@@ -1002,11 +1004,11 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 
     <details class="car-box ev-box" id="tf-card" hidden>
         <summary data-i18n="tfTitle">Work out my real electricity price (optional)</summary>
-        <div id="tf-form"></div><div id="tf-out" aria-live="polite"></div>
+        <div id="kommun-box"></div><div id="tf-form"></div><div id="tf-out" aria-live="polite"></div>
       </details>
     <section class="car-box mc-step" id="mc-adv" aria-labelledby="mc-h5">
       <h3 class="mc-h" id="mc-h5" data-i18n="mcAdv">Advanced settings</h3><p class="ev-note" id="mc-adv-sum"></p>
-      <div id="ev-in2"></div>
+      <p class="ev-note"><button type="button" class="rt-lnk" onclick="goTab('charge')" data-i18n="chToDay">Battery level, distances and charges per week are in the Charge tab</button></p>
       <label for="car-eff" data-i18n="carEff">Charging efficiency (%)</label><input id="car-eff" aria-describedby="h-eff" type="text" inputmode="decimal" autocomplete="off" min="1" max="100" step="1" placeholder="87" onchange="carSet('eff',this.value)">
       <p class="mc-hint" id="h-eff" data-i18n="mcEffH">Default: 90. Some electricity is lost as heat when charging, so 90 means 10 percent is lost.</p>
       <div data-hq="loss"></div>
@@ -1047,8 +1049,24 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
       <p class="cmp-note fx-src" style="margin-top:6px"></p>
       <button class="btn-acc install-row" id="install-row" type="button" onclick="installApp()" style="display:none"><svg class="ic"><use href="#i-down"/></svg><span data-i18n="installApp2">Add to Home Screen</span></button>
       <button class="btn-line link trust-link" type="button" onclick="openTrust()"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="trustLinkLabel">How we grade sources</span></button>
+      <button class="btn-line link" id="factory-btn" type="button" onclick="factoryReset()"><svg class="ic"><use href="#i-refresh"/></svg><span id="factory-lbl" data-i18n="factoryReset">Reset everything to factory settings</span></button>
+      <p class="mc-hint" data-i18n="factoryHint">Deletes your car, prices, favourites, language, appearance and all other settings saved on this device. Nothing is stored on a server.</p>
     </details>
     <div class="brand-card" style="margin-top:14px"><img src="logo.svg" alt="EuroFuelPrices" width="220" height="36"><p data-i18n="brandTag">Live fuel prices at every station across Europe.</p></div>
+  </div>
+</div>
+
+<!-- Charge (Where to charge today?): the daily answer, your day, tomorrow and trip, speeds, log -->
+<div class="panel" id="p-charge" role="region" data-i18n-aria="tabCharge">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="tabCharge">Charge</h2></div>
+  <div class="panel-scroll">
+    <p class="mc-intro" data-i18n="chIntro">Where to charge today: at home, on the road, or drive on petrol?</p>
+    <section class="car-box" id="wtc-import" hidden></section>
+    <section class="mc-sum" id="ch-sum" aria-live="polite"></section>
+    <p class="ev-note"><button type="button" class="rt-lnk" onclick="goTab('car')" data-i18n="chSetup">Set your car and prices in My car</button></p>
+    <section class="car-box ev-box" id="ch-day"><h3 class="mc-h"><span data-i18n="chDay">Your day</span></h3><div id="ev-in2"></div></section>
+    <section class="car-box ev-box" id="xt-card" hidden></section>
   </div>
 </div>
 
@@ -1130,6 +1148,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <button class="tb" id="tb-stations" type="button" onclick="goTab('stations')"><svg class="ic"><use href="#i-list"/></svg><span class="tb-lbl" id="tb-list-lbl" data-i18n="tabList">List</span></button>
   <button class="tb" id="tb-route" type="button" onclick="goTab('route')"><svg class="ic"><use href="#i-route"/></svg><span class="tb-lbl" data-i18n="routeTab">Route</span></button>
   <button class="tb" id="tb-compare" type="button" onclick="goTab('compare')"><svg class="ic"><use href="#i-calc"/></svg><span class="tb-lbl" data-i18n="tabTrip">Trip</span></button>
+  <button class="tb" id="tb-charge" type="button" onclick="goTab('charge')"><svg class="ic"><use href="#i-plug"/></svg><span class="tb-lbl" data-i18n="tabCharge">Charge</span></button>
   <button class="tb" id="tb-car" type="button" onclick="goTab('car')"><svg class="ic"><use href="#i-car"/></svg><span class="tb-lbl" data-i18n="tabCar">My car</span></button>
 </nav>
 
@@ -5312,6 +5331,18 @@ function applyFilters() {
   schedVP();
 }
 
+// Reset to factory settings: first tap arms the button (6 s), the second deletes every efp_* key on this device and reloads the bare page
+function factoryReset() {
+  const b = $id('factory-btn'), l = $id('factory-lbl'); if (!b || !l) return;
+  if (!b.dataset.arm) {
+    b.dataset.arm = '1'; b.classList.add('danger'); l.removeAttribute('data-i18n'); l.textContent = t('factoryConfirm');
+    setTimeout(() => { delete b.dataset.arm; b.classList.remove('danger'); l.dataset.i18n = 'factoryReset'; l.textContent = t('factoryReset'); }, 6000);
+    return;
+  }
+  try { Object.keys(localStorage).filter(k => k.startsWith('efp_')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('efp_')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+  location.replace(location.pathname);
+}
 function resetAll() {
   fCountry=''; fFuel=''; store.set('efp_fuel', '');
   ['mobCountry','mobFuel'].forEach(id => {
@@ -5806,7 +5837,7 @@ acUi();
 // Tab / Panel management
 // ════════════════════════════════════════════════════
 // Tabs: map (no panel) | stations (List + Nearby section) | compare (Trip: Prices | Border run | Route) | car (My car). search / filter / station open from the map.
-const PANEL_MAP = { search:'p-search', stations:'p-stations', compare:'p-compare', route:'p-route', car:'p-car', filter:'p-filter', station:'p-station' };
+const PANEL_MAP = { search:'p-search', stations:'p-stations', compare:'p-compare', route:'p-route', car:'p-car', charge:'p-charge', filter:'p-filter', station:'p-station' };
 
 function goTab(tab) {
   if (tab === 'map' && DESK.matches) tab = 'stations';   // desktop has no separate map tab
@@ -5827,6 +5858,7 @@ function goTab(tab) {
 
   if (tab === 'route') renderRoute();
   if (tab === 'car') { track('mycar_opened'); vehLoad(); evAll(); }
+  if (tab === 'charge') { vehLoad(); evAll(); }
   if (tab === 'stations') {
     rebuildList();
     if (myLat != null) showNearby();
@@ -5864,7 +5896,7 @@ map.on('click', () => { if (stOpen() && !DESK.matches) closeStation(true); });  
 
 // ── Draggable sheets: full / half / peek (phones & tablets). Drag the handle; swipe past peek to close. ──
 let sheetState = 'full', curPanel = null;
-const SHEET_DEFAULT = { stations:'half', search:'half', compare:'full', route:'full', car:'full', filter:'full' };
+const SHEET_DEFAULT = { stations:'half', search:'half', compare:'full', route:'full', car:'full', charge:'full', filter:'full' };
 function sheetOffset(p, st) {
   const h = p.offsetHeight;
   if (st === 'full') return 0;
@@ -5987,13 +6019,22 @@ function ctyNote(cc) {
   el.innerHTML = h;
 }
 
-Object.assign(I18N.en, { vehTank:'Tank size {l} L for the usual version, from the manufacturer ({s}). Other versions can differ.', vehTankR:'Tank size {l} L for the usual version, from the manufacturer ({s}). Versions range from {a} to {b} L.', mcVerC:'Close call: charging and filling up cost nearly the same once the effort of plugging in is counted.', mcSum_c:'Close call for {car}: about {e} per 100 km on electricity and {p} on petrol. The gain is too small to be sure, because prices and consumption are estimates. Charging is clearly worth the effort below about {w} per kWh (break-even {b}).', carEv:'Electric car', carConsEv:'Petrol use of a comparable petrol car (litres per 100 km)', mcConsHEv:'Which petrol car would you drive instead? Example: 7 means it uses 7 litres of petrol per 100 km.', vehEv:'Electric cars (manufacturer data)', vehElec2:'Hyundai electric',
+Object.assign(I18N.en, { tabCharge:'Charge', chIntro:'Where to charge today: at home, on the road, or drive on petrol?', chSetup:'Set your car and prices in My car', chDay:'Your day', chToDay:'Battery level, distances and charges per week are in the Charge tab', wtcTitle:'Your Where-to-charge settings', wtcBody:'Where to charge today? is now part of My car. Import your car, prices, consumption log and distances from there? Nothing leaves your device.', wtcImport:'Import', wtcSkip:'Not now', wtcDone:'Imported. Check your car and prices below.', vehProfiles:'Typical profiles (no model)', evTom:'Distance tomorrow (km)', evTrip:'Round trip with a charging stop (km)', mcTripH:'Optional. Shows whether the trip works with one stop.', evStop:'Charging stop (hours)', xtTom:'Tomorrow', xtTomEnough:'{km} km needs about {need} kWh from the battery; it holds {have} kWh: enough, nothing to charge.', xtTomLong:'{km} km is more than one battery ({range} km on electricity). Charge on the way, or drive the rest on petrol.', xtTomCharge:'{km} km needs about {need} kWh from the battery; it holds {have} kWh. Charge about {short} kWh ({h} h, {cost}).', xtTrip:'Round trip with a charging stop', xtTripBatt:'The battery now covers about {km} km.', xtTripAc:'With a stop of {h} h at {kw} kW you can drive about {km} km on electricity.', xtTripDc:'With a fast-charging stop of {h} h at about {kw} kW you can drive about {km} km on electricity.', xtTripYes:'The {km} km trip works fully on electricity.', xtTripNoBev:'About {km} km are missing: roughly {kwh} kWh more, so plan a second stop.', xtTripNoPhev:'About {km} km are missing: they run on petrol, about {l} L ({cost}).', evWk:'Charges per week', mcWkH:'Used for the yearly estimate. Empty means 5 (an electric car: 2).', mcYear:'Per year: {w} charges a week (about {n} charges, half the year at summer and half at winter values) saves about {s} against petrol.', xtSpeed:'How fast can you charge?', xtSource:'Source', xtFull:'Full charge', xtKmH:'Added per hour', xtLimit:'Limited by your car\'s AC charger: {k} kW.', xtNoLimit:'Your car\'s AC charging power is not set (the field in Advanced settings), so the power of each source is shown as it is.', xtDc:'Fast charging 10 to 80 %', xtAvg:'Average power', xtMin:'Time', xtDcNote:'Your car\'s peak is {p} kW. The average over 10 to 80 % is about two thirds of the lower of the car\'s and the station\'s power: a rough estimate.', xtPub:'Public charging prices in Sweden', xtPubLine:'List prices of the big operators per kWh: AC {ac}, fast charging (DC) {dc} kr, checked {d}. No price per station.', xtLog:'Consumption log', xtLogH:'Enter what the socket (or wallbox) delivered and the kilometres you drove on electricity after that charge. With a few entries you get your real consumption.', xtLogKwh:'kWh at the socket', xtLogKm:'km on electricity', xtLogAdd:'Add to the log', xtDel:'Delete', xtSummer:'Summer', xtWinter:'Winter', xtLogRes:'Measured: summer {s}, winter {w} kWh per 100 km (needs at least 20 km per season).', xtLogUse:'Use {s} value ({v} kWh/100 km)', kmFind:'Find my municipality (price area, tax, grid fee)', kmGrid:'grid fee {g} öre/kWh', kmTax:'reduced energy tax', kmAttr:'Borders: SCB (CC0). Price areas and energy tax zone: Boio El, boio.se/el (CC BY 4.0). Grid fees: Energimarknadsinspektionen (Ei), operator per municipality: Boio El (CC BY 4.0). Only the municipality is saved, never your position.', kmNone:'No Swedish municipality found at your position.', kmErr:'Could not look up your municipality.', kmWait:'Looking up your position…', kmDenied:'Your position was not shared.', factoryReset:'Reset everything to factory settings', factoryConfirm:'Tap again to delete everything saved on this device', factoryHint:'Deletes your car, prices, favourites, language, appearance and all other settings saved on this device. Nothing is stored on a server.', mcSum_trustRef:'Petrol price: the national average for Sweden (EU Weekly Oil Bulletin, week of {d}){tax}. This is an estimate, because station prices near you are not up to date.', mcRefTax:', plus the petrol tax rise of {a} per litre since then', evSoc:'Battery level now (%)', mcSocH:'Optional. Empty means the battery is at its lowest level, so a full charge is counted.', evHold:'Hybrid-mode level (%)', mcHoldH:'Where a plug-in hybrid starts the engine and stops driving on the battery alone (an electric car: the reserve you keep). Empty means 10.',
+  mcVerF:'The battery is already (nearly) full: there is nothing worth charging.', mcSum_f:'Your battery is at {s} %, close to full, so there is almost nothing to charge for {car}. Plugging in now would add very little.',
+  mcCharge:'One charge {from}: about {kwh} kWh, {km} km on electricity, {cost} to charge, about {saved} saved against petrol{time}.', mcFromSoc:'from {s} %', mcFromEmpty:'from the lowest level to full', mcChargeTime:', about {h} h at {kw} kW',
+  vehTank:'Tank size {l} L for the usual version, from the manufacturer ({s}). Other versions can differ.', vehTankR:'Tank size {l} L for the usual version, from the manufacturer ({s}). Versions range from {a} to {b} L.', mcVerC:'Close call: charging and filling up cost nearly the same once the effort of plugging in is counted.', mcSum_c:'Close call for {car}: about {e} per 100 km on electricity and {p} on petrol. The gain is too small to be sure, because prices and consumption are estimates. Charging is clearly worth the effort below about {w} per kWh (break-even {b}).', carEv:'Electric car', carConsEv:'Petrol use of a comparable petrol car (litres per 100 km)', mcConsHEv:'Which petrol car would you drive instead? Example: 7 means it uses 7 litres of petrol per 100 km.', vehEv:'Electric cars (manufacturer data)', vehElec2:'Hyundai electric',
   mcTypeH:'A plug-in hybrid runs on petrol and on a battery you charge from a socket. Plug-in hybrids and electric cars can be compared with petrol.', mcSum_notphev:'Electricity can be compared for plug-in hybrids and electric cars. Choose one of them under "What does your car run on?" if that is your car.',
   mcEvNote:'The petrol side is a comparable petrol car with the consumption you entered. Route planning for electric cars is not available yet.' });
-Object.assign(I18N.sv, { vehTank:'Tankstorlek {l} L för den vanligaste versionen, från tillverkaren ({s}). Andra versioner kan skilja sig.', vehTankR:'Tankstorlek {l} L för den vanligaste versionen, från tillverkaren ({s}). Versionerna varierar från {a} till {b} L.', mcVerC:'Knappt: att ladda och att tanka kostar nästan lika mycket när man räknar in besväret med att ladda.', mcSum_c:'Knappt för {car}: ca {e} per 100 km på el och {p} på bensin. Vinsten är för liten för att vara säker, eftersom priser och förbrukning är uppskattningar. Det är tydligt värt besväret att ladda under ca {w} per kWh (break-even {b}).', carEv:'Elbil', carConsEv:'Bensinförbrukning hos en jämförbar bensinbil (liter per 100 km)', mcConsHEv:'Vilken bensinbil skulle du köra i stället? Exempel: 7 betyder att den drar 7 liter bensin per 100 km.', vehEv:'Elbilar (tillverkardata)', vehElec2:'Hyundai el',
+Object.assign(I18N.sv, { tabCharge:'Ladda', chIntro:'Var ska jag ladda idag: hemma, på vägen eller köra på bensin?', chSetup:'Ange bil och priser i Min bil', chDay:'Din dag', chToDay:'Batterinivå, sträckor och laddningar per vecka finns under fliken Ladda', wtcTitle:'Dina inställningar från Var ladda idag', wtcBody:'Var ladda idag? är nu en del av Min bil. Vill du importera din bil, dina priser, din förbrukningslogg och dina sträckor därifrån? Inget lämnar din enhet.', wtcImport:'Importera', wtcSkip:'Inte nu', wtcDone:'Importerat. Kontrollera bil och priser nedan.', vehProfiles:'Typiska profiler (ingen modell)', evTom:'Sträcka imorgon (km)', evTrip:'Rundtur med laddstopp (km)', mcTripH:'Valfritt. Visar om turen går med ett stopp.', evStop:'Laddstopp (timmar)', xtTom:'Imorgon', xtTomEnough:'{km} km kräver ca {need} kWh från batteriet; det rymmer {have} kWh: räcker, inget att ladda.', xtTomLong:'{km} km är mer än ett batteri ({range} km på el). Ladda på vägen, eller kör resten på bensin.', xtTomCharge:'{km} km kräver ca {need} kWh från batteriet; det rymmer {have} kWh. Ladda ca {short} kWh ({h} h, {cost}).', xtTrip:'Rundtur med laddstopp', xtTripBatt:'Batteriet räcker nu ca {km} km.', xtTripAc:'Med ett stopp på {h} h vid {kw} kW kan du köra ca {km} km på el.', xtTripDc:'Med ett snabbladdningsstopp på {h} h vid ca {kw} kW kan du köra ca {km} km på el.', xtTripYes:'Turen på {km} km går helt på el.', xtTripNoBev:'Ca {km} km saknas: ungefär {kwh} kWh till, planera ett andra stopp.', xtTripNoPhev:'Ca {km} km saknas: de går på bensin, ca {l} L ({cost}).', evWk:'Laddningar per vecka', mcWkH:'Används för årsuppskattningen. Tomt betyder 5 (elbil: 2).', mcYear:'Per år: {w} laddningar i veckan (ca {n} laddningar, ett halvår med sommar- och ett halvår med vintervärden) sparar ca {s} mot bensin.', xtSpeed:'Hur snabbt kan du ladda?', xtSource:'Källa', xtFull:'Full laddning', xtKmH:'Tillförs per timme', xtLimit:'Begränsat av bilens AC-laddare: {k} kW.', xtNoLimit:'Bilens AC-laddeffekt är inte angiven (fältet i Avancerade inställningar), så varje källas effekt visas som den är.', xtDc:'Snabbladdning 10 till 80 %', xtAvg:'Medeleffekt', xtMin:'Tid', xtDcNote:'Bilens toppeffekt är {p} kW. Medelvärdet över 10 till 80 % är ungefär två tredjedelar av den lägre av bilens och stationens effekt: en grov uppskattning.', xtPub:'Publika laddpriser i Sverige', xtPubLine:'Listpriser hos de stora aktörerna per kWh: AC {ac}, snabbladdning (DC) {dc} kr, kontrollerat {d}. Inget pris per station.', xtLog:'Förbrukningslogg', xtLogH:'Ange vad uttaget (eller laddboxen) levererade och hur många kilometer du körde på el efter laddningen. Med några poster får du din riktiga förbrukning.', xtLogKwh:'kWh vid uttaget', xtLogKm:'km på el', xtLogAdd:'Lägg till i loggen', xtDel:'Ta bort', xtSummer:'Sommar', xtWinter:'Vinter', xtLogRes:'Uppmätt: sommar {s}, vinter {w} kWh per 100 km (kräver minst 20 km per säsong).', xtLogUse:'Använd {s}värdet ({v} kWh/100 km)', kmFind:'Hitta min kommun (elområde, skatt, nätavgift)', kmGrid:'nätavgift {g} öre/kWh', kmTax:'reducerad energiskatt', kmAttr:'Gränser: SCB (CC0). Elområden och energiskattezon: Boio El, boio.se/el (CC BY 4.0). Nätavgifter: Energimarknadsinspektionen (Ei), nätägare per kommun: Boio El (CC BY 4.0). Bara kommunen sparas, aldrig din position.', kmNone:'Ingen svensk kommun hittades vid din position.', kmErr:'Kunde inte slå upp din kommun.', kmWait:'Slår upp din position…', kmDenied:'Din position delades inte.', factoryReset:'Återställ allt till fabriksinställningar', factoryConfirm:'Tryck igen för att radera allt som sparats på den här enheten', factoryHint:'Raderar din bil, priser, favoriter, språk, utseende och alla andra inställningar som sparats på den här enheten. Inget lagras på någon server.', mcSum_trustRef:'Bensinpris: rikssnittet för Sverige (EU Weekly Oil Bulletin, vecka från {d}){tax}. Det är en uppskattning, eftersom stationspriserna nära dig inte är aktuella.', mcRefTax:', plus bensinskattehöjningen på {a} per liter sedan dess', evSoc:'Batterinivå nu (%)', mcSocH:'Valfritt. Tomt betyder att batteriet är på lägsta nivå, så en full laddning räknas.', evHold:'Nivå för hybridläge (%)', mcHoldH:'Där en laddhybrid startar motorn och slutar köra enbart på batteriet (elbil: reserven du sparar). Tomt betyder 10.',
+  mcVerF:'Batteriet är redan (nästan) fullt: det finns inget som är värt att ladda.', mcSum_f:'Ditt batteri är på {s} %, nästan fullt, så det finns knappt något att ladda för {car}. Att ladda nu skulle ge mycket lite.',
+  mcCharge:'En laddning {from}: ca {kwh} kWh, {km} km på el, {cost} att ladda, ca {saved} sparat mot bensin{time}.', mcFromSoc:'från {s} %', mcFromEmpty:'från lägsta nivå till full', mcChargeTime:', ca {h} h vid {kw} kW',
+  vehTank:'Tankstorlek {l} L för den vanligaste versionen, från tillverkaren ({s}). Andra versioner kan skilja sig.', vehTankR:'Tankstorlek {l} L för den vanligaste versionen, från tillverkaren ({s}). Versionerna varierar från {a} till {b} L.', mcVerC:'Knappt: att ladda och att tanka kostar nästan lika mycket när man räknar in besväret med att ladda.', mcSum_c:'Knappt för {car}: ca {e} per 100 km på el och {p} på bensin. Vinsten är för liten för att vara säker, eftersom priser och förbrukning är uppskattningar. Det är tydligt värt besväret att ladda under ca {w} per kWh (break-even {b}).', carEv:'Elbil', carConsEv:'Bensinförbrukning hos en jämförbar bensinbil (liter per 100 km)', mcConsHEv:'Vilken bensinbil skulle du köra i stället? Exempel: 7 betyder att den drar 7 liter bensin per 100 km.', vehEv:'Elbilar (tillverkardata)', vehElec2:'Hyundai el',
   mcTypeH:'En laddhybrid går på bensin och på ett batteri du laddar i ett vägguttag. Laddhybrider och elbilar kan jämföras med bensin.', mcSum_notphev:'El kan jämföras för laddhybrider och elbilar. Välj en av dem under "Vad drivs din bil med?" om det är din bil.',
   mcEvNote:'Bensinsidan är en jämförbar bensinbil med den förbrukning du angett. Ruttplanering för elbilar finns inte ännu.' });
-Object.assign(I18N.de, { vehTank:'Tankgröße {l} L für die übliche Version, laut Hersteller ({s}). Andere Versionen können abweichen.', vehTankR:'Tankgröße {l} L für die übliche Version, laut Hersteller ({s}). Die Versionen reichen von {a} bis {b} L.', mcVerC:'Knapp: Laden und Tanken kosten fast gleich viel, wenn man den Aufwand des Ansteckens mitrechnet.', mcSum_c:'Knapp bei {car}: etwa {e} pro 100 km mit Strom und {p} mit Benzin. Der Vorteil ist zu klein, um sicher zu sein, weil Preise und Verbrauch Schätzwerte sind. Laden lohnt sich deutlich unter etwa {w} pro kWh (Break-even {b}).', carEv:'Elektroauto', carConsEv:'Benzinverbrauch eines vergleichbaren Benziners (Liter pro 100 km)', mcConsHEv:'Welchen Benziner würdest du stattdessen fahren? Beispiel: 7 heißt 7 Liter Benzin auf 100 km.', vehEv:'Elektroautos (Herstellerdaten)', vehElec2:'Hyundai elektrisch',
+Object.assign(I18N.de, { tabCharge:'Laden', chIntro:'Wo heute laden: zu Hause, unterwegs oder mit Benzin fahren?', chSetup:'Auto und Preise unter „Mein Auto“ einstellen', chDay:'Dein Tag', chToDay:'Akkustand, Strecken und Ladungen pro Woche findest du im Tab „Laden“', wtcTitle:'Deine Einstellungen aus „Wo laden?“', wtcBody:'„Wo laden heute?“ ist jetzt Teil von „Mein Auto“. Auto, Preise, Verbrauchslog und Strecken von dort übernehmen? Nichts verlässt dein Gerät.', wtcImport:'Übernehmen', wtcSkip:'Jetzt nicht', wtcDone:'Übernommen. Prüfe unten dein Auto und die Preise.', vehProfiles:'Typische Profile (ohne Modell)', evTom:'Strecke morgen (km)', evTrip:'Rundstrecke mit Ladestopp (km)', mcTripH:'Optional. Zeigt, ob die Strecke mit einem Stopp geht.', evStop:'Ladestopp (Stunden)', xtTom:'Morgen', xtTomEnough:'{km} km brauchen etwa {need} kWh aus dem Akku; er hält {have} kWh: reicht, nichts zu laden.', xtTomLong:'{km} km sind mehr als ein Akku ({range} km elektrisch). Unterwegs laden oder den Rest mit Benzin fahren.', xtTomCharge:'{km} km brauchen etwa {need} kWh aus dem Akku; er hält {have} kWh. Lade etwa {short} kWh ({h} h, {cost}).', xtTrip:'Rundstrecke mit Ladestopp', xtTripBatt:'Der Akku reicht jetzt etwa {km} km.', xtTripAc:'Mit einem Stopp von {h} h bei {kw} kW kommst du etwa {km} km elektrisch.', xtTripDc:'Mit einem Schnellladestopp von {h} h bei etwa {kw} kW kommst du etwa {km} km elektrisch.', xtTripYes:'Die {km} km gehen rein elektrisch.', xtTripNoBev:'Es fehlen etwa {km} km: rund {kwh} kWh mehr, plane einen zweiten Stopp.', xtTripNoPhev:'Es fehlen etwa {km} km: sie laufen mit Benzin, etwa {l} L ({cost}).', evWk:'Ladungen pro Woche', mcWkH:'Für die Jahresschätzung. Leer heißt 5 (Elektroauto: 2).', mcYear:'Pro Jahr: {w} Ladungen pro Woche (etwa {n} Ladungen, ein halbes Jahr mit Sommer- und ein halbes mit Winterwerten) sparen etwa {s} gegenüber Benzin.', xtSpeed:'Wie schnell kannst du laden?', xtSource:'Quelle', xtFull:'Volle Ladung', xtKmH:'Dazu pro Stunde', xtLimit:'Begrenzt durch das AC-Ladegerät deines Autos: {k} kW.', xtNoLimit:'Die AC-Ladeleistung deines Autos ist nicht gesetzt (Feld in den erweiterten Einstellungen), deshalb wird die Leistung jeder Quelle unverändert gezeigt.', xtDc:'Schnellladen 10 bis 80 %', xtAvg:'Mittlere Leistung', xtMin:'Zeit', xtDcNote:'Die Spitzenleistung deines Autos ist {p} kW. Der Mittelwert über 10 bis 80 % ist etwa zwei Drittel der niedrigeren Leistung von Auto und Säule: eine grobe Schätzung.', xtPub:'Öffentliche Ladepreise in Schweden', xtPubLine:'Listenpreise der großen Anbieter pro kWh: AC {ac}, Schnellladen (DC) {dc} kr, geprüft am {d}. Kein Preis pro Säule.', xtLog:'Verbrauchslog', xtLogH:'Trage ein, was die Steckdose (oder Wallbox) geliefert hat und wie viele Kilometer du danach elektrisch gefahren bist. Mit einigen Einträgen erhältst du deinen echten Verbrauch.', xtLogKwh:'kWh an der Steckdose', xtLogKm:'km elektrisch', xtLogAdd:'Ins Log eintragen', xtDel:'Löschen', xtSummer:'Sommer', xtWinter:'Winter', xtLogRes:'Gemessen: Sommer {s}, Winter {w} kWh pro 100 km (mindestens 20 km je Jahreszeit nötig).', xtLogUse:'{s}wert verwenden ({v} kWh/100 km)', kmFind:'Meine Gemeinde finden (Preiszone, Steuer, Netzentgelt)', kmGrid:'Netzentgelt {g} öre/kWh', kmTax:'ermäßigte Energiesteuer', kmAttr:'Grenzen: SCB (CC0). Preiszonen und Energiesteuerzone: Boio El, boio.se/el (CC BY 4.0). Netzentgelte: Energimarknadsinspektionen (Ei), Netzbetreiber je Gemeinde: Boio El (CC BY 4.0). Gespeichert wird nur die Gemeinde, nie dein Standort.', kmNone:'An deiner Position wurde keine schwedische Gemeinde gefunden.', kmErr:'Deine Gemeinde konnte nicht ermittelt werden.', kmWait:'Position wird ermittelt…', kmDenied:'Dein Standort wurde nicht freigegeben.', factoryReset:'Alles auf Werkseinstellungen zurücksetzen', factoryConfirm:'Nochmal tippen, um alles auf diesem Gerät Gespeicherte zu löschen', factoryHint:'Löscht dein Auto, Preise, Favoriten, Sprache, Darstellung und alle anderen auf diesem Gerät gespeicherten Einstellungen. Auf einem Server wird nichts gespeichert.', mcSum_trustRef:'Benzinpreis: der Landesdurchschnitt für Schweden (EU Weekly Oil Bulletin, Woche ab {d}){tax}. Das ist eine Schätzung, weil die Stationspreise in deiner Nähe nicht aktuell sind.', mcRefTax:', plus die Benzinsteuererhöhung von {a} pro Liter seitdem', evSoc:'Akkustand jetzt (%)', mcSocH:'Optional. Leer heißt: Der Akku ist auf dem niedrigsten Stand, es wird eine volle Ladung gerechnet.', evHold:'Hybridmodus-Schwelle (%)', mcHoldH:'Ab hier startet ein Plug-in-Hybrid den Motor und fährt nicht mehr nur mit dem Akku (Elektroauto: die Reserve, die du behältst). Leer heißt 10.',
+  mcVerF:'Der Akku ist schon (fast) voll: Laden lohnt nicht.', mcSum_f:'Dein Akku steht bei {s} %, fast voll, deshalb gibt es bei {car} kaum etwas zu laden. Jetzt anstecken bringt sehr wenig.',
+  mcCharge:'Eine Ladung {from}: etwa {kwh} kWh, {km} km mit Strom, {cost} zum Laden, etwa {saved} gespart gegenüber Benzin{time}.', mcFromSoc:'ab {s} %', mcFromEmpty:'vom niedrigsten Stand bis voll', mcChargeTime:', etwa {h} h bei {kw} kW',
+  vehTank:'Tankgröße {l} L für die übliche Version, laut Hersteller ({s}). Andere Versionen können abweichen.', vehTankR:'Tankgröße {l} L für die übliche Version, laut Hersteller ({s}). Die Versionen reichen von {a} bis {b} L.', mcVerC:'Knapp: Laden und Tanken kosten fast gleich viel, wenn man den Aufwand des Ansteckens mitrechnet.', mcSum_c:'Knapp bei {car}: etwa {e} pro 100 km mit Strom und {p} mit Benzin. Der Vorteil ist zu klein, um sicher zu sein, weil Preise und Verbrauch Schätzwerte sind. Laden lohnt sich deutlich unter etwa {w} pro kWh (Break-even {b}).', carEv:'Elektroauto', carConsEv:'Benzinverbrauch eines vergleichbaren Benziners (Liter pro 100 km)', mcConsHEv:'Welchen Benziner würdest du stattdessen fahren? Beispiel: 7 heißt 7 Liter Benzin auf 100 km.', vehEv:'Elektroautos (Herstellerdaten)', vehElec2:'Hyundai elektrisch',
   mcTypeH:'Ein Plug-in-Hybrid fährt mit Benzin und mit einer Batterie, die du an der Steckdose lädst. Plug-in-Hybride und Elektroautos lassen sich mit Benzin vergleichen.', mcSum_notphev:'Strom lässt sich für Plug-in-Hybride und Elektroautos vergleichen. Wähle eines davon unter "Womit fährt dein Auto?", wenn das dein Auto ist.',
   mcEvNote:'Die Benzinseite ist ein vergleichbarer Benziner mit dem eingegebenen Verbrauch. Routenplanung für Elektroautos gibt es noch nicht.' });
 // ── My car: optional profile (nothing is pre-filled). Tank litres reuse efp_tank, consumption reuses the Trip tab's trip.cons ──
@@ -6183,7 +6224,7 @@ const EV_PUB = { SE: { p: 5.8, cur: 'SEK', asof: '2026-08-26' } };      // cited
 let ev = (v => v && typeof v === 'object' ? v : {})(store.get('efp_ev', {}));
 function evSet(k, raw) {
   const v = String(raw).trim() === '' ? null : +String(raw).replace(',', '.');
-  if (v === null) delete ev[k]; else if (!isFinite(v) || v <= 0 || (k === 'loss' && v < 1)) { evRender(); return; } else ev[k] = v;
+  if (v === null) delete ev[k]; else if (!isFinite(v) || v <= 0 || (k === 'loss' && v < 1) || ((k === 'soc' || k === 'hold') && v >= 100) || (k === 'wk' && v > 21) || (k === 'tom' && v > 2000) || (k === 'trip' && v > 5000) || (k === 'stop' && v > 24)) { evRender(); return; } else ev[k] = v;
   if (k === 'pub') ev.pubCur = ctyCur();
   store.set('efp_ev', ev); evAll();
 }
@@ -6198,7 +6239,9 @@ function evStations(cur) {
     const age = p.updated_at ? (Date.now() - tsDate(p.updated_at)) / 3600000 : null;
     list.push({ s, p, price: p.price, km: dist(c.lat, c.lon, s.lat, s.lon), tier: age != null && age > FRESH_H ? 2 : rtTier({ age, ps: s.ps, sus: suspectLow(s.country, p), stale: metaOf[s.country]?.status === 'stale' }) });   // a dated price over 36 h old is not verified
   }
-  return { ...evNearest(list, 5), mine: c.mine };
+  const res = { ...evNearest(list, 5), mine: c.mine }, ref = seRef(cur);   // Sweden has no dated station prices since the crowd source ended (2026-11): a station average clearly below the national figure is not trusted
+  if (ref && (res.avg == null || res.avg < ref.price - 1)) { res.avgStations = res.avg; res.avg = ref.price; res.ref = ref; }
+  return res;
 }
 // ── My car clarity layer: tap-to-open help, the answer card and step status (display only: every number comes from the functions above and below) ──
 const mcOpen = new Set();
@@ -6212,12 +6255,12 @@ document.addEventListener('click', e => {
   b.setAttribute('aria-expanded', String(o)); if (p) p.hidden = !o; o ? mcOpen.add(k) : mcOpen.delete(k);
 });
 function mcStaticHelps() { document.querySelectorAll('div[data-hq]').forEach(s => { if (s._l !== lang) { s.innerHTML = mcQ(s.dataset.hq); s._l = lang; } }); }
-function mcGo(id) { let e = $id(id); if (!e || e.closest('[hidden]') || e.offsetParent === null) e = $id('car-type'); if (!e) return; e.scrollIntoView({ block: 'center' }); e.focus(); }
+function mcGo(id) { if (!$id('p-car')?.classList.contains('open')) { goTab('car'); setTimeout(() => mcGo(id), 60); return; } let e = $id(id); if (!e || e.closest('[hidden]') || e.offsetParent === null) e = $id('car-type'); if (!e) return; e.scrollIntoView({ block: 'center' }); e.focus(); }
 function tankPick(n) { const e = $id('car-tank'); if (e) e.value = n; carSet('tank', n); }
 function evReset(k) { delete ev[k]; store.set('efp_ev', ev); evAll(); }
 function tfUse(v) { carSet('elec', v); const e = $id('car-elec'); if (e) e.value = car.elec != null ? car.elec : ''; }
 // MC-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_mycar_summary.js)
-// o = { type: 'petrol'|'diesel'|'phev'|'ev'|undefined, missCar: [missing car fields], missElec: bool, cheaper: 'electric'|'petrol'|'same'|'close'|null }  ->  which sentence the answer card shows
+// o = { type: 'petrol'|'diesel'|'phev'|'ev'|undefined, missCar: [missing car fields], missElec: bool, cheaper: 'electric'|'petrol'|'same'|'close'|'full'|null }  ->  which sentence the answer card shows
 function mcState(o) {
   if (!o.type) return 'nocar';
   if (o.type !== 'phev' && o.type !== 'ev') return 'notphev';
@@ -6231,6 +6274,100 @@ function mcNext(o) { const s = mcState(o); return s === 'nocar' || s === 'needca
 function mcWorth(gain, minGain, band) {
   if (!isFinite(gain) || !(minGain >= 0) || !(band >= 0)) return null;
   return Math.abs(gain - minGain) < band ? 'close' : gain >= minGain ? 'worth' : 'not';
+}
+// share of the usable battery span that can still be charged. hold = level (%) where a plug-in hybrid starts the engine (an electric car: the reserve you keep), soc = battery level now (%).
+// At or below the hold level the whole span is free (1); full battery = 0. Invalid input falls back to 10 % hold / empty battery.
+function mcFree(soc, hold) {
+  const h = hold >= 0 && hold < 100 ? hold : 10, s0 = soc >= 0 && soc <= 100 ? soc : 0;
+  return (100 - Math.max(s0, h)) / (100 - h);
+}
+// National reference for petrol 95 when no station price can be trusted: the latest weekly average of the EU Weekly Oil Bulletin (EUR/l incl. taxes, Monday prices)
+// converted with the ECB rate, plus every tax step that came into force after that Monday. eurs = weekly prices (oldest first), dates = their Mondays (YYYY-MM-DD),
+// rate = local currency per EUR, today = YYYY-MM-DD, steps = [{ from: 'YYYY-MM-DD', add: per litre in local currency incl. VAT }]. -> { price, date, add } | null
+function mcNationalRef(eurs, dates, rate, today, steps) {
+  if (!Array.isArray(eurs) || !Array.isArray(dates) || !eurs.length || eurs.length > dates.length) return null;
+  const i = eurs.length - 1, eur = eurs[i], d = dates[dates.length - eurs.length + i];
+  if (!(eur > 0) || !(rate > 0) || typeof d !== 'string') return null;
+  let add = 0; for (const s of steps || []) if (s.from > d && s.from <= today) add += s.add;
+  return { price: eur * rate + add, date: d, add };
+}
+// Per year: charges a week, half the year at summer values and half at winter values (saveSummer / saveWinter = what one full charge saves against petrol).
+function mcYear(saveSummer, saveWinter, perWeek) {
+  if (!(perWeek > 0) || !isFinite(saveSummer) || !isFinite(saveWinter)) return null;
+  return { charges: Math.round(perWeek * 52), sek: perWeek * 26 * (saveSummer + saveWinter) };
+}
+// Season of a log entry: by the outside temperature when it is known (below 10 C = winter), else by the month (November to March = winter). month = 1..12
+function mcSeason(T, month) { return T != null && isFinite(T) ? (T < 10 ? 'winter' : 'summer') : (month >= 11 || month <= 3 ? 'winter' : 'summer'); }
+// Log of charges [{ s: 'summer'|'winter', kwh (at the socket), km (on electricity) }] -> per season { n, km, kwh, per100 } (per100 needs at least 20 km)
+function mcLogStats(log) {
+  const out = {};
+  for (const sn of ['summer', 'winter']) {
+    let kwh = 0, km = 0, n = 0;
+    for (const x of log || []) if (x && x.s === sn && x.kwh > 0 && x.km > 0) { kwh += x.kwh; km += x.km; n++; }
+    out[sn] = { n, km, kwh, per100: km >= 20 ? kwh / km * 100 : null };
+  }
+  return out;
+}
+// Charging speed: the source power is limited by the car's AC limit (null = not known: the source power is shown as it is). kwhFull / kmFull = one full charge.
+function mcSpeed(sourceKw, carKw, kwhFull, kmFull) {
+  const kw = carKw > 0 ? Math.min(sourceKw, carKw) : sourceKw;
+  return kw > 0 && kwhFull > 0 ? { kw, hours: kwhFull / kw, kmPerHour: kw * kmFull / kwhFull } : null;
+}
+// Fast charging 10 to 80 %: average power is about two thirds of the lower of the car's peak and the station's power (a rough estimate)
+function mcDc(peakKw, stationKw, battKwh) {
+  if (!(peakKw > 0) || !(stationKw > 0) || !(battKwh > 0)) return null;
+  const kw = Math.min(peakKw, stationKw) * 0.66;
+  return { kw, minutes: battKwh * 0.7 / kw * 60 };
+}
+// Point in a municipality ring [lat, lon, lat, lon, ...] and the municipality of a position in the Where-to-charge data (k: [{ c, n, a: [areas], t, g, p: [rings] }])
+function mcInRing(r, la, lo) {
+  let c = false; const n = r.length / 2; let j = n - 1;
+  for (let i = 0; i < n; i++) {
+    const yi = r[2 * i], xi = r[2 * i + 1], yj = r[2 * j], xj = r[2 * j + 1];
+    if ((yi > la) !== (yj > la) && lo < (xj - xi) * (la - yi) / (yj - yi) + xi) c = !c;
+    j = i;
+  }
+  return c;
+}
+function mcKommun(doc, la, lo) {
+  const ks = (doc && doc.k) || [];
+  for (const k of ks) { let c = false; for (const r of k.p) if (mcInRing(r, la, lo)) c = !c; if (c) return k; }
+  // the simplified borders can miss a point on the coast: take the municipality with a border point within about 2.5 km
+  let best = null, bd = 0.025 * 0.025;
+  for (const k of ks) for (const r of k.p) for (let i = 0; i < r.length; i += 2) {
+    const dy = r[i] - la, dx = (r[i + 1] - lo) * Math.cos(la * Math.PI / 180), d = dy * dy + dx * dx;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+// Tomorrow: needShare = the distance as a share of the electric range of one full battery span, haveShare = the share still in the battery above the hold level.
+// short = the share to charge (never more than the free span); enough = no charging needed; tooLong = more than one full battery.
+function mcTomorrow(needShare, haveShare) {
+  if (!(needShare > 0) || !(haveShare >= 0)) return null;
+  const free = Math.max(0, 1 - haveShare);
+  return { enough: needShare <= haveShare, tooLong: needShare > 1, short: Math.min(Math.max(0, needShare - haveShare), free) };
+}
+// Round trip with one charging stop: the battery covers haveKm, the stop adds addKwh (limited by the free span) at kmPerKwh. -> { kmAll, ok, shortKm, shortKwh }
+function mcTrip(tripKm, haveKm, addKwh, kmPerKwh) {
+  if (!(tripKm > 0) || !(haveKm >= 0) || !(addKwh >= 0) || !(kmPerKwh > 0)) return null;
+  const kmAll = haveKm + addKwh * kmPerKwh, shortKm = Math.max(0, tripKm - kmAll);
+  return { kmAll, ok: shortKm === 0, shortKm, shortKwh: shortKm / kmPerKwh };
+}
+// Where-to-charge settings (its page links here with them in the address fragment) -> My car. p = { v: 1, car: preset id, model: cars.json id, cv: { usable, kw, hold, elS, elW, lS, lW }, soc, home (SEK/kWh incl. VAT, only when typed),
+// area, komm, taxRed, grid, tomorrow, trip, perWeek, log: [{ s, kwh, km }] }. Every number is range-checked; anything odd is left out. Nothing is applied here.
+const WTC_PRESET = { santafe: 'hyundai-santa-fe-1-6-t-gdi-plug-in-hybrid-253-hp-4wd', phev_s: 'profile-phev-s', phev: 'profile-phev-m', phev_l: 'profile-phev-l', bev_s: 'profile-ev-s', bev: 'profile-ev-m', bev_l: 'profile-ev-l' };
+function mcWtc(p) {
+  if (!p || typeof p !== 'object' || p.v !== 1) return null;
+  const nn = (x, lo, hi) => typeof x === 'number' && isFinite(x) && x >= lo && x <= hi ? x : null, cv = p.cv && typeof p.cv === 'object' ? p.cv : {};
+  const model = typeof p.model === 'string' && /^[a-z0-9_]{1,40}$/.test(p.model) ? (p.model === 'hyundai_santa_fe_phev_mx5' ? WTC_PRESET.santafe : p.model.replace(/_/g, '-')) : null;
+  const vehId = model || (typeof p.car === 'string' && Object.prototype.hasOwnProperty.call(WTC_PRESET, p.car) ? WTC_PRESET[p.car] : null);
+  const type = typeof p.car === 'string' && p.car.startsWith('bev') ? 'ev' : 'phev';
+  const usable = nn(cv.usable, 1, 200), elS = nn(cv.elS, 5, 80), car = { batt: usable, kwh100: elS, cons: nn(cv.lS, 1, 30), chg: nn(cv.kw, 1, 50) };
+  if (usable && elS) car.range = Math.round(usable / elS * 100);
+  const ev = { hold: nn(cv.hold, 1, 60), soc: nn(p.soc, 1, 99), tom: nn(p.tomorrow, 1, 2000), trip: nn(p.trip, 1, 5000), wk: nn(p.perWeek, 1, 21) };
+  const log = (Array.isArray(p.log) ? p.log : []).filter(x => x && (x.s === 'summer' || x.s === 'winter') && nn(x.kwh, 0.5, 150) && nn(x.km, 1, 800)).slice(-60).map(x => ({ s: x.s, kwh: x.kwh, km: x.km }));
+  return { vehId, type, car, ev, home: nn(p.home, 0.1, 20), area: typeof p.area === 'string' && /^SE[1-4]$/.test(p.area) ? p.area : null, komm: typeof p.komm === 'string' && /^\d{4}$/.test(p.komm) ? p.komm : null,
+    taxRed: p.taxRed === true, grid: nn(p.grid, 1, 100), log };
 }
 // MC-PURE-END
 let _mcAns = null;       // set by evRender0: the already computed figures the answer card reads
@@ -6257,14 +6394,15 @@ function mcSummary() {
   else if (s === 'notphev') h = P(t('mcSum_notphev') + (car.type === 'petrol' && a.petrolOnly != null ? ' ' + t('mcSum_petrolOnly', { p: c0(a.petrolOnly) }) : ''));
   else {
     res = true;
-    const vars = { car: my, e: c0(r.elec100), p: c0(r.petrol100), b: money(r.breakEven, cur), w: r.worthBelow > 0 ? money(r.worthBelow, cur) : '' };
-    h = P(t(s === 'electric' ? 'mcSum_e' : s === 'petrol' ? 'mcSum_p' : s === 'close' ? 'mcSum_c' : 'mcSum_s', vars) + ' ' + mcPay(a, money(a.elec, cur))) + (a.T != null ? P(t('mcSum_cold', { t: Math.round(a.T) })) : '') + (car.type === 'ev' ? P(t('mcEvNote')) : '');
-    fine = t('mcSum_trust');
+    const vars = { car: my, e: c0(r.elec100), p: c0(r.petrol100), b: money(r.breakEven, cur), w: r.worthBelow > 0 ? money(r.worthBelow, cur) : '', s: Math.round(ev.soc || 0) };
+    h = P(t(s === 'electric' ? 'mcSum_e' : s === 'petrol' ? 'mcSum_p' : s === 'close' ? 'mcSum_c' : s === 'full' ? 'mcSum_f' : 'mcSum_s', vars) + ' ' + mcPay(a, money(a.elec, cur))) + (a.T != null ? P(t('mcSum_cold', { t: Math.round(a.T) })) : '') + (a.year && a.year.sek > 0 ? P(t('mcYear', { w: a.perWeek, n: a.year.charges, s: c0(a.year.sek) })) : '') + (r.charge && r.charge.kwh >= 0.5 ? P(t('mcCharge', { from: r.charge.soc > 0 ? t('mcFromSoc', { s: Math.round(r.charge.soc) }) : t('mcFromEmpty'), kwh: r.charge.kwh.toFixed(1), km: Math.round(r.charge.km), cost: r.charge.cost != null ? c0(r.charge.cost) : '–', saved: r.charge.saved != null ? c0(r.charge.saved) : '–', time: r.charge.hours != null ? t('mcChargeTime', { h: r.charge.hours.toFixed(1), kw: r.charge.kw }) : '' })) : '') + (car.type === 'ev' ? P(t('mcEvNote')) : '');
+    fine = a.ref ? t('mcSum_trustRef', { d: a.ref.date, tax: a.ref.add > 0 ? t('mcRefTax', { a: a.ref.add.toFixed(2) }) : '' }) : t('mcSum_trust');
   }
   if (_vehNo && s !== 'nocar') h = P(t('mcBev', { m: vehName(_vehNo) })) + h;
   if (nx && nx < 4 && s !== 'notphev' && !(_vehNo && s === 'nocar')) fine = t('mcProg', { n: nx, x: t('mcProgX' + nx) });
   el.className = 'mc-sum' + (res ? '' : ' wait');
   el.innerHTML = h + (btn ? `<button type="button" class="mc-btn" onclick="mcGo('${btn[0]}')">${esc(t(btn[1]))}</button>` : '') + (fine ? `<p class="mc-fine">${esc(fine)}</p>` : '');
+  { const ch = $id('ch-sum'); if (ch) { ch.className = el.className; ch.innerHTML = el.innerHTML; } }   // the Charge tab shows the same answer
   const stt = (id, cls, key) => { const e = $id(id); if (e) { e.className = 'mc-st ' + cls; e.textContent = key ? t(key) : ''; } };
   const car1 = !!car.type && !o.missCar.length;
   stt('mc-st1', car1 ? 'done' : 'todo', car1 ? 'mcSt_done' : 'mcSt_todo');
@@ -6279,11 +6417,12 @@ function evPatch(el, html, fid) {         // inputs are patched in place so keyb
   if (sk !== el._sk) { el.innerHTML = html; el._sk = sk; if (fid) $id(fid)?.focus(); }
   else { const tpl = document.createElement('div'); tpl.innerHTML = html; for (const i of tpl.querySelectorAll('input')) { const o = $id(i.id); if (o && o.value !== i.value) o.value = i.value; } }
 }
+const MC_HOLD_DEF = 10;   // % hold level when none is set (the generic profile of the Where-to-charge research)
 const MC_MIN_SEK = 0.30, MC_BAND_SEK = 0.45;   // per kWh, Where-to-charge research (RESEARCH_2026-11-18.md); the same figures in every currency via the ECB rate
 function mcMinGain(cur) { const a = rateOf('SEK'), b = rateOf(cur), k = cur === 'SEK' ? 1 : a > 0 && b > 0 ? b / a : 0; return k > 0 ? { min: MC_MIN_SEK * k, band: MC_BAND_SEK * k } : null; }
 function evRender() { _mcAns = null; evRender0(); mcSummary(); }
 function evRender0() {
-  const el = $id('ev-in'), el2 = $id('ev-in2'), stEl = $id('ev-st'), pan = $id('p-car'); if (!el || !pan?.classList.contains('open')) return;
+  const el = $id('ev-in'), el2 = $id('ev-in2'), stEl = $id('ev-st'); if (!el || !carPanelOpen()) return;
   const ae = document.activeElement, fid = ae && el.contains(ae) ? ae.id : '', fid2 = ae && el2?.contains(ae) ? ae.id : '', vEl = $id('ev-v'), mxEl = $id('ev-mix'), mxFid = ae && mxEl.contains(ae) ? ae.id : '', mxVal = mxFid && ae.tagName === 'INPUT' ? ae.value : null; vEl.innerHTML = ''; stEl.innerHTML = '';   // the answer card is the only live region; the inputs are patched in place, the mix block is rebuilt and its focus restored by id
   const cc = ctyCc(), cur = ctyCur(), phev = isEl(car.type), bev = car.type === 'ev', nm = CNAMES[cc] || cc, c0 = x => cTxt(x, cur, cShow(1, cur).cur === 'EUR' ? 1 : 0);
   if (!phev) {
@@ -6311,19 +6450,52 @@ function evRender0() {
     const mg = mcMinGain(cur);
     if (mg) { r.worthBelow = r.breakEven - mg.min - mg.band; if (mcWorth(r.breakEven - elec, mg.min, mg.band) === 'close') r.cheaper = 'close'; }
   }
+  const kwAc = car.chg > 0 ? car.chg : VEH_AC[car.veh] || (_veh && _veh.by[car.veh] && _veh.by[car.veh].ac_kw) || null;   // your own value, else the catalogue's
+  const perCharge = (T, phi) => {   // one charge of the share phi of the battery span at outside temperature T: what it adds, costs and saves against petrol
+    const x = phevF(T, bev ? 'pess' : undefined), km1 = rng * x.f * phi, kwh1 = km1 * kwh100 * x.mEl / 100;
+    const e100 = elec != null ? kwh100 * x.mEl * elec + x.gk * kwh100 * (st.avg || 0) : null, p100 = st.avg != null && car.cons > 0 ? car.cons * x.mp * st.avg : null;
+    return { km: km1, kwh: kwh1, cost: elec != null ? kwh1 * elec : null, saved: e100 != null && p100 != null ? km1 / 100 * (p100 - e100) : null };
+  };
+  let full = null, year = null; const plan = {};
+  if (rng > 0 && kwh100 > 0) {   // one charge from the battery level now down to the hold level
+    const c1 = perCharge(tn.T, mcFree(ev.soc, ev.hold));
+    r.charge = { ...c1, soc: ev.soc > 0 ? ev.soc : 0, hours: kwAc > 0 ? c1.kwh / kwAc : null, kw: kwAc };
+    if (r.cheaper && ev.soc > 0 && c1.kwh < 0.5) r.cheaper = 'full';   // nothing worth plugging in for
+    full = perCharge(tn.T, 1);   // a full charge, for the speed tables
+    const sS = perCharge(20, 1).saved, sW = perCharge(0, 1).saved;
+    year = mcYear(sS, sW, ev.wk > 0 ? ev.wk : bev ? 2 : 5);
+    const phi = mcFree(ev.soc, ev.hold), spanKm = full.km, spanKwh = full.kwh;
+    if (ev.tom > 0 && spanKm > 0) {   // tomorrow's distance
+      const d = mcTomorrow(ev.tom / spanKm, 1 - phi);
+      if (d) plan.tom = { km: ev.tom, needKwh: ev.tom / spanKm * spanKwh, haveKwh: (1 - phi) * spanKwh, shortKwh: d.short * spanKwh, enough: d.enough, tooLong: d.tooLong, spanKm,
+        hours: kwAc > 0 ? d.short * spanKwh / kwAc : null, cost: elec != null ? d.short * spanKwh * elec : null };
+    }
+    if (ev.trip > 0 && spanKm > 0) {   // round trip with one stop: fast charging for electric cars that have a DC peak, else the car's AC power
+      const v = car.veh && _veh && _veh.by[car.veh], dc = bev && v && v.dc_kw > 0 && car.batt > 0 ? mcDc(v.dc_kw, 150, car.batt) : null, hrs = ev.stop > 0 ? ev.stop : 1, pw = dc ? dc.kw : (kwAc || CHG_KW);
+      const add = Math.min(pw * hrs, phi * spanKwh), d = mcTrip(ev.trip, (1 - phi) * spanKm, add, spanKm / spanKwh);
+      if (d) { const lit = !bev && car.cons > 0 ? d.shortKm * car.cons * phevF(tn.T).mp / 100 : null;
+        plan.trip = { km: ev.trip, hours: hrs, kw: pw, dc: !!dc, kmBatt: (1 - phi) * spanKm, ...d, litres: lit, petrolCost: lit != null && st.avg != null ? lit * st.avg : null }; }
+    }
+  }
   if (r.trip && !bev) { const bl = phevBlend({ range: rng, kwh100, cons: car.cons, pKwh: elec, pL: st.avg, d: km, T: tn.T }); if (bl) { r.trip.elec = bl.cost; r.trip.elecKm = bl.e; r.trip.limited = bl.e < km - 1e-9; } }   // the trip row is the realistic mix at this temperature
   const missCar = []; if (!car.batt) missCar.push('Batt'); if (!car.range) missCar.push('Range'); if (!car.cons) missCar.push('Cons');
   const miss = missCar.map(k => t('mcMiss' + k)); if (elec == null) miss.push(t(mode === 'home' ? 'mcMissElec' : mode === 'pub' ? 'mcMissPub' : 'mcMissFc')); if (st.avg == null) miss.push(t('mcMissPet'));
-  _mcAns = { cur, r, elec, missCar, missElec: elec == null, T: tn.T, mode, assumed };
+  _mcAns = { cur, r, elec, missCar, missElec: elec == null, T: tn.T, mode, assumed, ref: st.ref, full, year, plan, kwAc, perWeek: ev.wk > 0 ? ev.wk : bev ? 2 : 5, kwh100: kwh100 * px.mEl };
   const chips = ['home', 'pub', ...(fcOk ? ['fc'] : [])].map(m => `<button type="button" id="ev-m-${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}" onclick="evSetMode('${m}')">${esc(t(m === 'home' ? 'evHome' : m === 'pub' ? 'evPub' : 'evFc'))}</button>`).join('');
   const inH = `<div class="tchips">${chips}</div>` + (mode === 'fc' ? `<label for="ev-fcm">${esc(t('evFcMonth'))}</label><select id="ev-fcm" onchange="evFcSel(this.value)">${(epRows() || []).map((x, i) => `<option value="${i}"${i === fcSel() ? ' selected' : ''}${x.p ? '' : ' disabled'}>${esc(monLabel(x.ym, true))}</option>`).join('')}</select><div id="ev-hint"></div>`
     : mode === 'pub' ? `<label for="ev-price">${esc(t('evPricePub', { c: curLbl(cur) }))}</label><input id="ev-price" aria-describedby="ev-hint" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" value="${dec(String(price))}" onchange="evSet('pub',this.value)"><div id="ev-hint"></div>`
     : `<p class="mc-hint">${esc(elec != null ? t('mcHomeUse', { p: money(elec, cur) }) : t('mcHomeNone'))}</p>`);
-  const inH2 = `<label for="ev-km">${esc(t('evDist'))}</label><input id="ev-km" aria-describedby="ev-km-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${km}" onchange="evSet('km',this.value)"><div class="mc-def" id="ev-km-d">${esc(t('mcDefKm'))}${ev.km ? ` <button type="button" id="ev-km-r" class="ev-link" onclick="evReset('km')">${esc(t('mcReset'))}</button>` : ''}</div>`;
+  const inH2 = `<label for="ev-km">${esc(t('evDist'))}</label><input id="ev-km" aria-describedby="ev-km-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${km}" onchange="evSet('km',this.value)"><div class="mc-def" id="ev-km-d">${esc(t('mcDefKm'))}${ev.km ? ` <button type="button" id="ev-km-r" class="ev-link" onclick="evReset('km')">${esc(t('mcReset'))}</button>` : ''}</div>`
+    + `<label for="ev-soc">${esc(t('evSoc'))}</label><input id="ev-soc" aria-describedby="ev-soc-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="0" value="${ev.soc || ''}" onchange="evSet('soc',this.value)"><div class="mc-def" id="ev-soc-d">${esc(t('mcSocH'))}</div>`
+    + `<label for="ev-hold">${esc(t('evHold'))}</label><input id="ev-hold" aria-describedby="ev-hold-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="${MC_HOLD_DEF}" value="${ev.hold || ''}" onchange="evSet('hold',this.value)"><div class="mc-def" id="ev-hold-d">${esc(t('mcHoldH'))}</div>`
+    + `<label for="ev-wk">${esc(t('evWk'))}</label><input id="ev-wk" aria-describedby="ev-wk-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="21" step="1" placeholder="${bev ? 2 : 5}" value="${ev.wk || ''}" onchange="evSet('wk',this.value)"><div class="mc-def" id="ev-wk-d">${esc(t('mcWkH'))}</div>`
+    + `<label for="ev-tom">${esc(t('evTom'))}</label><input id="ev-tom" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.tom || ''}" onchange="evSet('tom',this.value)">`
+    + `<label for="ev-trip">${esc(t('evTrip'))}</label><input id="ev-trip" aria-describedby="ev-trip-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.trip || ''}" onchange="evSet('trip',this.value)"><div class="mc-def" id="ev-trip-d">${esc(t('mcTripH'))}</div>`
+    + `<label for="ev-stop">${esc(t('evStop'))}</label><input id="ev-stop" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.5" placeholder="1" value="${ev.stop || ''}" onchange="evSet('stop',this.value)">`;
   let vd = '';      // the conclusion in words first, then the two numbers
   if (r.cheaper) {
     const diff = Math.abs(r.petrol100 - r.elec100);
-    const hd = r.cheaper === 'electric' ? t('mcVerE', { s: c0(diff) }) : r.cheaper === 'petrol' ? t('mcVerP', { s: c0(diff) }) : r.cheaper === 'close' ? t('mcVerC') : t('mcVerS');
+    const hd = r.cheaper === 'electric' ? t('mcVerE', { s: c0(diff) }) : r.cheaper === 'petrol' ? t('mcVerP', { s: c0(diff) }) : r.cheaper === 'close' ? t('mcVerC') : r.cheaper === 'full' ? t('mcVerF') : t('mcVerS');
     const pair = (l, v) => `<div><span>${esc(l)}</span><b>${esc(c0(v))}</b><span>${esc(t('mcPer100'))}</span></div>`;
     vd = `<div class="ev-verdict${r.cheaper === 'electric' ? ' e' : ''}"><div class="ev-h">${esc(hd)}</div><div class="mc-pair">${pair(t('evElec'), r.elec100)}${pair(t('evPet'), r.petrol100)}</div>${tn.T != null ? `<div class="ev-s">${esc(t('evAtT', { t: Math.round(tn.T) }))}</div>` : ''}</div>
       <p class="ev-note">${esc(t('mcTripLine', { k: km, e: c0(r.trip.elec), p: c0(r.trip.petrol) }))}${r.trip.limited ? ' ' + esc(t('evTripMix', { k: Math.round(r.trip.elecKm) })) : ''}</p>
@@ -6348,13 +6520,18 @@ function evRender0() {
 // ── Home electricity tariff, electricity price outlook, outside temperature and the blended cost (pure parts: TF-PURE and PH-PURE above) ──
 const TMP_ON = true;                      // false = never contact Open-Meteo (its free tier is for non-commercial use only, see docs/PHEV_TEMPERATURE_MODEL_2026-11-06.md)
 const OM_FC = 'https://api.open-meteo.com/v1/forecast', OM_AR = 'https://archive-api.open-meteo.com/v1/archive';
+const acKw = () => car.chg > 0 ? car.chg : VEH_AC[car.veh] || (_veh && _veh.by[car.veh] && _veh.by[car.veh].ac_kw) || CHG_KW;   // AC charging power: your value, the catalogue's, else a typical single-phase 16 A
 const TF_CUR = 'SEK', CHG_KW = 3.6, TF_AREAS = ['SE1', 'SE2', 'SE3', 'SE4'];   // CHG_KW: single-phase 16 A Type 2, typical for this class of PHEV; the profile has no charger power
 let tf = tfClean(store.get('efp_tariff', null));
 let tmp = (v => v && typeof v === 'object' ? v : {})(store.get('efp_tmp', {}));   // { pos:[lat,lon] rounded to 0.1, fc:{at,today}, ar:{at,m:{1..12:[[daily C per year]...]}} }
 const ep = { st: 'idle', j: null, at: 0 };
 let _evP = null;                          // petrol price used by the last petrol-vs-electricity render { avg, cur }
-const carPanelOpen = () => !!$id('p-car')?.classList.contains('open');
-function evAll() { mcStaticHelps(); evRender(); tfRender(); opRender(); }
+const carPanelOpen = () => !!($id('p-car')?.classList.contains('open') || $id('p-charge')?.classList.contains('open'));   // My car and Charge show the same model
+const SE_TAX_STEPS = [{ from: '2026-12-01', add: 3.00 }, { from: '2027-01-01', add: 0.125 }];   // petrol tax rises incl. VAT, SEK per litre (Where-to-charge research RESEARCH_2026-11-18.md; Skatteverket, government memo)
+let _wob = null, _wobTried = false;      // EU Weekly Oil Bulletin history, written by tools/wob_history.py
+function wobLoad() { if (_wobTried) return; _wobTried = true; fetch('wob_history.json').then(r => r.ok ? r.json() : null).then(j => { _wob = j && j.c && j.dates ? j : null; if (_wob && carPanelOpen()) evAll(); }).catch(() => {}); }
+function seRef(cur) { return cur === 'SEK' && _wob ? mcNationalRef(_wob.c.SE && _wob.c.SE.p, _wob.dates, rateOf('SEK'), todayStr(), SE_TAX_STEPS) : null; }
+function evAll() { wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); xtRender(); }
 const evLoss = () => ev.loss || (car.eff ? 100 / car.eff : 1.15);
 const nowYM = () => todayStr().slice(0, 7);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -6460,8 +6637,8 @@ const evHowHtml = () => `<details class="ev-how"><summary>${esc(t('mxHow'))}</su
 const TF_FLD = [['varCost', 'tfVar'], ['markup', 'tfMarkup'], ['discount', 'tfDisc'], ['discUntil', 'tfDiscUntil'], ['retailFee', 'tfRetFee'], ['feeUntil', 'tfFeeUntil'], ['transfer', 'tfTransfer'], ['tax', 'tfTax'], ['gridFee', 'tfGrid'], ['vat', 'tfVat'], ['kwh', 'tfKwh']];
 function tfRender() {
   const box = $id('tf-card'), op = $id('op-card'); if (!box || !carPanelOpen()) return;
-  const show = isEl(car.type); box.hidden = !show; op.hidden = car.type !== 'phev'; if (!show) return;   // the price outlook still assumes a plug-in hybrid
-  const f = $id('tf-form');
+  const show = isEl(car.type); box.hidden = !show; op.hidden = !show; if (!show) return;
+  const f = $id('tf-form'); if (!$id('kommun-box').firstChild) kommunRender();
   if (f._k !== lang + tf.area) {
     f._k = lang + tf.area;
     f.innerHTML = `<p class="ev-note">${esc(t('tfIntro'))}</p><label for="tf-area">${esc(t('tfArea'))}</label><select id="tf-area" onchange="tfSet('area',this.value)">${[...new Set([...TF_AREAS, tf.area])].map(a => `<option${a === tf.area ? ' selected' : ''}>${a}</option>`).join('')}</select>` + mcQ('area') + `<p class="ev-note">${esc(t('tfFieldsNote'))}</p>`
@@ -6491,10 +6668,130 @@ function tfOut() {
   el.innerHTML = h + mcQ('formula', esc(t('tfFormula'))) + (ends ? `<p class="ev-note">${esc(t('tfEnds', { d: ends }))}</p>` : '');
 }
 
+// ── More from Where-to-charge: charging speed, public prices, the consumption log and the municipality lookup ──
+const XT_PUBLIC = { date: '2026-11-18', ac: [5.0, 6.6], dc: [5.7, 7.5], staleDays: 60 };   // SEK per kWh, list prices of the big operators (Where-to-charge, checked 2026-11-18)
+const XT_SOCKETS = [[6, 1.38], [8, 1.84], [10, 2.3], [12, 2.76], [16, 3.68]];              // household socket, amps x 230 V single phase
+let xlog = (v => Array.isArray(v) ? v.filter(x => x && x.kwh > 0 && x.km > 0 && (x.s === 'summer' || x.s === 'winter')).slice(-60) : [])(store.get('efp_log', []));
+let xkom = (v => v && typeof v === 'object' ? v : null)(store.get('efp_kommun', null));   // { c, n, a, g, t }: only the municipality, never the position
+let _kdoc = null;
+function xtRender() {
+  const el = $id('xt-card'); if (!el || !carPanelOpen()) return;
+  const show = isEl(car.type); el.hidden = !show; if (!show) return;
+  const a = _mcAns || {}, bev = car.type === 'ev', fmt1 = x => (Math.round(x * 10) / 10).toLocaleString(lang), h = [];
+  // tomorrow's distance and a round trip with a charging stop
+  const pl = a.plan || {}, q = x => (Math.round(x * 10) / 10).toLocaleString(lang);
+  if (pl.tom) {
+    const d = pl.tom, base = { km: Math.round(d.km), need: q(d.needKwh), have: q(d.haveKwh) };
+    h.push(`<h4 class="ev-sub">${esc(t('xtTom'))}</h4><p class="ev-note">${esc(d.enough ? t('xtTomEnough', base) : d.tooLong ? t('xtTomLong', { ...base, range: Math.round(d.spanKm) }) : t('xtTomCharge', { ...base, short: q(d.shortKwh), h: d.hours != null ? q(d.hours) : '–', cost: d.cost != null ? money(d.cost, a.cur) : '–' }))}</p>`);
+  }
+  if (pl.trip) {
+    const d = pl.trip;
+    h.push(`<h4 class="ev-sub">${esc(t('xtTrip'))}</h4><p class="ev-note">${esc(t('xtTripBatt', { km: Math.round(d.kmBatt) }) + ' ' + t(d.dc ? 'xtTripDc' : 'xtTripAc', { h: q(d.hours), kw: q(d.kw), km: Math.round(d.kmAll) }) + ' '
+      + (d.ok ? t('xtTripYes', { km: Math.round(d.km) }) : bev ? t('xtTripNoBev', { kwh: Math.round(d.shortKwh), km: Math.round(d.shortKm) }) : t('xtTripNoPhev', { km: Math.round(d.shortKm), l: d.litres != null ? q(d.litres) : '–', cost: d.petrolCost != null ? money(d.petrolCost, a.cur) : '–' })))}</p>`);
+  }
+  // charging speed
+  if (a.full && a.full.kwh > 0) {
+    const rows = [...XT_SOCKETS.map(([A, kw]) => [A + ' A', kw]), ['7.4 kW', 7.4], ['11 kW', 11], ['22 kW', 22]].map(([l, kw]) => [l, mcSpeed(kw, a.kwAc, a.full.kwh, a.full.km)]).filter(x => x[1]);
+    h.push(`<h4 class="ev-sub">${esc(t('xtSpeed'))}</h4><table class="ev-tbl wide"><tr><th>${esc(t('xtSource'))}</th><th>kW</th><th>${esc(t('xtFull'))}</th><th>${esc(t('xtKmH'))}</th></tr>`
+      + rows.map(([l, s]) => `<tr><td>${esc(l)}</td><td>${fmt1(s.kw)}</td><td>${fmt1(s.hours)} h</td><td>${Math.round(s.kmPerHour)} km</td></tr>`).join('') + `</table>`
+      + `<p class="ev-note">${esc(a.kwAc > 0 ? t('xtLimit', { k: fmt1(a.kwAc) }) : t('xtNoLimit'))}</p>`);
+  }
+  // fast charging (electric cars that have a DC peak in the catalogue)
+  const v = car.veh && _veh?.by[car.veh];
+  if (bev && v && v.dc_kw > 0 && car.batt > 0) {
+    const rows = [50, 150, 250].map(k => [k, mcDc(v.dc_kw, k, car.batt)]).filter(x => x[1]);
+    h.push(`<h4 class="ev-sub">${esc(t('xtDc'))}</h4><table class="ev-tbl wide"><tr><th>${esc(t('xtSource'))}</th><th>${esc(t('xtAvg'))}</th><th>${esc(t('xtMin'))}</th></tr>`
+      + rows.map(([k, d]) => `<tr><td>${k} kW</td><td>≈ ${Math.round(d.kw)} kW</td><td>≈ ${Math.round(d.minutes)} min</td></tr>`).join('') + `</table><p class="ev-note">${esc(t('xtDcNote', { p: v.dc_kw }))}</p>`);
+  }
+  // public list prices (Sweden)
+  if (ctyCur() === 'SEK') {
+    const old = (Date.now() - Date.parse(XT_PUBLIC.date)) / 864e5 > XT_PUBLIC.staleDays, f = x => x[0].toFixed(1) + '–' + x[1].toFixed(1);
+    h.push(`<h4 class="ev-sub">${esc(t('xtPub'))}</h4><p class="ev-note">${esc(t('xtPubLine', { ac: f(XT_PUBLIC.ac), dc: f(XT_PUBLIC.dc), d: XT_PUBLIC.date }))}${old ? ' ' + esc(t('evOld')) : ''}</p>`);
+  }
+  // consumption log
+  const st = mcLogStats(xlog), fmtS = s => st[s].per100 != null ? fmt1(st[s].per100) : '–';
+  h.push(`<h4 class="ev-sub">${esc(t('xtLog'))}</h4><p class="ev-note">${esc(t('xtLogH'))}</p>`
+    + `<div class="tf-grid"><div><label for="xl-kwh">${esc(t('xtLogKwh'))}</label><input id="xl-kwh" type="text" inputmode="decimal" autocomplete="off"></div><div><label for="xl-km">${esc(t('xtLogKm'))}</label><input id="xl-km" type="text" inputmode="decimal" autocomplete="off"></div></div>`
+    + `<button type="button" class="btn-line" style="margin-top:8px" onclick="xlogAdd()">${esc(t('xtLogAdd'))}</button>`
+    + (xlog.length ? `<ul class="ev-st">${xlog.map((x, i) => `<li><span>${esc(t(x.s === 'winter' ? 'xtWinter' : 'xtSummer'))} · ${esc(x.d || '')}<br>${fmt1(x.kwh)} kWh · ${fmt1(x.km)} km</span><button type="button" class="ev-link" onclick="xlogDel(${i})">${esc(t('xtDel'))}</button></li>`).join('')}</ul>`
+      + `<p class="ev-note">${esc(t('xtLogRes', { s: fmtS('summer'), w: fmtS('winter') }))}</p>` + ['summer', 'winter'].filter(s => st[s].per100 != null).map(s => `<button type="button" class="mc-btn" onclick="xlogUse('${s}')">${esc(t('xtLogUse', { s: t(s === 'winter' ? 'xtWinter' : 'xtSummer'), v: fmt1(st[s].per100) }))}</button>`).join(' ') : ''));
+  el.innerHTML = h.join('');
+}
+function xlogAdd() {
+  const kwh = +String($id('xl-kwh').value).replace(',', '.'), km = +String($id('xl-km').value).replace(',', '.');
+  if (!(kwh >= 0.5 && kwh <= 150) || !(km >= 1 && km <= 800)) return;
+  const d = new Date(), tn = tmpNow();
+  xlog.push({ d: todayStr(), kwh, km, s: mcSeason(tn.T, d.getMonth() + 1) }); xlog = xlog.slice(-60); store.set('efp_log', xlog); evAll();
+}
+function xlogDel(i) { xlog.splice(i, 1); store.set('efp_log', xlog); evAll(); }
+function xlogUse(sn) {   // a measured summer value is the base consumption; a winter value is turned back into the base with the temperature curve at 0 C
+  const per = mcLogStats(xlog)[sn].per100; if (per == null) return;
+  const base = sn === 'winter' ? per / phevF(0).mEl : per;
+  car.kwh100 = Math.round(base * 10) / 10; car.kwhBasis = 'wall'; delete car.eff; store.set('efp_car', car); carInit(); evAll();
+}
+// municipality: price area, energy tax zone and grid fee of the main grid operator (data: kommun.json, Where-to-charge; only the municipality is stored)
+function kommunRender() {
+  const el = $id('kommun-box'); if (!el) return;
+  const cur = xkom ? `<p class="ev-note"><b>${esc(xkom.n)}</b> · ${esc((xkom.a || []).join('/'))}${xkom.g >= 1 ? ' · ' + esc(t('kmGrid', { g: xkom.g })) : ''}${xkom.t === 1 ? ' · ' + esc(t('kmTax')) : ''}</p>` : '';
+  el.innerHTML = `<button type="button" class="btn-line" onclick="kommunFind()">${esc(t('kmFind'))}</button>${cur}<p class="ev-note" id="km-msg"></p><p class="mc-hint">${esc(t('kmAttr'))}</p>`;
+}
+function kommunFind() {
+  const msg = $id('km-msg'), say = k => { if (msg) msg.textContent = t(k); };
+  const go = (la, lo) => fetch('kommun.json').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+    const k = mcKommun(d, la, lo); if (!k) { say('kmNone'); return; }
+    xkom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; store.set('efp_kommun', xkom);
+    const area = k.a.includes(tf.area) ? tf.area : k.a[0];
+    tf = tfClean({ ...tf, area, transfer: k.g >= 1 ? k.g / 100 : tf.transfer, tax: k.t === 1 ? 0.264 : 0.36 }); store.set('efp_tariff', tf);
+    const f = $id('tf-form'); if (f) f._k = null; kommunRender(); evAll();
+  }).catch(() => say('kmErr'));
+  if (myLat != null) { go(myLat, myLon); return; }
+  if (!navigator.geolocation) { say('kmErr'); return; }
+  say('kmWait'); navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude), () => say('kmDenied'), { timeout: 12000 });
+}
+
+// ── Import from Where-to-charge: its page links here with #wtc=<base64url JSON>. Nothing is applied before the driver taps Import; the fragment never leaves the device ──
+let _wtc = null;
+function wtcPeek() {
+  try {
+    const m = /^#wtc=([A-Za-z0-9_-]{1,20000})$/.exec(location.hash); if (!m) return null;
+    const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), j = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+    return mcWtc(j) ? j : null;
+  } catch (_) { return null; }
+}
+function wtcRender(done) {
+  const el = $id('wtc-import'); if (!el) return;
+  if (!_wtc && !done) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = done ? `<p class="ev-note"><b>${esc(t('wtcDone'))}</b></p>`
+    : `<h3 class="mc-h">${esc(t('wtcTitle'))}</h3><p class="ev-note">${esc(t('wtcBody'))}</p><div class="lang-row"><button type="button" class="mc-btn" onclick="wtcApply()">${esc(t('wtcImport'))}</button><button type="button" class="btn-line" onclick="wtcSkip()">${esc(t('wtcSkip'))}</button></div>`;
+}
+function wtcClean() { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} _wtc = null; }
+function wtcSkip() { wtcClean(); wtcRender(); }
+function wtcApply() {
+  const m = mcWtc(_wtc); if (!m) { wtcSkip(); return; }
+  vehLoad();
+  const t0 = Date.now(), iv = setInterval(() => {
+    if (!_veh && Date.now() - t0 < 8000) return;
+    clearInterval(iv);
+    if (m.vehId && _veh && _veh.by[m.vehId]) vehPick(m.vehId);
+    carSet('type', m.type);
+    for (const [k, v] of Object.entries(m.car)) if (v != null) car[k] = v;
+    car.kwhBasis = 'wall'; delete car.eff;
+    if (m.home != null) { car.elec = m.home; car.elecCur = 'SEK'; }
+    for (const [k, v] of Object.entries(m.ev)) if (v != null) ev[k] = v;
+    if (m.log.length) { const d = todayStr(); xlog = m.log.map(x => ({ ...x, d })); store.set('efp_log', xlog); }
+    tf = tfClean({ ...tf, area: m.area || tf.area, transfer: m.grid != null ? m.grid / 100 : tf.transfer, tax: m.taxRed ? 0.264 : 0.36 }); store.set('efp_tariff', tf);
+    store.set('efp_car', car); store.set('efp_ev', ev);
+    const fin = () => { const f = $id('tf-form'); if (f) f._k = null; wtcClean(); carInit(); evAll(); wtcRender(true); };
+    if (m.komm) fetch('kommun.json').then(r => r.ok ? r.json() : null).then(d => { const k = d && d.k.find(x => x.c === m.komm); if (k) { xkom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; store.set('efp_kommun', xkom); } }).catch(() => {}).then(fin);
+    else fin();
+  }, 200);
+}
+
 // Step 4: next days exact, 12 months as an estimate, marginal price against petrol
 function opSel(i) { ev.fcm = +i; store.set('efp_ev', ev); evAll(); $id('op-b' + i)?.focus(); }
 function opRender() {
-  const el = $id('op-card'); if (!el || !carPanelOpen() || car.type !== 'phev') return;
+  const el = $id('op-card'); if (!el || !carPanelOpen() || !isEl(car.type)) return;
   epLoad();
   const nt = k => `<p class="ev-note">${esc(t(k))}</p>`, rdy = ep.st === 'ok' && !!epArea();
   let h = `<h3 class="mc-h" id="mc-h4"><span class="mc-n" aria-hidden="true">4</span><span>${esc(t('opTitle'))}</span><span class="mc-st ${rdy ? 'done' : ''}">${esc(t(rdy ? 'mcSt_ready' : 'mcSt_wait'))}</span></h3>${nt('mcS4i')}`;
@@ -6504,7 +6801,7 @@ function opRender() {
   else {
     const days = epDays(), kwh100 = carKwh100(evLoss()), ok = _evP && _evP.cur === TF_CUR && kwh100 > 0 && car.range > 0 && car.cons > 0;
     if (days.length) {
-      const nH = Math.min(12, Math.max(1, Math.ceil((car.batt || 10) / ((car.eff || 90) / 100) / CHG_KW))), kwh = (car.batt || 10) / ((car.eff || 90) / 100), td = todayStr(), hh = i => String(i % 24).padStart(2, '0') + ':00';
+      const nH = Math.min(12, Math.max(1, Math.ceil((car.batt || 10) / ((car.eff || 90) / 100) / acKw()))), kwh = (car.batt || 10) / ((car.eff || 90) / 100), td = todayStr(), hh = i => String(i % 24).padStart(2, '0') + ':00';
       const pm = [], rows = days.map(d => { const w = elCheap(d.h, nH, d.date === td ? new Date().getHours() + 1 : 0); if (!w) return ''; const p = tfMarginal(tf, w.mean, d.date.slice(0, 7)); pm.push(p);
         return `<p class="ev-note"><b>${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>: ${esc(t('opWin', { a: hh(w.start), b: hh(w.end), p: money(p, TF_CUR), k: Math.round(kwh), c: cTxt(p * kwh, TF_CUR, 0) }))}</p>`; }).join('');
       if (rows) {
@@ -6520,7 +6817,7 @@ function opRender() {
       let yr = 0, yrOk = ok;
       for (const r of rs) {
         r.drive = null;
-        if (ok && r.p) { const mo = +r.ym.slice(5), b = phevBand({ range: car.range * RT_REAL, kwh100, cons: car.cons, pKwh: r.p.mean, pL: _evP.avg, D }, tmpYears(mo)); if (b) { r.drive = b.day * new Date(+r.ym.slice(0, 4), mo, 0).getDate(); yr += r.drive; } }
+        if (ok && r.p && car.type === 'phev') { const mo = +r.ym.slice(5), b = phevBand({ range: car.range * RT_REAL, kwh100, cons: car.cons, pKwh: r.p.mean, pL: _evP.avg, D }, tmpYears(mo)); if (b) { r.drive = b.day * new Date(+r.ym.slice(0, 4), mo, 0).getDate(); yr += r.drive; } }
         if (r.drive == null) yrOk = false;
       }
       h += `<span class="mc-lbl">${esc(t('opMonths'))}</span><ul class="op-bars">${rs.map((r, i) => `<li><button type="button" id="op-b${i}" aria-pressed="${i === sel}" onclick="opSel(${i})"><span class="op-m">${esc(monLabel(r.ym))}</span>`
@@ -6542,14 +6839,14 @@ function opRender() {
 }
 
 // ── Vehicle picker (v2.0): web/vehicles.json, fetched on first visit to My car (versioned URL = cache-first in the service worker) ──
-const VEH_V = 7;   // data-hash:vehicles.json=0f1c5612a9  (service worker serves ?v= URLs cache-first; after editing the file run: node tools/check_data_versions.js --fix)
+const VEH_V = 9;   // data-hash:vehicles.json=437e2e4822  (service worker serves ?v= URLs cache-first; after editing the file run: node tools/check_data_versions.js --fix)
 const VEH_E_V = 3;   // data-hash:vehicles_eea.json=a9a4b4027d  (EEA register 2024: top 100 per kind, model level, no tank size / electric range; same ?v= rule as above)
 let _veh = null, _vehTried = false;
 function vehLoad() {
   if (_vehTried) return; _vehTried = true;
   const eeaP = fetch('vehicles_eea.json?v=' + VEH_E_V).then(r => r.ok ? r.json() : null).catch(() => null);   // optional: the picker works without it
   fetch('vehicles.json?v=' + VEH_V).then(r => r.ok ? r.json() : Promise.reject()).then(async j => {
-    const cat = ['petrol', 'diesel', 'phev', 'ev'].flatMap(k => j.categories?.[k] || []);
+    const cat = ['petrol', 'diesel', 'phev', 'ev', 'profiles'].flatMap(k => j.categories?.[k] || []);
     j.hyundai = [...(j.hyundai || []), ...cat.filter(v => v.make === 'Hyundai' && !(j.hyundai || []).some(h => h.id === v.id))];   // Hyundai group = ALL Hyundai, incl. ones that also rank as best sellers
     j.eea = (await eeaP)?.categories || {};
     const all = [...cat, ...j.hyundai, ...Object.values(j.eea).flat()];
@@ -6572,7 +6869,7 @@ function vehBuild() {
   const hy = j.hyundai || [], on = v => v.type === 'ev' || v.type === 'hydrogen';
   const pin = _veh.by[VEH_PIN];
   sel.innerHTML = `<option value="">${esc(t('vehCustom'))}</option>` + (pin && ok(pin) ? `<option value="${VEH_PIN}">★ ${esc(vehName(pin))}</option>` : '')
-    + grp(t('vehPetrol'), j.categories?.petrol || []) + grp(t('vehDiesel'), j.categories?.diesel || []) + grp(t('vehPhev'), j.categories?.phev || []) + grp(t('vehEv'), j.categories?.ev || [])
+    + grp(t('vehProfiles'), j.categories?.profiles || []) + grp(t('vehPetrol'), j.categories?.petrol || []) + grp(t('vehDiesel'), j.categories?.diesel || []) + grp(t('vehPhev'), j.categories?.phev || []) + grp(t('vehEv'), j.categories?.ev || [])
     + grp(t('vehHyundai'), hy.filter(v => !on(v))) + grp(t('vehElec2'), hy.filter(on))
     + [['petrol', 'vehEP'], ['hev', 'vehEH'], ['diesel', 'vehED'], ['phev', 'vehEPh']].map(([k, key]) => grp(t(key), j.eea?.[k] || [])).join('');
   if (q && sel.options.length < 2) sel.innerHTML += `<option value="" disabled>${esc(t('vehNone'))}</option>`;
@@ -6600,6 +6897,7 @@ function vehPick(id) {
   for (const [k, f] of [['cons', 'cons_l100'], ['batt', 'battery_kwh'], ['range', 'range_km']]) { if (v[f]) carSet(k, v[f]); else if (!(v.type === 'ev' && k === 'cons')) delete car[k]; }   // an electric car has no petrol use: keep what the driver typed for the comparable petrol car
   if (!isEl(v.type)) { delete car.batt; delete car.range; }
   if (isEl(v.type) && v.ev_kwh100 > 0) { car.kwh100 = v.ev_kwh100; if (v.kwh_basis) car.kwhBasis = v.kwh_basis; else delete car.kwhBasis; } else { delete car.kwh100; delete car.kwhBasis; }
+  if (v.hold_pct > 0) ev.hold = v.hold_pct; else delete ev.hold; store.set('efp_ev', ev);   // the car's hybrid-mode level when the catalogue knows it
   car.veh = id; store.set('efp_car', car);               // the electricity price is never touched
   carInit(); vehNote();
 }
@@ -8521,7 +8819,9 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
 // ════════════════════════════════════════════════════
 (async () => {
   applyStaticI18n(); applyTheme(); curUi();
-  try { if (!localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { showStart(); }
+  _wtc = wtcPeek();
+  try { if (!_wtc && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!_wtc) showStart(); }
+  if (_wtc) { goTab('charge'); wtcRender(); }
   metaReady = fetchMeta();
   await Promise.race([metaReady, _sleep(2500)]);
   setFuel(null, fFuel, true); carInit();

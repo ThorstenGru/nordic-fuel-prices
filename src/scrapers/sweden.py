@@ -2,7 +2,7 @@
 Sweden fuel price scraper.
 
 Station locations: OpenStreetMap (Overpass API) — all brands, GPS included (the location backbone).
-Prices:           bensinpriser.nu via the henrikhjelm.se proxy — crowd + station-owner reported.
+Prices:           bensinpriser.nu read from the site itself (_bensinpriser.py) — crowd + station-owner reported.
                   GRADE D (community). Realistic ceiling ~20 % of all Swedish stations.
 
 Why prices are scarce in Sweden: no statutory duty to report prices exists, and the major
@@ -23,15 +23,15 @@ import json
 import re
 import unicodedata
 from collections import defaultdict
-from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 
 
 from merge_engine import MergeConfig, SourceResult, merge_sources
-from .base import BaseScraper, dist_m, iso_utc
+from .base import BaseScraper, dist_m
 from ._anwb import ANWBScraper
 from . import geocoder as _geo
+from . import _bensinpriser
 
 
 # ── OpenStreetMap (Overpass API) ───────────────────────────────────────────────
@@ -55,29 +55,6 @@ OVERPASS_HEADERS = {
 }
 
 
-# ── bensinpriser.nu / henrikhjelm.se ──────────────────────────────────────────
-
-HENRIKHJELM_URL = "https://henrikhjelm.se/api/getdata.php"
-
-COUNTIES = [
-    "blekinge-lan", "dalarnas-lan", "gavleborgs-lan", "gotlands-lan",
-    "hallands-lan", "jamtlands-lan", "jonkoping-lan", "kalmar-lan",
-    "kronobergs-lan", "norrbottens-lan", "orebro-lan", "ostergotlands-lan",
-    "skane-lan", "sodermanlands-lan", "stockholms-lan", "uppsala-lan",
-    "varmlands-lan", "vasterbottens-lan", "vasternorrlands-lan",
-    "vastmanlands-lan", "vastra-gotalands-lan",
-]
-
-FUEL_MAP = {
-    "95":         ("E10",    "L"),
-    "98":         ("E5",     "L"),
-    "diesel":     ("DIESEL", "L"),
-    "biodiesel":  ("HVO100", "L"),
-    "etanol":     ("E85",    "L"),
-    "fordonsgas": ("CNG",    "kg"),
-}
-
-MAX_FEED_AGE = timedelta(hours=48)   # a county feed older than this is dead (Gotland: 3 months stale)
 MATCH_RADIUS_M = 150                 # geocoded priced station -> existing OSM station
 
 
@@ -113,30 +90,6 @@ def _street_token(street: str) -> str:
     return _norm(m.group(0)) if m else ""
 
 
-def _parse_station_id(station_id: str) -> Dict[str, str]:
-    """'{lan}_{Brand}_{City}__{Street}[__{Sub}]' -> brand / city / street / street_q / name."""
-    parts = station_id.split("_", 2)
-    if len(parts) < 3:
-        brand, rest = (parts[1] if len(parts) > 1 else station_id), ""
-    else:
-        _, brand, rest = parts
-    if brand == "Circle" and rest.startswith("K_"):
-        brand, rest = "Circle K", rest[2:]
-    segs = [x for x in rest.split("__")]
-    city = segs[0].replace("_", " ").strip() if segs else ""
-    streets = [x.replace("_", " ").strip() for x in segs[1:] if x.strip()]
-    street = " ".join(streets)
-    street_q = streets[0] if streets else ""          # Nominatim wants just the street + number
-    display = brand.replace("_", " ")
-    if street and city:
-        name = f"{display} · {street}, {city}"
-    elif city:
-        name = f"{display} · {city}"
-    else:
-        name = display
-    return {"name": name, "brand": display, "city": city, "street": street, "street_q": street_q}
-
-
 # ── Scraper ────────────────────────────────────────────────────────────────────
 
 class _SEAnwb(ANWBScraper):
@@ -155,9 +108,8 @@ class SwedenScraper(BaseScraper):
     SOURCE     = "openstreetmap.org + bensinpriser.nu + anwb.nl"
     CONFIDENCE = 0.70
     GRADE      = "D"
-    REFRESH_MINUTES = 55   # upstream (bensinpriser.nu) itself only refreshes about every 3 h
-
-    _CONCURRENCY = 4  # max concurrent county requests to henrikhjelm.se
+    TIMEOUT_S = 900        # the bensinpriser.nu pages take about 4 minutes; the default 10 minutes would be tight next to OSM and ANWB
+    REFRESH_MINUTES = 180  # bensinpriser.nu is read page by page (about 100 requests a run): every 3 hours, as the old feed refreshed
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
         osm_els, priced, anwb = await asyncio.gather(
@@ -401,98 +353,7 @@ class SwedenScraper(BaseScraper):
         print(f"[SE/OSM] {len(stations)} stations")
         return stations
 
-    # ── bensinpriser.nu (via henrikhjelm.se) ──────────────────────────────────
+    # ── bensinpriser.nu (read from the site; the henrikhjelm.se proxy ended 2026-11) ──────────────────────────
 
     async def _fetch_all_counties(self) -> List[Dict]:
-        sem = asyncio.Semaphore(self._CONCURRENCY)
-        results = await asyncio.gather(*[self._fetch_county_throttled(c, sem) for c in COUNTIES],
-                                       return_exceptions=True)
-
-        station_prices: Dict[str, Dict[str, float]] = defaultdict(dict)
-        station_ts: Dict[str, Optional[str]] = {}
-        station_county: Dict[str, str] = {}
-        dead, ok_counties = [], 0
-
-        for county, result in zip(COUNTIES, results):
-            if isinstance(result, Exception) or not result:
-                dead.append(county)
-                continue
-            created_at, entries = result
-            ts = iso_utc(created_at)
-            if ts is None or datetime.fromisoformat(ts) < datetime.now(timezone.utc) - MAX_FEED_AGE:
-                print(f"[SE/bensinpriser] {county}: feed stale (created_at={created_at}) — ignored")
-                dead.append(county)
-                continue
-            ok_counties += 1
-            for station_id, fuel_raw, price in entries:
-                station_prices[station_id][fuel_raw] = price
-                station_ts[station_id] = ts
-                station_county[station_id] = county
-
-        stations = []
-        for station_id, prices_by_fuel in station_prices.items():
-            entries = []
-            for ft_raw, (ft, unit) in FUEL_MAP.items():
-                p = prices_by_fuel.get(ft_raw)
-                if p and p > 0:
-                    entries.append(self.price_entry(ft, p, unit, updated_at=station_ts.get(station_id),
-                                                    octane={"95": 95, "98": 98}.get(ft_raw)))
-            if not entries:
-                continue
-            info = _parse_station_id(station_id)
-            stations.append({
-                "id": f"se_{station_id}",
-                "country": "SE",
-                "name": info["name"], "brand": info["brand"],
-                "address": info["street"], "city": info["city"],
-                "street_q": info["street_q"],
-                "geo_key": f"{_norm(info['city'])}|{_norm(info['street_q'])}" if info["city"] else "",
-                "county": station_county.get(station_id, ""),
-                "lat": None, "lon": None,
-                "source": "bensinpriser.nu", "confidence": 0.70,
-                "prices": entries,
-            })
-
-        print(f"[SE/bensinpriser] {len(stations)} priced stations from {ok_counties}/{len(COUNTIES)} fresh counties"
-              + (f" (dead/stale: {', '.join(dead)})" if dead else ""))
-        return stations
-
-    async def _fetch_county_throttled(self, county: str, sem: asyncio.Semaphore):
-        async with sem:
-            result = await self._fetch_county(county)
-            await asyncio.sleep(0.3)
-            return result
-
-    async def _fetch_county(self, county: str):
-        """Return (created_at, [(station_id, fuel_raw, price), ...]) or None on failure."""
-        data = None
-        for attempt in range(3):
-            try:
-                async with self.session.get(
-                    HENRIKHJELM_URL, params={"lan": county},
-                    timeout=aiohttp.ClientTimeout(total=30),
-                ) as resp:
-                    if resp.status == 200:
-                        data = await resp.json(content_type=None)
-                        break
-                    print(f"[SE/bensinpriser] {county}: HTTP {resp.status} (attempt {attempt + 1})")
-            except Exception as e:
-                print(f"[SE/bensinpriser] {county}: {type(e).__name__} {e} (attempt {attempt + 1})")
-            await asyncio.sleep(2 * (attempt + 1))
-        if not isinstance(data, dict) or "error" in data:
-            return None
-
-        entries = []
-        for key, raw_val in data.items():
-            if "__" not in key:
-                continue
-            station_id, fuel_raw = key.rsplit("__", 1)
-            if fuel_raw not in FUEL_MAP:
-                continue
-            try:
-                price = float(str(raw_val).replace(",", "."))
-            except (ValueError, TypeError):
-                continue
-            if price > 0:
-                entries.append((station_id, fuel_raw, price))
-        return data.get("created_at"), entries
+        return await _bensinpriser.fetch(self.session, self.price_entry)

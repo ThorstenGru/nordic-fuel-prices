@@ -239,7 +239,8 @@
    "notes": "13.8 kWh gross, 54.2 km WLTP electric range, 7.6 L/100 km combined (Hyundai Motor Europe); 47 L tank (Hyundai Sweden); 3.3-3.6 kW AC. Owner-confirmed 10.4 kWh usable and 3.6 kW. ev_kwh100 19.2 = 10.4 kWh / 54.2 km (battery side).",
    "ac_kw": 3.6,
    "dc_kw": null,
-   "kwh_basis": "battery"
+   "kwh_basis": "battery",
+   "hold_pct": 15
   },
   {
    "id": "hyundai-santa-fe-1-6-t-gdi-hybrid-215-hp-2wd",
