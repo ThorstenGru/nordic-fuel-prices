@@ -80,6 +80,14 @@ def parse_a44(xml_text: str) -> Dict[str, Dict[str, Any]]:
     return out
 
 
+def needs_fetch(prev: Optional[Dict[str, Any]], today: date, utc_hour: int) -> bool:
+    """Day-ahead prices change once a day: a block that holds today is current, and tomorrow too once the exchange has
+    published it (about 11:00 UTC, so look again from 10:00 UTC). Everything else is fetched."""
+    if not prev or (prev.get("today") or {}).get("date") != today.isoformat():
+        return True
+    return not prev.get("tomorrow") and utc_hour >= 10
+
+
 def _day_bounds(d0: date, d1: date) -> tuple:
     """periodStart/periodEnd strings for delivery days d0..d1: one day of slack each side, parse_a44 picks the exact days."""
     f = lambda d: d.strftime("%Y%m%d0000")  # noqa: E731
@@ -117,7 +125,12 @@ async def run(token: str) -> int:
         pareas = prev.get("areas") or {}
         sem = asyncio.Semaphore(4)
 
+        skipped = set()
+
         async def one(z: str) -> Optional[Dict[str, Any]]:
+            if not needs_fetch(pareas.get(z), today, datetime.now(timezone.utc).hour):
+                skipped.add(z)                               # already current: no request, the last block stays
+                return None
             got = await fetch_range(session, sem, token, z, month_start, today + timedelta(days=1))
             td, tm = got.get(today.isoformat()), got.get((today + timedelta(days=1)).isoformat())
             if not td:
@@ -129,11 +142,12 @@ async def run(token: str) -> int:
     areas = {z: (f or pareas.get(z)) for z, f in zip(ZONES, fresh)}
     areas = {z: v for z, v in areas.items() if v}
     n_ok = sum(1 for f in fresh if f)
+    print(f"[entsoe] already current, not fetched: {len(skipped)}/{len(ZONES)}")
     if n_ok:
         write_json(OUT, {"schema": 1, "unit": "EUR/kWh", "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                          "source": SOURCE, "areas": areas})
     print(f"[entsoe] refreshed {n_ok}/{len(ZONES)} zones: {','.join(z for z, f in zip(ZONES, fresh) if f)}")
-    print(f"[entsoe] failed: {','.join(z for z, f in zip(ZONES, fresh) if not f)}")
+    print(f"[entsoe] failed: {','.join(z for z, f in zip(ZONES, fresh) if not f and z not in skipped)}")
     return n_ok
 
 

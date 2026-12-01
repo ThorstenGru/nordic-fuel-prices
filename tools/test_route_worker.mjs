@@ -117,15 +117,13 @@ const okBody = await okRes.json(); assert.equal(okBody.events[0].name, 'visit');
 assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/stats', { headers: { Authorization: 'Bearer x' } }), { DB: sdb.DB }, ctx)).status, 401);   // no secret set: always closed
 store.clear(); let last2; for (let i = 0; i < 41; i++) last2 = await post('e=nearby_used');
 assert.equal(last2.status, 429);
-// "Where to charge today?" (thorstengru.github.io/where-to-charge) may count, but only on the counter path and only whitelisted names
+// the old Where-to-charge page is gone: its origin and its events are refused
 store.clear(); dbCalls.length = 0;
-const wtcSite = { Origin: 'https://thorstengru.github.io' };
-assert.equal((await post('e=wtc_visit', wtcSite)).status, 204); assert.equal(dbCalls[0][2], 'wtc_visit');
-assert.equal((await post('e=wtc_verdict&d=hev', wtcSite)).status, 204); assert.equal(dbCalls[1][2], 'wtc_verdict:hev');
-assert.equal((await post('e=wtc_car&d=bev', wtcSite)).status, 204); assert.equal((await post('e=wtc_locate', wtcSite)).status, 204);
-assert.equal((await post('e=wtc_car&d=tesla', wtcSite)).status, 400);                             // free text refused
-assert.equal((await post('e=wtc_visit', { Origin: 'https://thorstengru.github.io.evil.com' })).status, 403);
-assert.equal((await post('e=wtc_visit', { Origin: 'https://thorstengru.github.io/other-repo' })).status, 403);
-assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/route?json=%7B%7D', { headers: wtcSite }), env2, ctx)).status, 403);   // not for routing
-assert.equal(dbCalls.length, 4);
+assert.equal((await post('e=visit', { Origin: 'https://thorstengru.github.io' })).status, 403);
+assert.equal((await post('e=wtc_visit')).status, 400); assert.equal((await post('e=wtc_car&d=bev')).status, 400);
+assert.equal(dbCalls.length, 0);
+// a failing database (free-plan quota used up) never turns the counter into an error page
+const failing = { DB: { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('D1 quota'); } }) }) } };
+assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/poll?e=visit', { method: 'POST', headers: { Origin: 'https://eurofuelprices.com' } }), failing, ctx)).status, 204);
+assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/poll?e=nope', { method: 'POST', headers: { Origin: 'https://eurofuelprices.com' } }), failing, ctx)).status, 400);   // bad names are still refused
 console.log('test_route_worker: all passed');
