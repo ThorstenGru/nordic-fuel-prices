@@ -1,7 +1,7 @@
 """Electricity prices (spot, SEK/kWh ex VAT) for SE1-SE4 -> data/elpris.json.  See docs/ELPRIS_PIPELINE.md.
 
 Source: elprisetjustnu.se (ENTSO-E based, keyless, one JSON file per day and area).
-Published file: today/tomorrow per area (hourly), monthly means per year, seasonal mean + band.
+Published file: today/tomorrow per area (hourly), monthly means per year.
 State is carried between runs through the previously PUBLISHED elpris.json (data/ is rebuilt on every
 CI run), plus a committed seed of complete past months: src/seed/elpris_monthly.json
 (create/refresh with: python src/elpris.py --backfill [YYYY-MM-DD]).
@@ -26,7 +26,6 @@ UA = {"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"}
 AREAS = ("SE1", "SE2", "SE3", "SE4")
 SOURCE = "elprisetjustnu.se (ENTSO-E)"
 MIN_ROWS, PRICE_MIN, PRICE_MAX = 20, -5.0, 50.0   # sanity band for a day file (SEK/kWh)
-SEASON_YEARS = 4
 
 
 # ── pure helpers (tested offline) ────────────────────────────────────────────
@@ -74,32 +73,6 @@ def month_mean(days: Dict[str, List[float]], ym: str) -> Optional[Dict[str, Any]
     return {"mean": sum(v[0] * v[1] for v in sel) / n, "ndays": len(sel), "complete": len(sel) == dim}
 
 
-def _pct(xs: List[float], p: float) -> float:
-    xs = sorted(xs)
-    i = (len(xs) - 1) * p
-    lo = int(i)
-    return xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (i - lo)
-
-
-def seasonal(monthly: Dict[str, List[Optional[float]]], partial_ym: Optional[str]) -> Dict[str, Dict[str, Any]]:
-    """Per calendar month: mean and low/high band over ONE fixed window of the latest SEASON_YEARS years present
-    (the same years for every month, so a month the current year has not reached yet does not pull in the 2022 crisis year).
-    Band = min/max with <4 values, 25th/75th percentile with 4+ (2022 was a crisis year, so min/max would be extreme)."""
-    out: Dict[str, Dict[str, Any]] = {}
-    window = sorted(monthly, reverse=True)[:SEASON_YEARS]
-    for m in range(1, 13):
-        vals = []
-        for y in window:
-            v = monthly[y][m - 1]
-            if v is not None and f"{y}-{m:02d}" != partial_ym:
-                vals.append(v)
-        if not vals:
-            continue
-        lo, hi = (min(vals), max(vals)) if len(vals) < 4 else (_pct(vals, .25), _pct(vals, .75))
-        out[str(m)] = {"mean": round(sum(vals) / len(vals), 4), "lo": round(lo, 4), "hi": round(hi, 4), "n": len(vals)}
-    return out
-
-
 def build_area(prev: Dict[str, Any], seed: Dict[str, List[Optional[float]]], today: date,
                today_day: Dict[str, Any], tomorrow_day: Optional[Dict[str, Any]],
                days: Dict[str, List[float]]) -> Dict[str, Any]:
@@ -126,8 +99,7 @@ def build_area(prev: Dict[str, Any], seed: Dict[str, List[Optional[float]]], tod
             partial = {"month": ym, "days": mm["ndays"]}
     tom = {"date": (today + timedelta(days=1)).isoformat(), "sek": tomorrow_day["hourly"]} if tomorrow_day else None
     return {"slot_min": 60, "today": {"date": today.isoformat(), "sek": today_day["hourly"]}, "tomorrow": tom,
-            "monthly": dict(sorted(monthly.items())), "partial": partial,
-            "seasonal": seasonal(monthly, partial["month"] if partial else None), "days": days}
+            "monthly": dict(sorted(monthly.items())), "partial": partial, "days": days}
 
 
 # ── I/O ──────────────────────────────────────────────────────────────────────

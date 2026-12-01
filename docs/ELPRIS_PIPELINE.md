@@ -32,15 +32,13 @@ published `elpris.json` (same mechanism as `meta.json`: `resolve_pages_base`, lo
    "tomorrow":{"date":"2026-11-07","sek":[...]} | null,
    "monthly":{"2022":[12 means or null],...,"2026":[... current month partial]},
    "partial":{"month":"2026-11","days":6} | null,
-   "seasonal":{"1":{"mean":..,"lo":..,"hi":..,"n":4},...,"12":{...}},
    "days":{"YYYY-MM-DD":[mean,rows],...}   // state only: previous + current month, UI can ignore
  }}}
 ```
 - Hourly values are the mean of the 15-minute rows of each local clock hour (source is 15-min since 2025-10-01).
 - `monthly` = equal weight per price row (matches the retailer Medelspotpris within 0.001). The current month is partial (see `partial`).
-- `seasonal` per calendar month: mean and band over the latest 4 complete years (the partial month is excluded). Band = min/max with fewer than 4 values,
-  25th/75th percentile with 4 or more (2022 was a crisis year). An estimate, not a forecast; the UI must say so.
-- Months-ahead estimate for the home tariff = `(seasonal.mean + variable) * 1.25 + 0.773` (band with `lo`/`hi`).
+- No `seasonal` block any more (removed 2026-12-01). Backtest on SE4 2024-26: the same calendar month of past years was off by 74 % on average, the mean of the last 12 complete months by 25-38 % at 1-6 months ahead. The page computes that level from `monthly` (`elLevel` in `web/index.html`) and widens the band with the horizon (+-40 % now, +-64 % at 6 months).
+- Months-ahead estimate for the home tariff = `(level + variable) * 1.25 + fixed part`, with `level` = mean of the last 12 complete months and the band as above.
 
 ## Attribution
 "Elpriser: Elpriset just nu.se (ENTSO-E)". The browser reads only the same-origin `elpris.json`, so no CSP change for this file.

@@ -34,5 +34,17 @@ class Parse(unittest.TestCase):
         self.assertEqual(entsoe.parse_a44(doc("2026-12-01T23:00Z", "2026-12-02T23:00Z", "PT60M", [(i, 9e6) for i in range(1, 25)])), {})  # absurd price
 
 
+class Cadence(unittest.TestCase):
+    def test_needs_fetch(self):
+        from datetime import date
+        d = date(2026, 12, 2)
+        cur = {"today": {"date": "2026-12-02"}, "tomorrow": {"date": "2026-12-03"}}
+        self.assertTrue(entsoe.needs_fetch(None, d, 5))                                          # nothing yet
+        self.assertTrue(entsoe.needs_fetch({"today": {"date": "2026-12-01"}}, d, 5))             # yesterday's block
+        self.assertFalse(entsoe.needs_fetch({"today": {"date": "2026-12-02"}}, d, 9))            # today, tomorrow not out yet
+        self.assertTrue(entsoe.needs_fetch({"today": {"date": "2026-12-02"}}, d, 10))            # time to look for tomorrow
+        self.assertFalse(entsoe.needs_fetch(cur, d, 15))                                         # complete: no more requests today
+
+
 if __name__ == "__main__":
     unittest.main()

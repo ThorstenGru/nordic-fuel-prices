@@ -59,18 +59,6 @@ class Pure(unittest.TestCase):
         days = {f"2026-09-{d:02d}": [1.20125, 96] for d in range(1, 31)}
         self.assertAlmostEqual(elpris.month_mean(days, "2026-09")["mean"], 1.20202, delta=0.002)
 
-    def test_seasonal_band(self):
-        monthly = {"2022": [3.0] + [None] * 11, "2023": [1.0] + [None] * 11, "2024": [1.2] + [None] * 11,
-                   "2025": [1.4] + [None] * 11, "2026": [1.1] + [None] * 11}
-        s = elpris.seasonal(monthly, None)["1"]
-        self.assertEqual(s["n"], 4)                       # latest 4 years only: 2023-2026
-        self.assertAlmostEqual(s["mean"], 1.175)
-        self.assertLess(s["hi"], 1.4)                     # percentile band, 2022 crisis year excluded
-        self.assertEqual(elpris.seasonal(monthly, "2026-01")["1"]["n"], 3)   # partial month skipped; window stays 2023..2026, 2022 never enters
-        late = {"2022": [None] * 11 + [2.7], "2023": [None] * 11 + [.65], "2024": [None] * 11 + [.69], "2025": [None] * 11 + [.8], "2026": [1.0] * 10 + [None] * 2}
-        self.assertEqual(elpris.seasonal(late, None)["12"]["n"], 3)         # December: no 2022 crisis value
-        self.assertEqual(elpris.seasonal({"2025": [2.0] + [None] * 11}, None)["1"]["lo"], 2.0)
-
     def test_build_area_rollover_and_shape(self):
         today = date(2026, 11, 6)
         day = {"mean": 1.5, "n": 96, "hourly": [1.5] * 24}
@@ -85,8 +73,7 @@ class Pure(unittest.TestCase):
         self.assertEqual(a["partial"], {"month": "2026-11", "days": 2})
         self.assertIsNone(a["tomorrow"])
         self.assertEqual(len(a["today"]["sek"]), 24)
-        self.assertEqual(a["seasonal"]["10"]["n"], 1)
-        self.assertNotIn("11", a["seasonal"])             # only partial data for November
+        self.assertNotIn("seasonal", a)                   # the page works from "monthly" (level of the last 12 months)
 
     def test_incomplete_previous_month_does_not_overwrite(self):
         today = date(2026, 11, 6)

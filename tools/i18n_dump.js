@@ -11,8 +11,12 @@ function loadI18N(rawHtml) {
   const i = main.indexOf('const I18N');
   if (i < 0) throw new Error('const I18N not found');
   const stub = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : stub), apply: () => stub, construct: () => stub });
-  const ctx = vm.createContext({ document: stub, window: stub, localStorage: { getItem: () => null, setItem() {} }, navigator: { language: 'en' }, console, setTimeout, store: { get: (k, d) => d, set() {} } });
-  try { vm.runInContext(main.slice(i), ctx, { timeout: 5000 }); } catch (e) { /* the script goes on into DOM code; I18N is already built by then */ }
+  // the script goes on into DOM code after I18N is built, and fills I18N further down: run it to the end, giving every name it misses (CNAMES ...) a stub
+  const extra = {}; let ctx;
+  for (let k = 0; k < 60; k++) {
+    ctx = vm.createContext({ document: stub, window: stub, localStorage: { getItem: () => null, setItem() {} }, navigator: { language: 'en' }, console, setTimeout: () => 0, setInterval: () => 0, performance: { now: () => 0 }, store: { get: (kk, d) => d, set() {} }, ...extra });
+    try { vm.runInContext(main.slice(i), ctx, { timeout: 5000 }); break; } catch (e) { const mm = /^(\w+) is not defined/.exec(e.message); if (!mm) break; extra[mm[1]] = stub; }
+  }
   try { return vm.runInContext('I18N', ctx); } catch (e) { throw new Error('could not build I18N: ' + e.message); }
 }
 module.exports = { loadI18N };

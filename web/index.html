@@ -24,8 +24,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Defense-in-depth only (GitHub Pages can't set real HTTP headers, so this is weaker than a
-     Content-Security-Policy header would be — e.g. it can't block framing; that needs a move to
-     a host that supports response headers, see docs/ROADMAP.md). The app's inline <script> and
+     Content-Security-Policy header would be — framing is blocked by the Cloudflare response-header rule,
+     see docs/SECURITY_SETTINGS.md; a meta tag cannot carry frame-ancestors). The app's inline <script> and
      onclick="" handlers mean script-src/style-src still need 'unsafe-inline'; what this actually
      buys us is blocking any OTHER script origin and any exfiltration to an unlisted endpoint. -->
 <meta http-equiv="Content-Security-Policy" content="
@@ -38,7 +38,6 @@
   object-src 'none';
   base-uri 'self';
   form-action 'self';
-  frame-ancestors 'none';
 ">
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -1378,15 +1377,15 @@ es: { fuelAll:'Todos los combustibles', tabMap:'Mapa', tabSearch:'Buscar', tabLi
 };
 
 // Extra strings (price colouring, country comparison). Missing keys fall back to English.
-Object.assign(I18N.en, { routeTab:'Route', rtPreview:'Preview', rtFrom:'From', rtTo:'To', rtPh:'Address or place', rtMyLoc:'My location', rtPickMap:'Pick on map', rtTapMap:'Tap the map to set the {w}', rtStart:'start', rtEnd:'destination', rtWidth:'Corridor width', rtHideUnknown:'Hide prices of unknown age', rtGo:'Find cheapest pumps', rtSearching:'Searching places…', rtRouting:'Calculating route…', rtLoading:'Loading prices: {c}…', rtNoPlace:'Couldn’t find “{q}”', rtFail:'Couldn’t calculate a route — the free routing server may be busy. Try again in a moment.', rtNone:'No priced pumps within {w} km of the route.', rtSummary:'{d} km · about {h} · {n} priced pumps within {w} km', rtMedian:'Route median {p} per litre', rtCheaper:'{d}/L below the route median', rtSame:'around the route median', rtAlong:'km {k} of {n}', rtDetour:'+{k} km detour (est.)', rtVia:'Route via here', rtClear:'Clear route', rtNote:'Preview. Route from the free OSRM demo server (car; ferries and tolls not considered). Detours are estimates (straight line × 1.3). Prices change — check at the pump. Your start and end are sent to OpenStreetMap (Nominatim) and the OSRM server.', worthYes:'Worth the drive — saves {s}', worthNo:'Not worth the drive — costs {s} more', worthSame:'≈ About the same (within {s})', worthClosest:'This is the closest pump with a price.', worthVs:'{d} from {w} · vs {n} ({a}) at {p}', worthBreak:'worth it up to {k} km away', worthYou:'you', worthMap:'the map centre', worthMapNote:'Distances from the map centre — tap the locate button to use your position.', updAgo:'Updated {t}', updOld:'Updated {t} — tap to refresh', updDone:'Updated — {n} countries refreshed', updNone:'Already up to date', updFail:'Couldn’t reach the server — showing saved data', tripBorder:'Border run: is it worth the drive?', tripFrom:'Fill up here', tripTo:'…or drive to', tripExtra:'Extra driving, round trip: {k} km', tripCons:'Consumption', tripLper:'L / 100 km', tripWorth:'Worth it — you save {s}', tripNot:'Not worth it — it costs {s} more', tripBreak:'Break-even at about {k} km extra (round trip). Fill-up: {l} L, driving cost included.', tripRoad:'Road trip: where to fill up?', tripDist:'Distance (km)', tripVia:'Countries on the way', tripNeed:'{l} L needed · {n} fill-up(s) with a {t} L tank', tripBest:'Cheapest: {c} — {s} less than {w}', tripAll:'Fuel for the whole trip, if bought in…', tripPick:'Pick at least two countries', tripNote:'Uses each country’s median station price (EUR). Real stations vary — use the “Cheapest in view” card for the cheapest near you.', sortView:'In view', navTitle:'Navigate with', navRemember:'Use this app next time', cancel:'Cancel', navCopy:'Copy address', navCopied:'Address copied', navOther:'Other app…', navPrefLabel:'Navigation app', navAsk:'Ask every time', installApp2:'Add to Home Screen', iosInstall:'Tap the Share button, then “Add to Home Screen”.', cheapNone:'No priced stations in view — zoom in or pan the map.', cheapFar:'Zoom in to a country first.', cheapResult:'{p} at {n} — cheapest of {c} stations in view', saved:'Saved', allSt:'All', noFavs:'Tap the star on a station to save it here.', share:'Share', copied:'Link copied', fillLine:'{l} L ≈ {c}', nearGo:'Navigate to the cheapest', nearSave:'{d}/L below the nearby average ({a}) — saves {s} on {l} L', bbAbout:'About', bbSources:'Sources', brandTag:'Live fuel prices at every station across Europe.', cmpCheapest:'Cheapest', cmpPriciest:'Priciest', cmpSpread:'{p}% above the cheapest',
+Object.assign(I18N.en, { routeTab:'Route', rtPreview:'Preview', rtFrom:'From', rtTo:'To', rtPh:'Address or place', rtMyLoc:'My location', rtPickMap:'Pick on map', rtTapMap:'Tap the map to set the {w}', rtStart:'start', rtEnd:'destination', rtWidth:'Corridor width', rtHideUnknown:'Hide prices of unknown age', rtSearching:'Searching places…', rtRouting:'Calculating route…', rtLoading:'Loading prices: {c}…', rtNoPlace:'Couldn’t find “{q}”', rtFail:'Couldn’t calculate a route — the free routing server may be busy. Try again in a moment.', rtNone:'No priced pumps within {w} km of the route.', rtSummary:'{d} km · about {h} · {n} priced pumps within {w} km', rtMedian:'Route median {p} per litre', rtAlong:'km {k} of {n}', rtDetour:'+{k} km detour (est.)', rtVia:'Route via here', rtClear:'Clear route', worthYes:'Worth the drive — saves {s}', worthNo:'Not worth the drive — costs {s} more', worthSame:'≈ About the same (within {s})', worthClosest:'This is the closest pump with a price.', worthVs:'{d} from {w} · vs {n} ({a}) at {p}', worthBreak:'worth it up to {k} km away', worthYou:'you', worthMap:'the map centre', worthMapNote:'Distances from the map centre — tap the locate button to use your position.', updAgo:'Updated {t}', updOld:'Updated {t} — tap to refresh', updDone:'Updated — {n} countries refreshed', updNone:'Already up to date', updFail:'Couldn’t reach the server — showing saved data', tripBorder:'Border run: is it worth the drive?', tripFrom:'Fill up here', tripTo:'…or drive to', tripExtra:'Extra driving, round trip: {k} km', tripCons:'Consumption', tripLper:'L / 100 km', tripWorth:'Worth it — you save {s}', tripNot:'Not worth it — it costs {s} more', tripBreak:'Break-even at about {k} km extra (round trip). Fill-up: {l} L, driving cost included.', tripRoad:'Road trip: where to fill up?', tripDist:'Distance (km)', tripVia:'Countries on the way', tripNeed:'{l} L needed · {n} fill-up(s) with a {t} L tank', tripBest:'Cheapest: {c} — {s} less than {w}', tripAll:'Fuel for the whole trip, if bought in…', tripPick:'Pick at least two countries', tripNote:'Uses each country’s median station price (EUR). Real stations vary — use the “Cheapest in view” card for the cheapest near you.', sortView:'In view', navTitle:'Navigate with', navRemember:'Use this app next time', cancel:'Cancel', navCopy:'Copy address', navCopied:'Address copied', navOther:'Other app…', navPrefLabel:'Navigation app', navAsk:'Ask every time', installApp2:'Add to Home Screen', iosInstall:'Tap the Share button, then “Add to Home Screen”.', cheapNone:'No priced stations in view — zoom in or pan the map.', cheapFar:'Zoom in to a country first.', cheapResult:'{p} at {n} — cheapest of {c} stations in view', saved:'Saved', allSt:'All', noFavs:'Tap the star on a station to save it here.', share:'Share', copied:'Link copied', fillLine:'{l} L ≈ {c}', nearGo:'Navigate to the cheapest', nearSave:'{d}/L below the nearby average ({a}) — saves {s} on {l} L', bbAbout:'About', bbSources:'Sources', brandTag:'Live fuel prices at every station across Europe.', cmpCheapest:'Cheapest', cmpPriciest:'Priciest', cmpSpread:'{p}% above the cheapest',
   cmpMedian:'median', cmpRange:'middle 80% of stations', cmpNoData:'Country statistics appear after the next data refresh.',
   cmpNote:'Cheapest 95-octane / diesel price per station, converted to EUR at the ECB rate. Faded rows have few priced stations. Data quality differs by country — see source grades.',
   cmpStations:'{n} priced stations', lgPrice:'Price vs. country', lgSource:'Source grade', lgCheap:'cheaper', lgDear:'pricier' });
-Object.assign(I18N.sv, { routeTab:'Rutt', rtPreview:'Förhandsvisning', rtFrom:'Från', rtTo:'Till', rtPh:'Adress eller plats', rtMyLoc:'Min plats', rtPickMap:'Välj på kartan', rtTapMap:'Tryck på kartan för att sätta {w}', rtStart:'start', rtEnd:'mål', rtWidth:'Korridorbredd', rtHideUnknown:'Dölj priser med okänd ålder', rtGo:'Hitta billigaste pumparna', rtSearching:'Söker platser…', rtRouting:'Beräknar rutt…', rtLoading:'Laddar priser: {c}…', rtNoPlace:'Hittade inte ”{q}”', rtFail:'Kunde inte beräkna rutten — den gratis ruttservern kan vara upptagen. Försök igen strax.', rtNone:'Inga pumpar med pris inom {w} km från rutten.', rtSummary:'{d} km · cirka {h} · {n} pumpar med pris inom {w} km', rtMedian:'Medianpris längs rutten {p} per liter', rtCheaper:'{d}/L under medianen längs rutten', rtSame:'runt medianen längs rutten', rtAlong:'km {k} av {n}', rtDetour:'+{k} km omväg (uppsk.)', rtVia:'Rutt via hit', rtClear:'Rensa rutt', rtNote:'Förhandsvisning. Rutt från den gratis OSRM-demoservern (bil; färjor och vägtullar beaktas inte). Omvägar är uppskattningar (fågelväg × 1,3). Priser ändras — kontrollera vid pumpen. Start och mål skickas till OpenStreetMap (Nominatim) och OSRM-servern.', worthYes:'Värt att köra dit — du sparar {s}', worthNo:'Inte värt att köra dit — det kostar {s} mer', worthSame:'≈ Ungefär lika (inom {s})', worthClosest:'Det här är närmaste pump med pris.', worthVs:'{d} från {w} · jämfört med {n} ({a}) à {p}', worthBreak:'lönar sig upp till {k} km bort', worthYou:'dig', worthMap:'kartans mitt', worthMapNote:'Avstånd från kartans mitt — tryck på platsknappen för att använda din position.', updAgo:'Uppdaterad {t}', updOld:'Uppdaterad {t} — tryck för att uppdatera', updDone:'Uppdaterat — {n} länder', updNone:'Redan uppdaterat', updFail:'Ingen kontakt med servern — visar sparad data', tripBorder:'Gränshandel: lönar det sig?', tripFrom:'Tanka här', tripTo:'…eller kör till', tripExtra:'Extra körning, tur och retur: {k} km', tripCons:'Förbrukning', tripLper:'L / 100 km', tripWorth:'Lönar sig — du sparar {s}', tripNot:'Lönar sig inte — det kostar {s} mer', tripBreak:'Break-even vid ca {k} km extra (tur och retur). Tankning: {l} L, körkostnad inräknad.', tripRoad:'Roadtrip: var ska jag tanka?', tripDist:'Sträcka (km)', tripVia:'Länder på vägen', tripNeed:'{l} L behövs · {n} tankning(ar) med {t} L tank', tripBest:'Billigast: {c} — {s} mindre än {w}', tripAll:'Bränsle för hela resan om du köper i…', tripPick:'Välj minst två länder', tripNote:'Använder varje lands medianpris (EUR). Enskilda stationer varierar — använd kortet ”Billigast i vyn” för billigast nära dig.', sortView:'I vyn', navTitle:'Navigera med', navRemember:'Använd den här appen nästa gång', cancel:'Avbryt', navCopy:'Kopiera adress', navCopied:'Adress kopierad', navOther:'Annan app…', navPrefLabel:'Navigeringsapp', navAsk:'Fråga varje gång', installApp2:'Lägg till på hemskärmen', iosInstall:'Tryck på Dela-knappen och sedan ”Lägg till på hemskärmen”.', cheapNone:'Inga stationer med pris i vyn — zooma in eller panorera.', cheapFar:'Zooma in till ett land först.', cheapResult:'{p} hos {n} — billigast av {c} stationer i vyn', saved:'Sparade', allSt:'Alla', noFavs:'Tryck på stjärnan vid en station för att spara den här.', share:'Dela', copied:'Länk kopierad', fillLine:'{l} L ≈ {c}', nearGo:'Navigera till billigaste', nearSave:'{d}/L under snittet i närheten ({a}) — du sparar {s} på {l} L', bbAbout:'Om', bbSources:'Källor', brandTag:'Livepriser på drivmedel vid varje station i Europa.', cmpCheapest:'Billigast', cmpPriciest:'Dyrast', cmpSpread:'{p}% över det billigaste',
+Object.assign(I18N.sv, { routeTab:'Rutt', rtPreview:'Förhandsvisning', rtFrom:'Från', rtTo:'Till', rtPh:'Adress eller plats', rtMyLoc:'Min plats', rtPickMap:'Välj på kartan', rtTapMap:'Tryck på kartan för att sätta {w}', rtStart:'start', rtEnd:'mål', rtWidth:'Korridorbredd', rtHideUnknown:'Dölj priser med okänd ålder', rtSearching:'Söker platser…', rtRouting:'Beräknar rutt…', rtLoading:'Laddar priser: {c}…', rtNoPlace:'Hittade inte ”{q}”', rtFail:'Kunde inte beräkna rutten — den gratis ruttservern kan vara upptagen. Försök igen strax.', rtNone:'Inga pumpar med pris inom {w} km från rutten.', rtSummary:'{d} km · cirka {h} · {n} pumpar med pris inom {w} km', rtMedian:'Medianpris längs rutten {p} per liter', rtAlong:'km {k} av {n}', rtDetour:'+{k} km omväg (uppsk.)', rtVia:'Rutt via hit', rtClear:'Rensa rutt', worthYes:'Värt att köra dit — du sparar {s}', worthNo:'Inte värt att köra dit — det kostar {s} mer', worthSame:'≈ Ungefär lika (inom {s})', worthClosest:'Det här är närmaste pump med pris.', worthVs:'{d} från {w} · jämfört med {n} ({a}) à {p}', worthBreak:'lönar sig upp till {k} km bort', worthYou:'dig', worthMap:'kartans mitt', worthMapNote:'Avstånd från kartans mitt — tryck på platsknappen för att använda din position.', updAgo:'Uppdaterad {t}', updOld:'Uppdaterad {t} — tryck för att uppdatera', updDone:'Uppdaterat — {n} länder', updNone:'Redan uppdaterat', updFail:'Ingen kontakt med servern — visar sparad data', tripBorder:'Gränshandel: lönar det sig?', tripFrom:'Tanka här', tripTo:'…eller kör till', tripExtra:'Extra körning, tur och retur: {k} km', tripCons:'Förbrukning', tripLper:'L / 100 km', tripWorth:'Lönar sig — du sparar {s}', tripNot:'Lönar sig inte — det kostar {s} mer', tripBreak:'Break-even vid ca {k} km extra (tur och retur). Tankning: {l} L, körkostnad inräknad.', tripRoad:'Roadtrip: var ska jag tanka?', tripDist:'Sträcka (km)', tripVia:'Länder på vägen', tripNeed:'{l} L behövs · {n} tankning(ar) med {t} L tank', tripBest:'Billigast: {c} — {s} mindre än {w}', tripAll:'Bränsle för hela resan om du köper i…', tripPick:'Välj minst två länder', tripNote:'Använder varje lands medianpris (EUR). Enskilda stationer varierar — använd kortet ”Billigast i vyn” för billigast nära dig.', sortView:'I vyn', navTitle:'Navigera med', navRemember:'Använd den här appen nästa gång', cancel:'Avbryt', navCopy:'Kopiera adress', navCopied:'Adress kopierad', navOther:'Annan app…', navPrefLabel:'Navigeringsapp', navAsk:'Fråga varje gång', installApp2:'Lägg till på hemskärmen', iosInstall:'Tryck på Dela-knappen och sedan ”Lägg till på hemskärmen”.', cheapNone:'Inga stationer med pris i vyn — zooma in eller panorera.', cheapFar:'Zooma in till ett land först.', cheapResult:'{p} hos {n} — billigast av {c} stationer i vyn', saved:'Sparade', allSt:'Alla', noFavs:'Tryck på stjärnan vid en station för att spara den här.', share:'Dela', copied:'Länk kopierad', fillLine:'{l} L ≈ {c}', nearGo:'Navigera till billigaste', nearSave:'{d}/L under snittet i närheten ({a}) — du sparar {s} på {l} L', bbAbout:'Om', bbSources:'Källor', brandTag:'Livepriser på drivmedel vid varje station i Europa.', cmpCheapest:'Billigast', cmpPriciest:'Dyrast', cmpSpread:'{p}% över det billigaste',
   cmpMedian:'median', cmpRange:'mittersta 80 % av stationerna', cmpNoData:'Landsstatistik visas efter nästa datauppdatering.',
   cmpNote:'Lägsta 95-oktan-/dieselpris per station, omräknat till EUR med ECB-kurs. Bleka rader har få stationer med pris. Datakvaliteten skiljer mellan länder — se källbetyg.',
   cmpStations:'{n} stationer med pris', lgPrice:'Pris jämfört med landet', lgSource:'Källbetyg', lgCheap:'billigare', lgDear:'dyrare' });
-Object.assign(I18N.de, { routeTab:'Route', rtPreview:'Vorschau', rtFrom:'Von', rtTo:'Nach', rtPh:'Adresse oder Ort', rtMyLoc:'Mein Standort', rtPickMap:'Auf Karte wählen', rtTapMap:'Tippe auf die Karte, um {w} zu setzen', rtStart:'den Start', rtEnd:'das Ziel', rtWidth:'Korridorbreite', rtHideUnknown:'Preise unbekannten Alters ausblenden', rtGo:'Günstigste Tankstellen finden', rtSearching:'Suche Orte…', rtRouting:'Route wird berechnet…', rtLoading:'Lade Preise: {c}…', rtNoPlace:'„{q}“ nicht gefunden', rtFail:'Route konnte nicht berechnet werden — der kostenlose Routing-Server ist evtl. ausgelastet. Bitte gleich nochmal versuchen.', rtNone:'Keine Tankstellen mit Preis im Umkreis von {w} km der Route.', rtSummary:'{d} km · ca. {h} · {n} Tankstellen mit Preis im Umkreis von {w} km', rtMedian:'Medianpreis entlang der Route {p} pro Liter', rtCheaper:'{d}/L unter dem Routen-Median', rtSame:'etwa beim Routen-Median', rtAlong:'km {k} von {n}', rtDetour:'+{k} km Umweg (geschätzt)', rtVia:'Route über diese Tankstelle', rtClear:'Route löschen', rtNote:'Vorschau. Route vom kostenlosen OSRM-Demoserver (Auto; Fähren und Maut nicht berücksichtigt). Umwege sind Schätzungen (Luftlinie × 1,3). Preise ändern sich — vor Ort prüfen. Start und Ziel werden an OpenStreetMap (Nominatim) und den OSRM-Server gesendet.', worthYes:'Die Fahrt lohnt sich — du sparst {s}', worthNo:'Die Fahrt lohnt sich nicht — {s} mehr', worthSame:'≈ Etwa gleich (innerhalb {s})', worthClosest:'Das ist die nächste Tankstelle mit Preis.', worthVs:'{d} von {w} · vs. {n} ({a}) zu {p}', worthBreak:'lohnt sich bis {k} km Entfernung', worthYou:'dir', worthMap:'der Kartenmitte', worthMapNote:'Entfernungen von der Kartenmitte — tippe auf die Standort-Schaltfläche, um deinen Standort zu nutzen.', updAgo:'Aktualisiert {t}', updOld:'Aktualisiert {t} — zum Aktualisieren tippen', updDone:'Aktualisiert — {n} Länder', updNone:'Bereits aktuell', updFail:'Server nicht erreichbar — zeige gespeicherte Daten', tripBorder:'Grenztanken: lohnt sich die Fahrt?', tripFrom:'Hier tanken', tripTo:'…oder fahren nach', tripExtra:'Extra-Strecke, hin und zurück: {k} km', tripCons:'Verbrauch', tripLper:'L / 100 km', tripWorth:'Lohnt sich — du sparst {s}', tripNot:'Lohnt sich nicht — es kostet {s} mehr', tripBreak:'Break-even bei ca. {k} km extra (hin und zurück). Tankfüllung: {l} L, Fahrkosten eingerechnet.', tripRoad:'Reise: wo tanken?', tripDist:'Strecke (km)', tripVia:'Länder auf dem Weg', tripNeed:'{l} L nötig · {n} Tankstopp(s) mit {t}-L-Tank', tripBest:'Am günstigsten: {c} — {s} weniger als {w}', tripAll:'Kraftstoff für die ganze Reise, gekauft in…', tripPick:'Wähle mindestens zwei Länder', tripNote:'Basiert auf dem Medianpreis je Land (EUR). Einzelne Tankstellen weichen ab — nutze die Karte „Günstigste im Ausschnitt“ für die günstigste in deiner Nähe.', sortView:'Im Ausschnitt', navTitle:'Navigieren mit', navRemember:'Diese App nächstes Mal verwenden', cancel:'Abbrechen', navCopy:'Adresse kopieren', navCopied:'Adresse kopiert', navOther:'Andere App…', navPrefLabel:'Navigations-App', navAsk:'Jedes Mal fragen', installApp2:'Zum Home-Bildschirm', iosInstall:'Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.', cheapNone:'Keine Tankstellen mit Preis im Ausschnitt — zoome hinein oder verschiebe die Karte.', cheapFar:'Zoome zuerst in ein Land.', cheapResult:'{p} bei {n} — günstigste von {c} Tankstellen im Ausschnitt', saved:'Gemerkt', allSt:'Alle', noFavs:'Tippe bei einer Tankstelle auf den Stern, um sie hier zu speichern.', share:'Teilen', copied:'Link kopiert', fillLine:'{l} L ≈ {c}', nearGo:'Zur günstigsten navigieren', nearSave:'{d}/L unter dem Durchschnitt in der Nähe ({a}) — du sparst {s} bei {l} L', bbAbout:'Info', bbSources:'Quellen', brandTag:'Aktuelle Kraftstoffpreise an jeder Tankstelle in Europa.', cmpCheapest:'Günstigster', cmpPriciest:'Teuerster', cmpSpread:'{p} % über dem günstigsten',
+Object.assign(I18N.de, { routeTab:'Route', rtPreview:'Vorschau', rtFrom:'Von', rtTo:'Nach', rtPh:'Adresse oder Ort', rtMyLoc:'Mein Standort', rtPickMap:'Auf Karte wählen', rtTapMap:'Tippe auf die Karte, um {w} zu setzen', rtStart:'den Start', rtEnd:'das Ziel', rtWidth:'Korridorbreite', rtHideUnknown:'Preise unbekannten Alters ausblenden', rtGo:'Günstigste Tankstellen finden', rtSearching:'Suche Orte…', rtRouting:'Route wird berechnet…', rtLoading:'Lade Preise: {c}…', rtNoPlace:'„{q}“ nicht gefunden', rtFail:'Route konnte nicht berechnet werden — der kostenlose Routing-Server ist evtl. ausgelastet. Bitte gleich nochmal versuchen.', rtNone:'Keine Tankstellen mit Preis im Umkreis von {w} km der Route.', rtSummary:'{d} km · ca. {h} · {n} Tankstellen mit Preis im Umkreis von {w} km', rtMedian:'Medianpreis entlang der Route {p} pro Liter', rtAlong:'km {k} von {n}', rtDetour:'+{k} km Umweg (geschätzt)', rtVia:'Route über diese Tankstelle', rtClear:'Route löschen', worthYes:'Die Fahrt lohnt sich — du sparst {s}', worthNo:'Die Fahrt lohnt sich nicht — {s} mehr', worthSame:'≈ Etwa gleich (innerhalb {s})', worthClosest:'Das ist die nächste Tankstelle mit Preis.', worthVs:'{d} von {w} · vs. {n} ({a}) zu {p}', worthBreak:'lohnt sich bis {k} km Entfernung', worthYou:'dir', worthMap:'der Kartenmitte', worthMapNote:'Entfernungen von der Kartenmitte — tippe auf die Standort-Schaltfläche, um deinen Standort zu nutzen.', updAgo:'Aktualisiert {t}', updOld:'Aktualisiert {t} — zum Aktualisieren tippen', updDone:'Aktualisiert — {n} Länder', updNone:'Bereits aktuell', updFail:'Server nicht erreichbar — zeige gespeicherte Daten', tripBorder:'Grenztanken: lohnt sich die Fahrt?', tripFrom:'Hier tanken', tripTo:'…oder fahren nach', tripExtra:'Extra-Strecke, hin und zurück: {k} km', tripCons:'Verbrauch', tripLper:'L / 100 km', tripWorth:'Lohnt sich — du sparst {s}', tripNot:'Lohnt sich nicht — es kostet {s} mehr', tripBreak:'Break-even bei ca. {k} km extra (hin und zurück). Tankfüllung: {l} L, Fahrkosten eingerechnet.', tripRoad:'Reise: wo tanken?', tripDist:'Strecke (km)', tripVia:'Länder auf dem Weg', tripNeed:'{l} L nötig · {n} Tankstopp(s) mit {t}-L-Tank', tripBest:'Am günstigsten: {c} — {s} weniger als {w}', tripAll:'Kraftstoff für die ganze Reise, gekauft in…', tripPick:'Wähle mindestens zwei Länder', tripNote:'Basiert auf dem Medianpreis je Land (EUR). Einzelne Tankstellen weichen ab — nutze die Karte „Günstigste im Ausschnitt“ für die günstigste in deiner Nähe.', sortView:'Im Ausschnitt', navTitle:'Navigieren mit', navRemember:'Diese App nächstes Mal verwenden', cancel:'Abbrechen', navCopy:'Adresse kopieren', navCopied:'Adresse kopiert', navOther:'Andere App…', navPrefLabel:'Navigations-App', navAsk:'Jedes Mal fragen', installApp2:'Zum Home-Bildschirm', iosInstall:'Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.', cheapNone:'Keine Tankstellen mit Preis im Ausschnitt — zoome hinein oder verschiebe die Karte.', cheapFar:'Zoome zuerst in ein Land.', cheapResult:'{p} bei {n} — günstigste von {c} Tankstellen im Ausschnitt', saved:'Gemerkt', allSt:'Alle', noFavs:'Tippe bei einer Tankstelle auf den Stern, um sie hier zu speichern.', share:'Teilen', copied:'Link kopiert', fillLine:'{l} L ≈ {c}', nearGo:'Zur günstigsten navigieren', nearSave:'{d}/L unter dem Durchschnitt in der Nähe ({a}) — du sparst {s} bei {l} L', bbAbout:'Info', bbSources:'Quellen', brandTag:'Aktuelle Kraftstoffpreise an jeder Tankstelle in Europa.', cmpCheapest:'Günstigster', cmpPriciest:'Teuerster', cmpSpread:'{p} % über dem günstigsten',
   cmpMedian:'Median', cmpRange:'mittlere 80 % der Tankstellen', cmpNoData:'Länderstatistiken erscheinen nach der nächsten Datenaktualisierung.',
   cmpNote:'Günstigster 95-Oktan-/Dieselpreis je Tankstelle, mit EZB-Kurs in EUR umgerechnet. Blasse Zeilen haben wenige Tankstellen mit Preis. Die Datenqualität variiert je Land — siehe Quellenbewertung.',
   cmpStations:'{n} Tankstellen mit Preis', lgPrice:'Preis im Landesvergleich', lgSource:'Quellenbewertung', lgCheap:'günstiger', lgDear:'teurer' });
@@ -1441,15 +1440,15 @@ Object.assign(I18N.es, { lgUnverified:'precio sin verificar', suspectNote:'Sin v
 
 Object.assign(I18N.en, { 
   
-  evElec:'Electric', evPet:'Petrol', evTripMix:'The battery covers about {k} km of this trip; the rest runs on petrol.',
-  evBreak:'Break-even: electricity at {v} per kWh or less beats petrol at the average price of the 5 nearest stations.', evMode:'Charging', evHome:'Home', evPub:'Public charger',
-  evPricePub:'Public charging price per kWh ({c})', evLoss:'Charging loss factor (1.15 = 15% lost)', evDist:'Trip distance (km)',
-  evStTitle:'5 nearest petrol 95 stations', evStFrom:'Measured from {w}.', evMyPos:'your position', evMapC:'the map centre', evAvg:'Average {p} per litre',
-  evSetAside:'{n} nearer station(s) with unverified prices were set aside.', evNoSt:'No petrol 95 prices near here in {c}. Pan the map or use your location.', evFew:'Only {n} priced station(s) found nearby.',
-  evAssume:'Assumption, not a live price: {p} per kWh, typical public fast-charging list price in Sweden ({d}). Replace it with your own.', evOld:'This reference is over 90 days old.', evNoRef:'No reference price for {c}: enter your own.',
-  evNeeds:'To compare, add: {x}.', evOwnNote:'Estimate from your own inputs and nearby station prices. Charging loss is the energy lost between the wall and the battery.', });
-Object.assign(I18N.en, { carType:'Vehicle type', carNone:'Not set', carPetrol:'Petrol', carPhev:'Plug-in hybrid', carTank:'Fuel tank (litres)', carCons:'Fuel consumption (L/100 km)',
-  carBatt:'Battery, usable (kWh)', carRange:'Electric range (km)', carElec:'Home electricity price per kWh', carEff:'Charging efficiency (%)',
+  
+  
+  evLoss:'Charging loss factor (1.15 = 15% lost)', 
+  
+  
+  
+  });
+Object.assign(I18N.en, { carPetrol:'Petrol', 
+  
   
   
   
@@ -1459,15 +1458,15 @@ Object.assign(I18N.en, { carType:'Vehicle type', carNone:'Not set', carPetrol:'P
   staleCty:'Prices for {c} were last updated {d} (source temporarily unavailable)' });
 Object.assign(I18N.sv, { 
   
-  evElec:'El', evPet:'Bensin', evTripMix:'Batteriet räcker ungefär {k} km av resan; resten går på bensin.',
-  evBreak:'Break-even: el till {v} per kWh eller lägre är billigare än bensin till snittpriset hos de 5 närmaste stationerna.', evMode:'Laddning', evHome:'Hemma', evPub:'Publik laddare',
-  evPricePub:'Pris publik laddning per kWh ({c})', evLoss:'Laddförlust (1,15 = 15 % förlorat)', evDist:'Reslängd (km)',
-  evStTitle:'5 närmaste stationer med bensin 95', evStFrom:'Mätt från {w}.', evMyPos:'din position', evMapC:'kartans mitt', evAvg:'Snitt {p} per liter',
-  evSetAside:'{n} närmare station(er) med overifierade priser lämnades utanför.', evNoSt:'Inga bensin 95-priser i närheten i {c}. Panorera kartan eller använd din position.', evFew:'Bara {n} station(er) med pris hittades i närheten.',
-  evAssume:'Antagande, inte ett live-pris: {p} per kWh, typiskt listpris för publik snabbladdning i Sverige ({d}). Byt till ditt eget.', evOld:'Referensen är över 90 dagar gammal.', evNoRef:'Inget referenspris för {c}: ange ditt eget.',
-  evNeeds:'För att jämföra, fyll i: {x}.', evOwnNote:'Uppskattning utifrån dina egna uppgifter och närliggande stationspriser. Laddförlust är energin som går förlorad mellan vägguttag och batteri.', });
-Object.assign(I18N.sv, { carType:'Fordonstyp', carNone:'Inte angiven', carPetrol:'Bensin', carPhev:'Laddhybrid', carTank:'Bränsletank (liter)', carCons:'Bränsleförbrukning (L/100 km)',
-  carBatt:'Batteri, användbart (kWh)', carRange:'Elräckvidd (km)', carElec:'Elpris hemma per kWh', carEff:'Laddverkningsgrad (%)',
+  
+  
+  evLoss:'Laddförlust (1,15 = 15 % förlorat)', 
+  
+  
+  
+  });
+Object.assign(I18N.sv, { carPetrol:'Bensin', 
+  
   
   
   
@@ -1482,14 +1481,14 @@ Object.assign(I18N.fr, { routeTab:'Itinéraire', rtPreview:'Aperçu', rtFrom:'D�
   rtGo:'Trouver les pompes les moins chères', rtSearching:'Recherche des lieux…', rtRouting:'Calcul de l’itinéraire…', rtLoading:'Chargement des prix : {c}…',
   rtNoPlace:'Impossible de trouver « {q} »', rtFail:'Impossible de calculer un itinéraire — le serveur gratuit est peut-être occupé. Réessayez dans un instant.',
   rtNone:'Aucune pompe avec prix à moins de {w} km de l’itinéraire.', rtSummary:'{d} km · environ {h} · {n} pompes avec prix à moins de {w} km',
-  rtMedian:'Médiane sur l’itinéraire {p} par litre', rtCheaper:'{d}/L sous la médiane de l’itinéraire', rtSame:'proche de la médiane de l’itinéraire',
+  rtMedian:'Médiane sur l’itinéraire {p} par litre', 
   rtAlong:'km {k} sur {n}', rtDetour:'+{k} km de détour (est.)', rtVia:'Itinéraire via ici', rtClear:'Effacer l’itinéraire' });
 Object.assign(I18N.es, { routeTab:'Ruta', rtPreview:'Vista previa', rtFrom:'Desde', rtTo:'Hasta', rtPh:'Dirección o lugar', rtMyLoc:'Mi ubicación', rtPickMap:'Elegir en el mapa',
   rtTapMap:'Toca el mapa para fijar el {w}', rtStart:'origen', rtEnd:'destino', rtWidth:'Ancho del corredor', rtHideUnknown:'Ocultar precios de edad desconocida',
   rtGo:'Buscar los surtidores más baratos', rtSearching:'Buscando lugares…', rtRouting:'Calculando la ruta…', rtLoading:'Cargando precios: {c}…',
   rtNoPlace:'No se encontró «{q}»', rtFail:'No se pudo calcular una ruta: el servidor gratuito puede estar ocupado. Inténtalo de nuevo en un momento.',
   rtNone:'Ningún surtidor con precio a menos de {w} km de la ruta.', rtSummary:'{d} km · unas {h} · {n} surtidores con precio a menos de {w} km',
-  rtMedian:'Mediana de la ruta {p} por litro', rtCheaper:'{d}/L por debajo de la mediana de la ruta', rtSame:'cerca de la mediana de la ruta',
+  rtMedian:'Mediana de la ruta {p} por litro', 
   rtAlong:'km {k} de {n}', rtDetour:'+{k} km de desvío (est.)', rtVia:'Ruta por aquí', rtClear:'Borrar ruta' });
 Object.assign(I18N.en, { rtStopN:'Stop on the way {n}', rtStopAdd:'Add a stop on the way', rtStopDel:'Remove this stop' });
 Object.assign(I18N.sv, { rtStopN:'Stopp på vägen {n}', rtStopAdd:'Lägg till ett stopp på vägen', rtStopDel:'Ta bort det här stoppet' });
@@ -1508,10 +1507,10 @@ Object.assign(I18N.en, {
   rtCheaper:'{d}/L below the nearby median', rtSame:'around the nearby median', 
   rtBelow:'Below the line: age unknown or not verified. These are never called best.',
   rtWhyPs:'not verified: price unchanged for 2+ days', rtWhySus:'not verified: far below other prices here', rtWhyCty:'not verified: this country’s data is not current',
-  rtStaleCty:'Prices not current: {c}.', rtBeyond:'{n} pumps are beyond your range and are not shown.',
+  rtStaleCty:'Prices not current: {c}.', 
   rtNoCar:'Using default consumption ({c} L/100 km). Fill in My car for a plan that fits your car.',
-  rtProvOsrm:'the free OSRM demo server (car; ferries and tolls not considered)', rtProvVal:'the public Valhalla server (car; ferries included)',
-  rtNote:'Preview. Route from {r}. Estimates only: detours are straight line × 1.3, electric range is assumed at 75% of the official figure, and the saving is against the median of nearby pumps. Prices change — check at the pump. Your start and end points are sent to OpenStreetMap (Nominatim) to find the places and to the routing server to calculate the route. Your car profile and these settings stay in your browser and are not sent to us.' });
+  
+  });
 Object.assign(I18N.sv, {
   rtFuelNow:'Bränsle i tanken vid start', rtBattNow:'Batteri vid start', rtReserve:'Behåll i reserv',
   rtAndKwh:' och {k} kWh el',
@@ -1521,19 +1520,19 @@ Object.assign(I18N.sv, {
   rtCheaper:'{d}/L under medianen i närheten', rtSame:'runt medianen i närheten', 
   rtBelow:'Under strecket: okänd ålder eller overifierade. De kallas aldrig bäst.',
   rtWhyPs:'overifierat: priset oförändrat i 2+ dygn', rtWhySus:'overifierat: långt under övriga priser här', rtWhyCty:'overifierat: landets data är inte aktuell',
-  rtStaleCty:'Priser inte aktuella: {c}.', rtBeyond:'{n} pumpar ligger utanför din räckvidd och visas inte.',
+  rtStaleCty:'Priser inte aktuella: {c}.', 
   rtNoCar:'Använder standardförbrukning ({c} L/100 km). Fyll i Min bil för en plan som passar din bil.',
-  rtProvOsrm:'den gratis OSRM-demoservern (bil; färjor och vägtullar beaktas inte)', rtProvVal:'den publika Valhalla-servern (bil; färjor ingår)',
-  rtNote:'Förhandsvisning. Rutt från {r}. Endast uppskattningar: omvägar är fågelväg × 1,3, elräckvidden antas vara 75 % av den officiella och besparingen jämförs med medianen för pumpar i närheten. Priser ändras — kontrollera vid pumpen. Start och mål skickas till OpenStreetMap (Nominatim) för att hitta platserna och till ruttservern för att beräkna rutten. Din bilprofil och dessa inställningar stannar i din webbläsare och skickas inte till oss.' });
+  
+  });
 
 
 // Currency display + routing service strings (all five languages)
 Object.assign(I18N.en, {
   curSwitch:'Show prices in',
-  curLocal:'Local',
+  
   cAbout:'about {v}',
-  cardLbl:'My card adds on foreign payments (%)',
-  cardHint:'Added to euro amounts converted from another currency and shown as approximate card cost. Stored on this device only.',
+  
+  
   fxFoot:'Exchange rate: {s} reference rate, {d} (1 EUR = {r} {c}).',
   fxFootCard:' Euro amounts include {p}% for your card on foreign-currency prices (approximate card cost).',
   fxDerived:'Exchange rate derived from published country medians (ECB based).',
@@ -1548,10 +1547,10 @@ Object.assign(I18N.en, {
 });
 Object.assign(I18N.sv, {
   curSwitch:'Visa priser i',
-  curLocal:'Lokal',
+  
   cAbout:'cirka {v}',
-  cardLbl:'Mitt kort lägger på vid betalning utomlands (%)',
-  cardHint:'Läggs på eurobelopp som räknats om från en annan valuta och visas som ungefärlig kortkostnad. Sparas bara på den här enheten.',
+  
+  
   fxFoot:'Växelkurs: referenskurs från {s}, {d} (1 EUR = {r} {c}).',
   fxFootCard:' Eurobelopp inkluderar {p} % för ditt kort på utländsk valuta (ungefärlig kortkostnad).',
   fxDerived:'Växelkurs härledd från publicerade landsmedianer (ECB-baserad).',
@@ -1675,7 +1674,7 @@ Object.assign(I18N.en, {
   rtH4:'Speed effect: the part of energy use caused by air drag grows with speed squared, and {v} km/h is the reference. This is a rule of thumb, not measured for your car. Slow stretches (stop and go) are counted as if driven at 70 km/h, because stopping and starting costs energy too.',
   rtH5:'Price range: from plus or minus {a} cent per litre for a price a few hours old, up to plus or minus {b} cents when the price has no time. These widths are estimates until real price changes have been measured. Prices older than 48 hours are not used for the plan or called best.',
   rtSegH:'Road type', rtSegSpd:'Average speed', rtSegShare:'Share of energy', rtSegFast:'Fast roads (90 km/h and up)', rtSegMid:'60 to 90 km/h', rtSegSlow:'Under 60 km/h', rtSegFerry:'Ferry',
-  rtAsmTitle:'Assumptions', rtAsmIntro:'Change these to see how the plan reacts. They are your own choices or estimates and stay in your browser.',
+  rtAsmIntro:'Change these to see how the plan reacts. They are your own choices or estimates and stay in your browser.',
   rtAsmFuel:'Start with {f} % fuel', rtAsmBatt:'and {b} % battery', rtAsmSpd:'motorways at {s} km/h', rtAsmSpdAuto:'speed as routed', rtAsmVot:'your time {v}/h', rtAsmVotNo:'time not counted',
   rtSpeed:'Cruise speed on motorways', rtSpeedAuto:'As routed',
   rtSpeedH:'Faster uses more energy and saves time. This is an estimate from a physics rule of thumb (air drag grows with speed squared), not measured for your car. It only changes motorway stretches. Observe local speed limits: the figures are for comparison only.',
@@ -1717,7 +1716,7 @@ Object.assign(I18N.sv, {
   rtH4:'Effekt av hastighet: den del av energiåtgången som beror på luftmotstånd växer med hastigheten i kvadrat, och {v} km/h är referensen. Det är en tumregel, inte uppmätt för din bil. Långsamma sträckor (stopp och start) räknas som om de kördes i 70 km/h, eftersom stopp och start också kostar energi.',
   rtH5:'Prisintervall: från plus eller minus {a} cent per liter för ett pris några timmar gammalt, upp till plus eller minus {b} cent när priset saknar tid. Bredderna är uppskattningar tills verkliga prisändringar har mätts. Priser äldre än 48 timmar används inte i planen och kallas aldrig bäst.',
   rtSegH:'Vägtyp', rtSegSpd:'Medelhastighet', rtSegShare:'Andel av energin', rtSegFast:'Snabba vägar (90 km/h och uppåt)', rtSegMid:'60 till 90 km/h', rtSegSlow:'Under 60 km/h', rtSegFerry:'Färja',
-  rtAsmTitle:'Antaganden', rtAsmIntro:'Ändra dem för att se hur planen reagerar. Det är dina egna val eller uppskattningar och de stannar i din webbläsare.',
+  rtAsmIntro:'Ändra dem för att se hur planen reagerar. Det är dina egna val eller uppskattningar och de stannar i din webbläsare.',
   rtAsmFuel:'Start med {f} % bränsle', rtAsmBatt:'och {b} % batteri', rtAsmSpd:'motorväg i {s} km/h', rtAsmSpdAuto:'hastighet enligt rutten', rtAsmVot:'din tid {v}/tim', rtAsmVotNo:'tid räknas inte',
   rtSpeed:'Marschfart på motorväg', rtSpeedAuto:'Enligt rutten',
   rtSpeedH:'Snabbare drar mer energi och sparar tid. Det är en uppskattning med en fysikalisk tumregel (luftmotståndet växer med hastigheten i kvadrat), inte uppmätt för din bil. Det påverkar bara motorvägssträckor. Följ gällande hastighetsgränser: siffrorna är bara till för jämförelse.',
@@ -1786,33 +1785,33 @@ Object.assign(I18N.es, {
 
 // Home electricity tariff, price outlook, temperature + blended consumption (EN + SV written; privacy line in all five, the rest falls back to English)
 Object.assign(I18N.en, {
-  tfTitle:'My home electricity', tfIntro:'This is an example tariff (spot-price contract plus grid, price area SE4). Replace every number with the values from your own invoice. Saved on this device only.',
-  tfArea:'Price area', tfVar:'Retail variable costs (per kWh, ex VAT)', tfMarkup:'Retail markup (per kWh, ex VAT)', tfDisc:'Retail discount (per kWh, ex VAT)',
-  tfRetFee:'Retail monthly fee (ex VAT, when not waived)', tfDiscUntil:'Discount runs until', tfFeeUntil:'Retail fee waived until', tfTransfer:'Grid transfer (per kWh, ex VAT)', tfTax:'Energy tax (per kWh, ex VAT)', tfGrid:'Grid subscription (per month, ex VAT)',
-  tfVat:'VAT (%)', tfKwh:'Typical use at home (kWh per month)', tfReset:'Reset to example',
-  tfMarg:'One more kWh incl. VAT, at a spot price of {s} ex VAT ({w})', 
+  
+  
+  
+  
+  
   tfFixed:'Without spot price data only the fixed part is known: {v} per kWh incl. VAT on top of (spot + variable costs) × VAT.',
   tfFormula:'Price of one more kWh = (spot + variable costs) × (1 + VAT) + (markup − discount + transfer + tax) × (1 + VAT). Monthly fees are not part of it; they only enter the all-in average.',
-  tfSpotNext:'average of the days published', tfSpotMonth:'average of {m}',
+  
   tfEnds:'The discount and the waived retail fee end after {d}: later months in the outlook are priced without them.', opPart:'Partly known: {k} of {n} days of this month are already priced and are blended with the estimate.',
-  evAtT:'Both sides at {t} °C.',
-  opTitle:'Electricity price outlook', opNone:'No price data yet. The file with Nord Pool based prices has not been published yet; this section fills in as soon as it is.',
-  opNoArea:'The price data has nothing for area {a}. Pick another area in My home electricity.', opLoading:'Loading prices…',
-  opDays:'Next days (exact day-ahead prices)', 
-  opMonths:'Coming 12 months (estimate)', opEst:'Estimate, not a forecast of the market: the same calendar month over up to {n} past years, run through your tariff. The bar marks the average; the framed part is the usual range (the middle half of those years when there are four or more, otherwise cheapest to dearest).',
-  opMonthsNo:'no past data', opSrc:'Spot prices: {s}, area {a}, updated {d}.',
-  opSpot:'Spot', opPerKwh:'Per kWh', opPer100:'Per 100 km',
-  opBreak:'With petrol at {p} per litre, driving on the battery only is cheaper than petrol up to a spot price of {s} per kWh.',
+  
+  
+  opLoading:'Loading prices…',
+  
+  
+  opMonthsNo:'no past data', 
+  
+  
   opDrive:'Driving {d} km a day: about {c} per month in {m}.', opYear:'Next 12 months: about {c} for driving {d} km a day (battery first, then petrol).',
-  evFc:'Forecast', evFcMonth:'Month', evFcNote:'Estimate for {m}: {p} per kWh including VAT. Based on the average of the last 12 months, so it can be off by roughly 40 to 60 %.', evFcNow:'Today\'s exchange price would give {p} per kWh.', 
-  mxTitle:'Realistic cost for your plug-in hybrid', mxTemp:'Outside temperature', mxAuto:'Automatic', mxManual:'Manual', mxTempIn:'Temperature (°C)', mxT:'{t} °C, {s}',
-  mxSrc_forecast:'forecast for today at your position', mxSrc_normal:'normal for this month at your position', mxSrc_manual:'set by you', mxSrc_none:'unknown',
-  mxNone:'No temperature yet, so no adjustment is applied.', mxPos:'Position used: {p} (rounded to 0.1 degree).', mxPosUpd:'Use current position',
-  mxPrivShort:'Automatic asks the weather service Open-Meteo. It receives your position rounded to 0.1 degree (the map centre if your position is not shared) and, like any web request, your IP address.', mxAllow:'Fetch the temperature',
-  mxTrip:'Trip', mxEl:'Electric', mxPet:'Petrol', mxKm:'{k} km', mxL:'{l} L',
-  mxBand:'For 100 km the likely range is {lo} to {hi}.', mxDaily:'Typical km per day',
-  mxDay:'With {d} km a day the battery covers about {s} % of your km at {t} °C. About {m} per month now.', mxNeed:'To work out the mix, add: {x}.',
-  mxHow:'How this is calculated',
+  
+  
+  
+  
+  
+  mxKm:'{k} km', mxL:'{l} L',
+  
+  
+  
   mxH1:'The electric range is taken as 75 % of the official (WLTP) figure at 20 °C, the same assumption as in the trip planner. Electric km are the smaller of the trip length and the electric range at the outside temperature. The rest is driven with the engine at the charge-sustaining consumption. The cost per 100 km is always the mix of both, never pure electric. Electricity is counted at the wall, charging loss included.',
   mxH2:'Temperature: relative to that, the electric range is about 80 % at 0 °C and 75 % at -10 °C (the engine helps to heat the cabin and burns some petrol while the battery is still in use), and 100 % at 20 °C. Above 25 °C the air conditioning costs up to 18 % of the range. Once the battery is empty, petrol use is up to 20 % higher in deep cold.',
   mxH3:'Uncertainty: the curve is an engineering estimate built from electric-car and plug-in tests, not measured on your car. Expect about ±5 % of range in mild weather and ±15 % below -10 °C. Speed, driving style, pre-heating while plugged in and seat heating are not included. Pre-heating from the grid is the biggest saving in winter.',
@@ -1820,33 +1819,33 @@ Object.assign(I18N.en, {
   rtTemp:'Temperature adjustment: {t} °C ({s}). Electric range, kWh and petrol use follow the same curve as in My car.'
 });
 Object.assign(I18N.sv, {
-  tfTitle:'Min el hemma', tfIntro:'Detta är ett exempelavtal (rörligt elpris plus nät, elområde SE4). Byt ut varje siffra mot värdena från din egen faktura. Sparas bara på den här enheten.',
-  tfArea:'Elområde', tfVar:'Rörliga kostnader hos elhandlaren (per kWh, exkl. moms)', tfMarkup:'Påslag hos elhandlaren (per kWh, exkl. moms)', tfDisc:'Rabatt hos elhandlaren (per kWh, exkl. moms)',
-  tfRetFee:'Månadsavgift elhandel (exkl. moms, när den inte är efterskänkt)', tfDiscUntil:'Rabatten gäller till', tfFeeUntil:'Månadsavgiften efterskänkt till', tfTransfer:'Elöverföring (per kWh, exkl. moms)', tfTax:'Energiskatt (per kWh, exkl. moms)', tfGrid:'Elnätsabonnemang (per månad, exkl. moms)',
-  tfVat:'Moms (%)', tfKwh:'Typisk förbrukning hemma (kWh per månad)', tfReset:'Återställ till exempel',
-  tfMarg:'En kWh till inkl. moms, vid ett spotpris på {s} exkl. moms ({w})', 
+  
+  
+  
+  
+  
   tfFixed:'Utan spotprisdata är bara den fasta delen känd: {v} per kWh inkl. moms utöver (spot + rörliga kostnader) × moms.',
   tfFormula:'Pris för en kWh till = (spot + rörliga kostnader) × (1 + moms) + (påslag − rabatt + överföring + skatt) × (1 + moms). Månadsavgifter ingår inte; de påverkar bara all-in-snittet.',
-  tfSpotNext:'snitt av de publicerade dagarna', tfSpotMonth:'snitt för {m}',
+  
   tfEnds:'Rabatten och den efterskänkta månadsavgiften upphör efter {d}: senare månader i utblicken prissätts utan dem.', opPart:'Delvis känd: {k} av {n} dagar i den här månaden är redan prissatta och vägs ihop med uppskattningen.',
-  evAtT:'Båda sidor vid {t} °C.',
-  opTitle:'Elprisutblick', opNone:'Inga prisdata ännu. Filen med Nord Pool-baserade priser är inte publicerad än; den här delen fylls i så fort den finns.',
-  opNoArea:'Prisdatan saknar elområde {a}. Välj ett annat område under Min el hemma.', opLoading:'Hämtar priser…',
-  opDays:'Kommande dagar (exakta priser för dagen före)', 
-  opMonths:'Kommande 12 månader (uppskattning)', opEst:'Uppskattning, ingen marknadsprognos: samma kalendermånad över upp till {n} tidigare år, räknad genom ditt avtal. Strecket visar snittet; den inramade delen är det vanliga spannet (mellersta hälften av åren när det finns fyra eller fler, annars billigaste till dyraste).',
-  opMonthsNo:'inga tidigare data', opSrc:'Spotpriser: {s}, område {a}, uppdaterad {d}.',
-  opSpot:'Spot', opPerKwh:'Per kWh', opPer100:'Per 100 km',
-  opBreak:'Med bensin för {p} per liter är det billigare att köra enbart på batteriet än på bensin upp till ett spotpris på {s} per kWh.',
+  
+  
+  opLoading:'Hämtar priser…',
+  
+  
+  opMonthsNo:'inga tidigare data', 
+  
+  
   opDrive:'Kör du {d} km om dagen: cirka {c} per månad i {m}.', opYear:'Kommande 12 månader: cirka {c} för {d} km om dagen (batteri först, sedan bensin).',
-  evFc:'Prognos', evFcMonth:'Månad', evFcNote:'Uppskattning för {m}: {p} per kWh inklusive moms. Baserad på snittet för de senaste 12 månaderna, så den kan avvika med ungefär 40 till 60 %.', evFcNow:'Dagens börspris ger {p} per kWh.', 
-  mxTitle:'Realistisk kostnad för din laddhybrid', mxTemp:'Utetemperatur', mxAuto:'Automatisk', mxManual:'Manuell', mxTempIn:'Temperatur (°C)', mxT:'{t} °C, {s}',
-  mxSrc_forecast:'prognos för idag vid din position', mxSrc_normal:'normalt för månaden vid din position', mxSrc_manual:'angiven av dig', mxSrc_none:'okänd',
-  mxNone:'Ingen temperatur ännu, så ingen justering görs.', mxPos:'Position som används: {p} (avrundad till 0,1 grad).', mxPosUpd:'Använd aktuell position',
-  mxPrivShort:'Automatisk frågar vädertjänsten Open-Meteo. Den får din position avrundad till 0,1 grad (kartans mitt om din position inte delas) och, som vid alla webbanrop, din IP-adress.', mxAllow:'Hämta temperaturen',
-  mxTrip:'Resa', mxEl:'El', mxPet:'Bensin', mxKm:'{k} km', mxL:'{l} L',
-  mxBand:'För 100 km är det troliga spannet {lo} till {hi}.', mxDaily:'Typisk körsträcka per dag',
-  mxDay:'Med {d} km om dagen täcker batteriet cirka {s} % av dina km vid {t} °C. Cirka {m} per månad just nu.', mxNeed:'För att räkna ut blandningen, fyll i: {x}.',
-  mxHow:'Så räknas det',
+  
+  
+  
+  
+  
+  mxKm:'{k} km', mxL:'{l} L',
+  
+  
+  
   mxH1:'Elräckvidden räknas som 75 % av den officiella (WLTP) siffran vid 20 °C, samma antagande som i reseplaneraren. Elkilometer är det minsta av reslängden och elräckvidden vid utetemperaturen. Resten körs med motorn på förbrukningen utan laddning. Kostnaden per 100 km är alltid blandningen av båda, aldrig ren el. El räknas vid vägguttaget, laddförlust inräknad.',
   mxH2:'Temperatur: i förhållande till det är elräckvidden cirka 80 % vid 0 °C och 75 % vid -10 °C (motorn hjälper till att värma kupén och drar lite bensin medan batteriet används) och 100 % vid 20 °C. Över 25 °C kostar luftkonditioneringen upp till 18 % av räckvidden. När batteriet är slut drar motorn upp till 20 % mer bensin i djup kyla.',
   mxH3:'Osäkerhet: kurvan är en teknisk uppskattning byggd på tester av elbilar och laddhybrider, inte uppmätt på din bil. Räkna med cirka ±5 % av räckvidden i milt väder och ±15 % under -10 °C. Hastighet, körstil, förvärmning vid laddning och sätesvärme ingår inte. Förvärmning från nätet är den största besparingen på vintern.',
@@ -1872,23 +1871,23 @@ Object.assign(I18N.sv, { tabTrip:'Resa', tabCar:'Min bil', segPrices:'Priser', s
 Object.assign(I18N.en, { noPriceRep:'No price reported', vehSet:'Set your car for cost estimates', vehNoPrice:'No price for your fuel at this station.', vehFuel:'100 km on fuel here: {v}', vehElec:'100 km electric: {v}', vehMore:'Add consumption in My car for cost estimates',
   actReport:'Report', nbTitle:'Other options nearby', nbSame:'same price', facTitle:'Nearby facilities', facErr:'Could not load facilities: the map data service is slow or busy.', facRetry:'Try again', facNone:'Nothing found within 200 m.', fac_food:'Food & drink', fac_shops:'Shops', fac_toilets:'Toilets',
   fk_cafe:'Cafe', fk_restaurant:'Restaurant', fk_fast_food:'Fast food', fk_convenience:'Convenience store', fk_supermarket:'Supermarket', fk_kiosk:'Kiosk', fk_toilets:'Toilets',
-  vehFind:'Find your car', vehSearch:'Search make or model', vehCustom:'Custom (enter values below)', vehNone:'No match - clear the search', vehPetrol:'Best sellers in Europe: Petrol (incl. hybrids)', vehDiesel:'Best sellers in Europe: Diesel', vehPhev:'Best sellers in Europe: Plug-in hybrid',
-  vehHyundai:'Hyundai (all models)', vehElec2:'Electric only (cannot be compared)', vehExample:'Example values (typical WLTP figures) from {s}: please adjust to your car.', vehApprox:'Some figures are approximate.',
+  vehNone:'No match - clear the search', vehPetrol:'Best sellers in Europe: Petrol (incl. hybrids)', vehDiesel:'Best sellers in Europe: Diesel', vehPhev:'Best sellers in Europe: Plug-in hybrid',
+  vehHyundai:'Hyundai (all models)', vehApprox:'Some figures are approximate.',
   vehEP:'Top 100 in Europe 2024 (EEA): Petrol', vehEH:'Top 100 in Europe 2024 (EEA): Hybrid (HEV, incl. mild)', vehED:'Top 100 in Europe 2024 (EEA): Diesel', vehEPh:'Top 100 in Europe 2024 (EEA): Plug-in hybrid',
   vehEea:'Average official WLTP consumption of this model in the EU register of new cars 2024 (EEA). Tank size is not in the register: please check it for your car.', vehEeaPh:'For plug-in hybrids the register has only a weighted figure, so enter your own consumption with an empty battery and the electric range.' });
 Object.assign(I18N.sv, { noPriceRep:'Inget pris rapporterat', vehSet:'Ange din bil för kostnadsuppskattning', vehNoPrice:'Inget pris för ditt bränsle på den här stationen.', vehFuel:'100 km på bränsle här: {v}', vehElec:'100 km på el: {v}', vehMore:'Ange förbrukning under Min bil för kostnadsuppskattning',
   actReport:'Rapportera', nbTitle:'Andra alternativ i närheten', nbSame:'samma pris', facTitle:'Faciliteter i närheten', facErr:'Det gick inte att hämta faciliteter: korttjänsten är långsam eller upptagen.', facRetry:'Försök igen', facNone:'Inget hittades inom 200 m.', fac_food:'Mat & dryck', fac_shops:'Butiker', fac_toilets:'Toaletter',
   fk_cafe:'Kafé', fk_restaurant:'Restaurang', fk_fast_food:'Snabbmat', fk_convenience:'Närbutik', fk_supermarket:'Stormarknad', fk_kiosk:'Kiosk', fk_toilets:'Toalett',
-  vehFind:'Hitta din bil', vehSearch:'Sök märke eller modell', vehCustom:'Egen (ange värden nedan)', vehNone:'Ingen träff - rensa sökningen', vehPetrol:'Storsäljare i Europa: Bensin (inkl. hybrider)', vehDiesel:'Storsäljare i Europa: Diesel', vehPhev:'Storsäljare i Europa: Laddhybrid',
-  vehEP:'Topp 100 i Europa 2024 (EEA): Bensin', vehEH:'Topp 100 i Europa 2024 (EEA): Hybrid (HEV, inkl. mild)', vehED:'Topp 100 i Europa 2024 (EEA): Diesel', vehEPh:'Topp 100 i Europa 2024 (EEA): Laddhybrid', vehEea:'Genomsnittlig officiell WLTP-förbrukning för modellen i EU:s register över nya bilar 2024 (EEA). Tankstorlek finns inte i registret: kontrollera den för din bil.', vehEeaPh:'För laddhybrider finns bara ett viktat värde i registret, så ange din egen förbrukning med tomt batteri och elräckvidden.', vehHyundai:'Hyundai (alla modeller)', vehElec2:'Endast el (kan inte jämföras)', vehExample:'Exempelvärden (typiska WLTP-siffror) från {s}: justera efter din bil.', vehApprox:'Vissa uppgifter är ungefärliga.' });
+  vehNone:'Ingen träff - rensa sökningen', vehPetrol:'Storsäljare i Europa: Bensin (inkl. hybrider)', vehDiesel:'Storsäljare i Europa: Diesel', vehPhev:'Storsäljare i Europa: Laddhybrid',
+  vehEP:'Topp 100 i Europa 2024 (EEA): Bensin', vehEH:'Topp 100 i Europa 2024 (EEA): Hybrid (HEV, inkl. mild)', vehED:'Topp 100 i Europa 2024 (EEA): Diesel', vehEPh:'Topp 100 i Europa 2024 (EEA): Laddhybrid', vehEea:'Genomsnittlig officiell WLTP-förbrukning för modellen i EU:s register över nya bilar 2024 (EEA). Tankstorlek finns inte i registret: kontrollera den för din bil.', vehEeaPh:'För laddhybrider finns bara ett viktat värde i registret, så ange din egen förbrukning med tomt batteri och elräckvidden.', vehHyundai:'Hyundai (alla modeller)', vehApprox:'Vissa uppgifter är ungefärliga.' });
 
 // My car clarity pass (EN + SV written in full; DE/FR/ES fall back to English for these keys). Loaded after every older block so these texts win.
 Object.assign(I18N.en, {
-  mcIntro:'Tell us about your car and what you pay for electricity. We then show whether charging or filling up is cheaper, and what a trip costs.', mcSumAria:'Summary',
+  mcSumAria:'Summary',
   mcS1:'Your car', mcS1i:'Pick your model and we fill in the details. If your car is not listed, type the values yourself.', mcS2:'Your electricity price', mcS2i:'This is the number that decides the result. Find it on your bill.',
   mcS3:'Result: charging or filling up?', mcS3i:'What 100 km costs on electricity and on petrol, and what a trip costs.', mcS3wait:'Waiting for steps 1 and 2.',
   mcS4i:'Plan your charging: the cheapest hours in the next days and a rough 12-month view.',
-  mcTypeH:'A plug-in hybrid runs on petrol and on a battery you charge from a socket. Only plug-in hybrids can be compared with electricity.', mcTankH:'Most cars: 40 to 60 litres. Or tap a quick pick:',
+  mcTankH:'Most cars: 40 to 60 litres. Or tap a quick pick:',
   mcConsH:'Example: 7 means the car uses 7 litres of petrol to drive 100 km. For a plug-in hybrid, use the figure for when the battery is empty.',
   mcBattH:'kWh is a unit of energy, like litres for fuel. Plug-in hybrids have about 10 to 25 kWh.', mcRangeH:'The official figure. In daily driving you get less, and in winter much less; the results below take that into account.',
   mcElecH:'Find it on your electricity bill. Sweden is roughly 1.50 to 3.50 SEK per kWh including grid fees and tax. Not sure? Work it out below.',
@@ -1941,7 +1940,7 @@ Object.assign(I18N.en, {
   mcSum_nocar:'Start by picking your car. It takes about a minute, and then we can tell you whether charging or filling up is cheaper.', mcBtn_car:'Pick my car',
   mcSum_needcar:'Your car is almost set. Still missing: {x}.', mcBtn_fill:'Fill in what is missing', mcSum_needelec:'Your car is set. One thing is missing: what you pay for electricity at home.', mcBtn_elec:'Enter electricity price',
   mcSum_needpet:'We cannot see any petrol prices near you yet, so we cannot compare. Move the map to a place with stations, or tap Use my location on the map.',
-  mcSum_notphev:'Electricity can only be compared for plug-in hybrids. Choose plug-in hybrid under "What does your car run on?" if that is your car.', mcSum_petrolOnly:'Your petrol car costs about {p} per 100 km at nearby prices.',
+  mcSum_petrolOnly:'Your petrol car costs about {p} per 100 km at nearby prices.',
   mcSum_e:'Right now, driving {car} on electricity costs about {e} per 100 km. On petrol it costs about {p}. Charging is cheaper as long as you pay less than {b} per kWh.',
   mcSum_p:'Right now, petrol is cheaper: about {p} per 100 km against {e} on electricity. Electricity would win below {b} per kWh.',
   mcSum_s:'Right now, electricity and petrol cost about the same for {car}: about {e} per 100 km. Charging is cheaper below {b} per kWh.',
@@ -1957,11 +1956,11 @@ Object.assign(I18N.en, {
   opEstWhy:'Calculated from the exchange price and the tariff in step 2, so the figures can differ from the price you typed in.'
 });
 Object.assign(I18N.sv, {
-  mcIntro:'Berätta om din bil och vad du betalar för el. Då visar vi om det är billigast att ladda eller tanka, och vad en resa kostar.', mcSumAria:'Sammanfattning',
+  mcSumAria:'Sammanfattning',
   mcS1:'Din bil', mcS1i:'Välj din modell så fyller vi i detaljerna. Finns din bil inte med fyller du i värdena själv.', mcS2:'Ditt elpris', mcS2i:'Det här är siffran som avgör resultatet. Du hittar den på elfakturan.',
   mcS3:'Resultat: ladda eller tanka?', mcS3i:'Vad 100 km kostar på el och på bensin, och vad en resa kostar.', mcS3wait:'Väntar på steg 1 och 2.',
   mcS4i:'Planera laddningen: billigaste timmarna de närmaste dagarna och en grov bild av de kommande 12 månaderna.',
-  mcTypeH:'En laddhybrid går på bensin och på ett batteri du laddar i ett vägguttag. Bara laddhybrider kan jämföras med el.', mcTankH:'De flesta bilar: 40 till 60 liter. Eller tryck på ett snabbval:',
+  mcTankH:'De flesta bilar: 40 till 60 liter. Eller tryck på ett snabbval:',
   mcConsH:'Exempel: 7 betyder att bilen drar 7 liter bensin på 100 km. För en laddhybrid: ange värdet när batteriet är slut.',
   mcBattH:'kWh är energi, ungefär som liter för bensin. Laddhybrider har ca 10 till 25 kWh.', mcRangeH:'Det officiella värdet. I vardagen får du mindre, och på vintern mycket mindre; resultaten nedan räknar med det.',
   mcElecH:'Hittar du på elfakturan. I Sverige ligger det ofta på 1,50 till 3,50 kr per kWh inklusive nätavgift och skatt. Osäker? Räkna ut det längre ner.',
@@ -2014,7 +2013,7 @@ Object.assign(I18N.sv, {
   mcSum_nocar:'Börja med att välja din bil. Det tar ungefär en minut, sedan kan vi säga om det är billigare att ladda eller tanka.', mcBtn_car:'Välj min bil',
   mcSum_needcar:'Din bil är nästan klar. Det som saknas: {x}.', mcBtn_fill:'Fyll i det som saknas', mcSum_needelec:'Din bil är angiven. En sak saknas: vad du betalar för el hemma.', mcBtn_elec:'Ange elpris',
   mcSum_needpet:'Vi hittar inga bensinpriser nära dig än, så vi kan inte jämföra. Flytta kartan till ett ställe med stationer, eller tryck på Använd min plats på kartan.',
-  mcSum_notphev:'El kan bara jämföras för laddhybrider. Välj laddhybrid under "Vad drivs din bil med?" om det är din bil.', mcSum_petrolOnly:'Din bensinbil kostar ca {p} per 100 km med priserna i närheten.',
+  mcSum_petrolOnly:'Din bensinbil kostar ca {p} per 100 km med priserna i närheten.',
   mcSum_e:'Just nu kostar det ca {e} per 100 km att köra {car} på el. På bensin kostar det ca {p}. Det är billigare att ladda så länge du betalar under {b} per kWh.',
   mcSum_p:'Just nu är bensin billigare: ca {p} per 100 km mot {e} på el. El vinner under {b} per kWh.',
   mcSum_s:'Just nu kostar el och bensin ungefär lika mycket för {car}: ca {e} per 100 km. Det är billigare att ladda under {b} per kWh.',
@@ -2231,7 +2230,7 @@ Object.assign(I18N.es, {
  "rtSegFast": "Vías rápidas (90 km/h o más)",
  "rtSegMid": "De 60 a 90 km/h",
  "rtSegSlow": "Menos de 60 km/h",
- "rtAsmTitle": "Supuestos",
+ 
  "rtAsmIntro": "Cámbialos para ver cómo reacciona el plan. Son elecciones o estimaciones tuyas y se quedan en tu navegador.",
  "rtAsmFuel": "Salir con un {f} % de combustible",
  "rtAsmBatt": "y un {b} % de batería",
@@ -2820,7 +2819,7 @@ Object.assign(I18N.fr, {
  "rtSegMid": "60 à 90 km/h",
  "rtSegSlow": "Moins de 60 km/h",
  "rtSegFerry": "Ferry",
- "rtAsmTitle": "Hypothèses",
+ 
  "rtAsmIntro": "Modifiez-les pour voir comment le plan réagit. Ce sont vos propres choix ou estimations, et ils restent dans votre navigateur.",
  "rtAsmFuel": "Départ avec {f} % de carburant",
  "rtAsmBatt": "et {b} % de batterie",
@@ -3395,7 +3394,7 @@ Object.assign(I18N.de, {
  "rtSegMid": "60 bis 90 km/h",
  "rtSegSlow": "Unter 60 km/h",
  "rtSegFerry": "Fähre",
- "rtAsmTitle": "Annahmen",
+ 
  "rtAsmIntro": "Ändere diese Werte, um zu sehen, wie der Plan reagiert. Es sind deine eigenen Entscheidungen oder Schätzungen, und sie bleiben in deinem Browser.",
  "rtAsmFuel": "Start mit {f} % Kraftstoff",
  "rtAsmBatt": "und {b} % Akku",
@@ -3535,10 +3534,10 @@ Object.assign(I18N.de, {
  "vehDiesel": "Meistverkauft in Europa: Diesel",
  "vehPhev": "Meistverkauft in Europa: Plug-in-Hybrid",
  "vehHyundai": "Hyundai (alle Modelle)",
- "vehElec2": "Nur elektrisch (nicht vergleichbar)",
+ 
  "vehExample": "Wir haben die Felder unten mit den offiziellen Herstellerangaben ausgefüllt. Prüfe sie anhand der Papiere deines Autos; offizielle Werte sind meist etwas besser als im Alltag.",
  "vehApprox": "Einige Werte sind ungefähr.",
- "mcIntro": "Erzähl uns von deinem Auto und was du für Strom zahlst. Wir zeigen dir dann, ob Laden oder Tanken günstiger ist und was eine Fahrt kostet.",
+ 
  "mcSumAria": "Zusammenfassung",
  "mcS1": "Dein Auto",
  "mcS1i": "Wähle dein Modell, dann füllen wir die Details aus. Wenn dein Auto nicht aufgeführt ist, gib die Werte selbst ein.",
@@ -3548,7 +3547,7 @@ Object.assign(I18N.de, {
  "mcS3i": "Was 100 km mit Strom und mit Benzin kosten und was eine Fahrt kostet.",
  "mcS3wait": "Warten auf Schritt 1 und 2.",
  "mcS4i": "Plane dein Laden: die günstigsten Stunden in den nächsten Tagen und ein grober Überblick über 12 Monate.",
- "mcTypeH": "Ein Plug-in-Hybrid fährt mit Benzin und mit einem Akku, den du an der Steckdose lädst. Nur Plug-in-Hybride lassen sich mit Strom vergleichen.",
+ 
  "mcTankH": "Die meisten Autos: 40 bis 60 Liter. Oder tippe auf eine Schnellauswahl:",
  "mcConsH": "Beispiel: 7 bedeutet, dass das Auto 7 Liter Benzin für 100 km braucht. Bei einem Plug-in-Hybrid nimm den Wert für leeren Akku.",
  "mcBattH": "kWh ist eine Energieeinheit, wie Liter beim Kraftstoff. Plug-in-Hybride haben etwa 10 bis 25 kWh.",
@@ -3618,7 +3617,7 @@ Object.assign(I18N.de, {
  "mcSum_needelec": "Dein Auto ist eingestellt. Eine Angabe fehlt: was du zu Hause für Strom zahlst.",
  "mcBtn_elec": "Strompreis eingeben",
  "mcSum_needpet": "Wir sehen noch keine Benzinpreise in deiner Nähe und können deshalb nicht vergleichen. Verschiebe die Karte an einen Ort mit Tankstellen oder tippe auf der Karte auf „Meinen Standort verwenden“.",
- "mcSum_notphev": "Strom lässt sich nur bei Plug-in-Hybriden vergleichen. Wähle unter „Womit fährt dein Auto?“ Plug-in-Hybrid, wenn das dein Auto ist.",
+ 
  "mcSum_petrolOnly": "Dein Benzin-Auto kostet bei den Preisen in der Nähe etwa {p} pro 100 km.",
  "mcSum_e": "Mit Strom kostet {car} gerade etwa {e} pro 100 km. Mit Benzin kostet es etwa {p}. Laden ist günstiger, solange du weniger als {b} pro kWh zahlst.",
  "mcSum_p": "Gerade ist Benzin günstiger: etwa {p} pro 100 km gegenüber {e} mit Strom. Strom wäre unter {b} pro kWh im Vorteil.",
@@ -6158,7 +6157,7 @@ const tfAllIn = (tf, spot, kwh, ym) => kwh > 0 ? tfMarginal(tf, spot, ym) + tfMo
 // { "schema":1, "updated":ISO, "source":"...", "areas": { "SE4": {
 //     "today":{"date":"2026-11-06","sek":[24 hourly means, 23/25 on DST days]}, "tomorrow":{"date":..,"sek":[..]} | null,
 //     "monthly":{"2022":[12 means or null], ..., "2026":[...]}, "partial":{"month":"2026-11","days":6} | null,
-//     "seasonal":{"1":{"mean":..,"lo":..,"hi":..,"n":4}, ... "12":{..}} } } }      // seasonal = same calendar month over the latest complete years (pipeline computes mean and band)
+// } } }
 // Anything else is treated as "no data". DST days (23/25 hours) are shown but their hour labels are approximate.
 function elHourly(a) {
   if (!Array.isArray(a) || !a.length || a.some(x => typeof x !== 'number' || !isFinite(x))) return null;
