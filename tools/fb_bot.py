@@ -85,7 +85,8 @@ def run_post(dry: bool, graph=fb_graph, today=None, force=None, nolink=False) ->
     if "skip" in res:
         print(f"fb_bot: skip - {res['skip']}")
         if res["skip"] != "already posted today":
-            if not dry:
+            seen = any(r.get("date") == today.isoformat() and r.get("format") == "skip" and r.get("key") == res["skip"] for r in fb_daily.read_log())
+            if not dry and not seen:   # runs every 15 min now: log each skip reason once a day
                 append_log({"date": today.isoformat(), "format": "skip", "key": res["skip"]})
         return 0
     print(f"fb_bot: {res['format']} / {res['key']}\n{res['text']}")
