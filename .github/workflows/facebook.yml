@@ -51,11 +51,16 @@ jobs:
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
-          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '30 * * * *' && 'replies' || 'post') }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'replies' }}   # scheduled runs always answer comments; the daily post is added below by UTC hour (GitHub delays/merges cron runs, so the cron string is not reliable)
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
           FMT: ${{ github.event_name == 'workflow_dispatch' && inputs.post_format || '' }}
           NOLINK: ${{ github.event_name == 'workflow_dispatch' && inputs.nolink && '--nolink' || '' }}
-        run: python tools/fb_bot.py "$MODE" $DRY ${FMT:+--format "$FMT"} $NOLINK
+        run: |
+          rc=0
+          python tools/fb_bot.py "$MODE" $DRY ${FMT:+--format "$FMT"} $NOLINK || rc=1
+          # post is idempotent (log is checked), so any scheduled run from 16:00 UTC on may try it
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%H)" -ge 16 ]; then python tools/fb_bot.py post || rc=1; fi
+          exit $rc
 
       - name: Commit the logs
         run: |
