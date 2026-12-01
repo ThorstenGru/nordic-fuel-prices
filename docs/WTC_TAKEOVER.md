@@ -9,6 +9,11 @@ WTC (`ThorstenGru/where-to-charge`, thorstengru.github.io/where-to-charge/) is b
 - Cheapest hours card also for electric cars; national petrol reference for Sweden from the EU Weekly Oil Bulletin plus the tax steps; reset to factory settings.
 - Swedish station prices: `src/scrapers/_bensinpriser.py` reads bensinpriser.nu itself (permission in `docs/PERMISSIONS.md`), 95 only, one request at a time, stops on HTTP 429.
 
+## Who sees what (2026-12-01, owner's decision)
+- **My car** = the vehicle: type cards (petrol or diesel, hybrid without a plug, plug-in hybrid, electric; also on the start screen), model picker, tank, consumption, battery and range, the card currency fee, app settings.
+- **Charge** (own tab, only for plug-in hybrids and electric cars, and while no type is chosen) = everything about charging: the answer, the electricity price and where you charge, your day (battery level, hold level, charges per week, tomorrow, round trip), results, price outlook, tariff and municipality, charging settings, speed tables, public prices, consumption log.
+- A hybrid without a plug is its own type (`hev`): fuel prices, Trip and Route, no charging comparison.
+
 ## Moving the users (settings hand-over)
 WTC (until it went private) showed a banner with a link `https://eurofuelprices.com/#wtc=<base64url JSON>` (car, edited values, home price when typed, distances, log, area, municipality). The data stays in the address fragment, so it never reaches a server. My car shows an "Import" card and applies nothing before the tap (`mcWtc` in `web/index.html`, tested in `tools/test_mycar_summary.js`).
 
