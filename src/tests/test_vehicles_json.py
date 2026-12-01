@@ -6,9 +6,9 @@ PATH = Path(__file__).resolve().parents[2] / "web" / "vehicles.json"
 # PHEV list: 10 ranked (Europe 2025) + 10 candidates without a published rank.
 # 2026-11-26: only manufacturer documents and open-ev-data; every aggregator entry was removed (their terms forbid copying).
 # petrol/diesel stay empty (the EEA file covers them), the old PHEV top-20 is replaced by sourced entries.
-EXPECTED = {"petrol": 0, "diesel": 0, "phev": 4, "ev": 18}
+EXPECTED = {"petrol": 0, "diesel": 0, "phev": 4, "ev": 18, "profiles": 6}
 FIELDS = {"id", "make", "model", "variant", "type", "hybrid", "rank", "tank_l", "cons_l100",
-          "battery_kwh", "range_km", "ev_kwh100", "ac_kw", "dc_kw", "kwh_basis", "confidence", "source", "notes"}
+          "battery_kwh", "range_km", "ev_kwh100", "ac_kw", "dc_kw", "kwh_basis", "hold_pct", "confidence", "source", "notes"}
 
 
 class VehiclesJson(unittest.TestCase):

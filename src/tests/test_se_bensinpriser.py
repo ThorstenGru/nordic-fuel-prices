@@ -1,0 +1,119 @@
+import unittest
+from datetime import date
+
+from scrapers import _bensinpriser as b
+
+ROW = '''<li class="cp-row" data-status="1">
+  <a class="cp-row-tap" href="{link}" aria-label="x"></a>
+  <div class="cp-info"><div class="cp-title"><b>{brand}</b> <span class="cp-commune">{city}</span></div>
+    <div class="cp-addr">{addr}</div>
+    <div class="cp-meta"><span class="cp-meta-who is-anon">anonym</span><span class="cp-date">{dt}</span></div></div>
+  <div class="cp-right">{price}</div>
+</li>'''
+PRICE = '<div class="cp-price">\n   {p}<small>kr</small> </div>'
+
+
+def row(link="/station/a-lan/ort/gata-1", brand="Gulf", city="Timrå", addr="Berglundavägen 44", dt="29/11-26", p="17,89"):
+    return ROW.format(link=link, brand=brand, city=city, addr=addr, dt=dt, price=PRICE.format(p=p) if p else '<div class="cp-missing-cta">Lägg till</div>')
+
+
+def entry(ft, price, unit, updated_at=None, octane=None):
+    return {"fuel_type": ft, "price": price, "unit": unit, "updated_at": updated_at.isoformat(), "octane": octane}
+
+
+class ParseRows(unittest.TestCase):
+    def test_reads_brand_city_address_date_and_decimal_comma_price(self):
+        (r,) = b.parse_rows(row())
+        self.assertEqual((r["brand"], r["city"], r["address"], r["date"], r["price"]), ("Gulf", "Timrå", "Berglundavägen 44", date(2026, 11, 29), 17.89))
+        self.assertEqual(r["link"], "/station/a-lan/ort/gata-1")
+
+    def test_row_without_price_is_skipped_and_html_entities_are_decoded(self):
+        rows = b.parse_rows(row(p=None) + row(link="/station/x/y/z", brand="Circle K", city="Malm&#246;", p="18,24"))
+        self.assertEqual([(r["brand"], r["city"]) for r in rows], [("Circle K", "Malmö")])
+
+    def test_impossible_date_row_is_skipped(self):
+        self.assertEqual(b.parse_rows(row(dt="31/02-26")), [])
+
+
+class BuildStations(unittest.TestCase):
+    IDX = {"/station/a-lan/ort/gata-1": {"lat": 63.8, "lon": 15.5, "county": "A län", "county_link": "a-lan"}}
+    TODAY = date(2026, 12, 1)
+
+    def build(self, rows95, rowsd=(), idx=None):
+        return b.build_stations({"95": list(rows95), "diesel": list(rowsd)}, self.IDX if idx is None else idx, entry, self.TODAY)
+
+    def test_joins_fuels_on_the_link_and_takes_coordinates_from_the_overview(self):
+        r95 = b.parse_rows(row(p="17,89"))
+        rd = b.parse_rows(row(p="23,10"))
+        (st,) = self.build(r95, rd)
+        self.assertEqual((st["lat"], st["lon"], st["county"], st["brand"], st["city"]), (63.8, 15.5, "A län", "Gulf", "Timrå"))
+        self.assertEqual(sorted((p["fuel_type"], p["price"]) for p in st["prices"]), [("DIESEL", 23.1), ("E10", 17.89)])
+        self.assertTrue(next(p for p in st["prices"] if p["fuel_type"] == "E10")["octane"] == 95)
+        self.assertEqual(st["prices"][0]["updated_at"][:10], "2026-11-29")   # start of the stated day, never fresher than it is
+
+    def test_price_older_than_three_days_or_out_of_band_or_from_the_future_is_dropped(self):
+        rows = b.parse_rows(row(dt="27/11-26") + row(link="/station/b", p="3,10") + row(link="/station/c", p="99,00") + row(link="/station/d", dt="05/12-26"))
+        self.assertEqual(self.build(rows), [])
+        self.assertEqual(len(self.build(b.parse_rows(row(dt="28/11-26")))), 1)    # exactly 3 days old still counts
+
+    def test_station_missing_from_the_overview_is_kept_without_coordinates(self):
+        (st,) = self.build(b.parse_rows(row(link="/station/other/place/street")), idx={})
+        self.assertIsNone(st["lat"])
+        self.assertEqual(st["id"], "se_bp_other_place_street")
+
+
+class NewRows(unittest.TestCase):
+    def test_a_repeated_page_yields_nothing_new(self):
+        seen = set()
+        page = b.parse_rows(row() + row(link="/station/b"))
+        self.assertEqual(len(b.new_rows(page, seen)), 2)
+        self.assertEqual(b.new_rows(page, seen), [])
+        self.assertEqual(len(b.new_rows(b.parse_rows(row(link="/station/c")), seen)), 1)
+
+
+class Politeness(unittest.TestCase):
+    def test_one_request_at_a_time_and_a_pause_and_no_diesel_by_default(self):
+        self.assertEqual(b.CONCURRENCY, 1)
+        self.assertGreaterEqual(b.DELAY_S, 1.0)
+        self.assertEqual(b.ACTIVE_FUELS, ("95",))
+
+    def test_a_429_ends_the_run(self):
+        class Resp:
+            status = 429
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+        class Sess:
+            calls = 0
+            def get(self, *a, **k):
+                Sess.calls += 1
+                return Resp()
+        import asyncio
+        with self.assertRaises(b.RateLimited):
+            asyncio.run(b._get(Sess(), "https://bensinpriser.nu/x"))
+        self.assertEqual(Sess.calls, 1)   # no retry after a 429
+
+
+class Communes(unittest.TestCase):
+    def test_only_communes_with_a_current_price_for_the_fuel_are_read(self):
+        doc = {"stations": [
+            {"link": "/station/a", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "ort", "tiers": {"price95": 2, "priceDiesel": 0}},
+            {"link": "/station/b", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "ort", "tiers": {"price95": 0, "priceDiesel": 1}},
+            {"link": "/station/c", "lat": 1, "lng": 2, "countyLink": "y-lan", "communeLink": "stad", "tiers": {"price95": 0, "priceDiesel": 0}},
+            {"link": "/station/d", "lat": 1, "lng": 2, "countyLink": "y-lan", "communeLink": "by", "tiers": {"price95": 3}}]}
+        idx = b.overview_index(doc)
+        self.assertEqual(b.communes_with_price(idx, "95"), [("x-lan", "ort"), ("y-lan", "by")])
+        self.assertEqual(b.communes_with_price(idx, "diesel"), [("x-lan", "ort")])
+
+
+class OverviewIndex(unittest.TestCase):
+    def test_malformed_entries_are_skipped(self):
+        doc = {"stations": [{"link": "/station/a", "lat": "56.1", "lng": 14.8, "county": "Blekinge län", "countyLink": "blekinge-lan"},
+                            {"link": "/station/b", "lat": None, "lng": 1}, {"lat": 1, "lng": 2}, "x"]}
+        idx = b.overview_index(doc)
+        self.assertEqual(list(idx), ["/station/a"])
+        self.assertEqual(idx["/station/a"]["county_link"], "blekinge-lan")
+        self.assertEqual(b.overview_index(None), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

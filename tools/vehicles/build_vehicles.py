@@ -1,4 +1,4 @@
-"""Merge tools/vehicles/{petrol,diesel,phev,ev,hyundai}.json into web/vehicles.json.
+"""Merge tools/vehicles/{petrol,diesel,phev,ev,profiles,hyundai}.json into web/vehicles.json.
 Fails loudly (exit 1) on validation errors. Python stdlib only."""
 import json, sys
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "web" / "vehicles.json"
 KEEP = ("id", "make", "model", "variant", "type", "hybrid", "rank", "tank_l", "cons_l100",
-        "battery_kwh", "range_km", "ev_kwh100", "ac_kw", "dc_kw", "kwh_basis", "confidence", "source", "notes")
+        "battery_kwh", "range_km", "ev_kwh100", "ac_kw", "dc_kw", "kwh_basis", "hold_pct", "confidence", "source", "notes")
 NOTE_MAX = 240
 
 
@@ -54,7 +54,7 @@ def slim(v):
 
 
 def main():
-    cats = {c: load(c) for c in ("petrol", "diesel", "phev", "ev")}
+    cats = {c: load(c) for c in ("petrol", "diesel", "phev", "ev", "profiles")}
     hyundai = load("hyundai")
     errs = validate([v for l in cats.values() for v in l] + hyundai)
     # same id in a category list and the Hyundai list must be identical

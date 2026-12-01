@@ -1,0 +1,589 @@
+{
+ "v": 1,
+ "updated": "2026-11-19",
+ "note": "Estimates, not measurements. Values are derived as described in docs/CARS.md; correct them with the consumption log.",
+ "cars": [
+  {
+   "id": "volkswagen_id_3_58",
+   "type": "bev",
+   "name": "VW ID.3 (58 kWh)",
+   "dc": 135.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 58.0,
+    "ac_kw": 11.0,
+    "dc_kw": 135.0,
+    "wltp_km": 428.0,
+    "year": 2025,
+    "entry": "volkswagen:id_3:2025:id_3"
+   },
+   "v": {
+    "usable": 63.8,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 16.9,
+    "elW": 21.8,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "volkswagen_id_3_77",
+   "type": "bev",
+   "name": "VW ID.3 (77 kWh)",
+   "dc": 175.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 77.0,
+    "ac_kw": 11.0,
+    "dc_kw": 175.0,
+    "wltp_km": 600.0,
+    "year": 2025,
+    "entry": "volkswagen:id_3:2025:id_3_gtx"
+   },
+   "v": {
+    "usable": 84.7,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 16.0,
+    "elW": 20.6,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "volkswagen_id_7_86",
+   "type": "bev",
+   "name": "VW ID.7 (86 kWh)",
+   "dc": 175.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 86.0,
+    "ac_kw": 11.0,
+    "dc_kw": 175.0,
+    "wltp_km": 700.0,
+    "year": 2025,
+    "entry": "volkswagen:id_7:2025:id_7"
+   },
+   "v": {
+    "usable": 94.6,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 15.4,
+    "elW": 19.9,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "cupra_born_58",
+   "type": "bev",
+   "name": "Cupra Born (58 kWh)",
+   "dc": 135.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 58.0,
+    "ac_kw": 11.0,
+    "dc_kw": 135.0,
+    "wltp_km": 430.0,
+    "year": 2025,
+    "entry": "cupra:born:2025:born"
+   },
+   "v": {
+    "usable": 63.8,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 16.9,
+    "elW": 21.8,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "cupra_born_77",
+   "type": "bev",
+   "name": "Cupra Born (77 kWh)",
+   "dc": 170.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 77.0,
+    "ac_kw": 11.0,
+    "dc_kw": 170.0,
+    "wltp_km": 550.0,
+    "year": 2025,
+    "entry": "cupra:born:2025:born_77kwh"
+   },
+   "v": {
+    "usable": 84.7,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 17.5,
+    "elW": 22.6,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "mg_mg4_61",
+   "type": "bev",
+   "name": "MG4 (61 kWh)",
+   "dc": 135.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 61.0,
+    "ac_kw": 11.0,
+    "dc_kw": 135.0,
+    "wltp_km": 450.0,
+    "year": 2025,
+    "entry": "mg:mg4:2025:mg4_long_range"
+   },
+   "v": {
+    "usable": 67.1,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 16.9,
+    "elW": 21.8,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "bmw_i4_81",
+   "type": "bev",
+   "name": "BMW i4 eDrive40 (81 kWh)",
+   "dc": 207.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 81.3,
+    "ac_kw": 11.0,
+    "dc_kw": 207.0,
+    "wltp_km": 598.0,
+    "year": 2025,
+    "entry": "bmw:i4:2025:i4"
+   },
+   "v": {
+    "usable": 89.4,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 17.0,
+    "elW": 21.9,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "tesla_model_3_57",
+   "type": "bev",
+   "name": "Tesla Model 3 RWD (57 kWh)",
+   "dc": 170.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 57.0,
+    "ac_kw": 11.0,
+    "dc_kw": 170.0,
+    "wltp_km": 554.0,
+    "year": 2025,
+    "entry": "tesla:model_3:2025:model_3"
+   },
+   "v": {
+    "usable": 62.7,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 12.9,
+    "elW": 16.6,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "tesla_model_3_75",
+   "type": "bev",
+   "name": "Tesla Model 3 Long Range (75 kWh)",
+   "dc": 250.0,
+   "conf": "B",
+   "src": "open-ev-data v1.24.0 (CDLA-Permissive-2.0, cites manufacturer data)",
+   "raw": {
+    "net_kwh": 75.0,
+    "ac_kw": 11.0,
+    "dc_kw": 250.0,
+    "wltp_km": 678.0,
+    "year": 2025,
+    "entry": "tesla:model_3:2025:model_3_long_range"
+   },
+   "v": {
+    "usable": 82.5,
+    "kw": 11.0,
+    "hold": 10,
+    "elS": 13.8,
+    "elW": 17.8,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "vw_tiguan_ehybrid",
+   "type": "phev",
+   "name": "VW Tiguan eHybrid (19.7 kWh)",
+   "dc": null,
+   "conf": "A",
+   "src": "Volkswagen press release (battery, AC power, range); consumption derived; petrol values are the generic profile",
+   "raw": {
+    "net_kwh": 19.7,
+    "ac_kw": 11,
+    "wltp_ev_range_km": 120.0,
+    "url": "https://www.volkswagen-newsroom.com/en/press-releases/now-available-to-order-long-range-plug-in-hybrid-drives-for-the-tiguan-from-48655-euro-18182"
+   },
+   "v": {
+    "usable": 21.7,
+    "kw": 11,
+    "hold": 10,
+    "elS": 20.5,
+    "elW": 26.4,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "kia_ev6_lr_rwd",
+   "type": "bev",
+   "name": "Kia EV6 Long Range RWD (84 kWh)",
+   "dc": 258,
+   "conf": "A",
+   "src": "Kia Sweden product fact sheet (battery 84 kWh, AC 10.5 kW, DC 258 kW, WLTP range and consumption); net kWh assumed 0.95 x 84",
+   "raw": {
+    "gross_kwh": 84,
+    "net_kwh_assumed": 79.8,
+    "ac_kw": 10.5,
+    "dc_kw": 258,
+    "wltp_km": 582,
+    "wltp_kwh_100": 15.9,
+    "url": "https://www.kia.com/content/dam/kwcms/kme/se/sv/assets/campaigns/kia-sweden-ev6-specification.pdf"
+   },
+   "v": {
+    "usable": 87.8,
+    "kw": 10.5,
+    "hold": 10,
+    "elS": 18.1,
+    "elW": 23.3,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "kia_ev6_lr_awd",
+   "type": "bev",
+   "name": "Kia EV6 Long Range AWD (84 kWh)",
+   "dc": 258,
+   "conf": "A",
+   "src": "Kia Sweden product fact sheet (battery 84 kWh, AC 10.5 kW, DC 258 kW, WLTP range and consumption); net kWh assumed 0.95 x 84",
+   "raw": {
+    "gross_kwh": 84,
+    "net_kwh_assumed": 79.8,
+    "ac_kw": 10.5,
+    "dc_kw": 258,
+    "wltp_km": 546,
+    "wltp_kwh_100": 17.0,
+    "url": "https://www.kia.com/content/dam/kwcms/kme/se/sv/assets/campaigns/kia-sweden-ev6-specification.pdf"
+   },
+   "v": {
+    "usable": 87.8,
+    "kw": 10.5,
+    "hold": 10,
+    "elS": 19.3,
+    "elW": 24.9,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "kia_ev3_std",
+   "type": "bev",
+   "name": "Kia EV3 FWD (58.3 kWh)",
+   "dc": 101,
+   "conf": "A",
+   "src": "Kia Sweden product fact sheet (capacity, AC 10.5 kW, DC, WLTP range and consumption, FWD 17\" wheels); net kWh assumed 0.95 x capacity",
+   "raw": {
+    "gross_kwh": 58.3,
+    "net_kwh_assumed": 55.4,
+    "ac_kw": 10.5,
+    "dc_kw": 101,
+    "wltp_km": 436,
+    "wltp_kwh_100": 14.9,
+    "url": "https://www.kia.com/api/bin/docDownload?program=brochure&locale=se&path=%2Fcontent%2Fdam%2Fkwcms%2Fkme%2Fse%2Fsv%2Fassets%2Fcontents%2Futility%2Fspecifications%2Fev3%2FFaktablad-Kia-EV3.pdf"
+   },
+   "v": {
+    "usable": 60.9,
+    "kw": 10.5,
+    "hold": 10,
+    "elS": 16.9,
+    "elW": 21.8,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "kia_ev3_lr",
+   "type": "bev",
+   "name": "Kia EV3 FWD (81.4 kWh)",
+   "dc": 128,
+   "conf": "A",
+   "src": "Kia Sweden product fact sheet (capacity, AC 10.5 kW, DC, WLTP range and consumption, FWD 17\" wheels); net kWh assumed 0.95 x capacity",
+   "raw": {
+    "gross_kwh": 81.4,
+    "net_kwh_assumed": 77.3,
+    "ac_kw": 10.5,
+    "dc_kw": 128,
+    "wltp_km": 605,
+    "wltp_kwh_100": 14.9,
+    "url": "https://www.kia.com/api/bin/docDownload?program=brochure&locale=se&path=%2Fcontent%2Fdam%2Fkwcms%2Fkme%2Fse%2Fsv%2Fassets%2Fcontents%2Futility%2Fspecifications%2Fev3%2FFaktablad-Kia-EV3.pdf"
+   },
+   "v": {
+    "usable": 85.0,
+    "kw": 10.5,
+    "hold": 10,
+    "elS": 16.9,
+    "elW": 21.8,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "volvo_ex30_p5",
+   "type": "bev",
+   "name": "Volvo EX30 Single Motor (49 kWh)",
+   "dc": 130,
+   "conf": "A",
+   "src": "Volvo MY27 price list (Finland, FI/SV, 2026-05-05): usable capacity, 11 kW AC, DC and WLTP range and consumption",
+   "raw": {
+    "usable_kwh": 49,
+    "nominal_kwh": 51,
+    "ac_kw": 11,
+    "dc_kw": 130,
+    "wltp_km": 337,
+    "wltp_kwh_100": 17.1
+   },
+   "v": {
+    "usable": 53.9,
+    "kw": 11,
+    "hold": 10,
+    "elS": 19.4,
+    "elW": 25.0,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "volvo_ex30_lr",
+   "type": "bev",
+   "name": "Volvo EX30 Extended Range (65 kWh)",
+   "dc": 150,
+   "conf": "A",
+   "src": "Volvo MY27 price list (Finland, FI/SV, 2026-05-05): usable capacity, 11 kW AC, DC and WLTP range and consumption",
+   "raw": {
+    "usable_kwh": 65,
+    "nominal_kwh": 69,
+    "ac_kw": 11,
+    "dc_kw": 150,
+    "wltp_km": "471-476",
+    "wltp_kwh_100": "17.0-17.2"
+   },
+   "v": {
+    "usable": 71.5,
+    "kw": 11,
+    "hold": 10,
+    "elS": 19.4,
+    "elW": 25.0,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "volvo_ex30_p8",
+   "type": "bev",
+   "name": "Volvo EX30 Twin Motor Performance (65 kWh)",
+   "dc": 150,
+   "conf": "A",
+   "src": "Volvo MY27 price list (Finland, FI/SV, 2026-05-05): usable capacity, 11 kW AC, DC and WLTP range and consumption",
+   "raw": {
+    "usable_kwh": 65,
+    "nominal_kwh": 69,
+    "ac_kw": 11,
+    "dc_kw": 150,
+    "wltp_km": "448-450",
+    "wltp_kwh_100": "17.5-17.7"
+   },
+   "v": {
+    "usable": 71.5,
+    "kw": 11,
+    "hold": 10,
+    "elS": 20.0,
+    "elW": 25.8,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "polestar_4_rear",
+   "type": "bev",
+   "name": "Polestar 4 Rear motor (100 kWh)",
+   "dc": 200,
+   "conf": "A",
+   "src": "Polestar Sweden specification page (100 kWh capacity, AC 11 kW, DC 200 kW, WLTP target); net kWh assumed 0.95 x capacity",
+   "raw": {
+    "capacity_kwh": 100,
+    "net_kwh_assumed": 95,
+    "ac_kw": 11,
+    "dc_kw": 200,
+    "wltp_km": 620,
+    "wltp_kwh_100": "17.8-18.4",
+    "url": "https://www.polestar.com/se/polestar-4/specifications/"
+   },
+   "v": {
+    "usable": 104.5,
+    "kw": 11,
+    "hold": 10,
+    "elS": 20.6,
+    "elW": 26.6,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "polestar_4_dual",
+   "type": "bev",
+   "name": "Polestar 4 Dual motor (100 kWh)",
+   "dc": 200,
+   "conf": "A",
+   "src": "Polestar Sweden specification page (100 kWh capacity, AC 11 kW, DC 200 kW, WLTP target); net kWh assumed 0.95 x capacity",
+   "raw": {
+    "capacity_kwh": 100,
+    "net_kwh_assumed": 95,
+    "ac_kw": 11,
+    "dc_kw": 200,
+    "wltp_km": 590,
+    "wltp_kwh_100": "19.0-21.7",
+    "url": "https://www.polestar.com/se/polestar-4/specifications/"
+   },
+   "v": {
+    "usable": 104.5,
+    "kw": 11,
+    "hold": 10,
+    "elS": 23.2,
+    "elW": 29.9,
+    "lS": 8.0,
+    "lW": 9.5
+   }
+  },
+  {
+   "id": "vw_passat_ehybrid",
+   "type": "phev",
+   "name": "VW Passat eHybrid 204 hp (19.7 kWh)",
+   "dc": null,
+   "conf": "A",
+   "src": "Volkswagen Sweden press release (net battery, AC power, range, consumption); petrol values are the generic profile",
+   "raw": {
+    "net_kwh": 19.7,
+    "ac_kw": 11,
+    "wltp_ev_range_km": 131,
+    "wltp_kwh_100": 16.2,
+    "url": "https://via.tt.se/files/1995691/3433217/57686/sv"
+   },
+   "v": {
+    "usable": 21.7,
+    "kw": 11,
+    "hold": 10,
+    "elS": 18.4,
+    "elW": 23.7,
+    "lS": 6.5,
+    "lW": 7.5
+   }
+  },
+  {
+   "id": "volvo_xc60_t6",
+   "type": "phev",
+   "name": "Volvo XC60 T6 Long range (41 kWh)",
+   "dc": null,
+   "conf": "A",
+   "src": "Volvo Sweden specifications (nominal 41 kWh, 17.1 kWh/100 km, up to 199 km, 4 h on 3-phase 16 A); net kWh assumed 0.95 x nominal, AC about 11 kW derived from the charging time",
+   "raw": {
+    "nominal_kwh": 41,
+    "net_kwh_assumed": 38.9,
+    "ac_kw_derived": 11,
+    "wltp_ev_range_km": 199,
+    "wltp_kwh_100": 17.1,
+    "url": "https://www.volvocars.com/se/cars/xc60-hybrid/specifications/"
+   },
+   "v": {
+    "usable": 42.8,
+    "kw": 11,
+    "hold": 10,
+    "elS": 19.4,
+    "elW": 25.0,
+    "lS": 8.0,
+    "lW": 9.0
+   }
+  },
+  {
+   "id": "skoda_kodiaq_ehybrid",
+   "type": "phev",
+   "name": "Skoda Kodiaq iV 204 hp (19.7 kWh)",
+   "dc": null,
+   "conf": "A",
+   "src": "Skoda press kit and press release (net 19.7 kWh, AC up to 11 kW, range over 100 km); consumption derived from the range as an upper estimate; petrol values are the generic profile",
+   "raw": {
+    "gross_kwh": 25.7,
+    "net_kwh": 19.7,
+    "ac_kw": 11,
+    "wltp_ev_range_km": ">100"
+   },
+   "v": {
+    "usable": 21.7,
+    "kw": 11,
+    "hold": 10,
+    "elS": 22.4,
+    "elW": 28.9,
+    "lS": 8.0,
+    "lW": 9.0
+   }
+  },
+  {
+   "id": "hyundai_santa_fe_phev_mx5",
+   "type": "phev",
+   "name": "Hyundai Santa Fe PHEV 2025 (MX5, 13.8 kWh)",
+   "dc": null,
+   "conf": "A",
+   "mine": true,
+   "src": "Hyundai Motor Europe technical data 2024-08 (13.8 kWh, charger 3.3-3.6 kW, 54.2 km, 7.6 l/100 km) and Hyundai Sweden brochure; usable 10.4 kWh, 3.6 kW and the 15 % hybrid level confirmed by the owner",
+   "raw": {
+    "battery_kwh": 13.8,
+    "usable_owner_kwh": 10.4,
+    "onboard_charger_kw": "3.3-3.6",
+    "ac_kw_owner": 3.6,
+    "wltp_ev_range_km": 54.2,
+    "wltp_combined_l_100": 7.6,
+    "wltp_weighted_l_100": 1.7,
+    "files": [
+     "20240823-technical-data-santa-fe.pdf",
+     "7556_HYU_MX5_SANTA_FE_digital_se_LR-2pdf-AFpdf.pdf"
+    ]
+   },
+   "v": {
+    "usable": 10.4,
+    "kw": 3.6,
+    "hold": 15,
+    "elS": 19.0,
+    "elW": 25.0,
+    "lS": 7.6,
+    "lW": 8.3
+   }
+  }
+ ]
+}

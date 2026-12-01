@@ -1,0 +1,301 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>calc tests</title>
+<body style="font-family:monospace">
+<!-- Open over http (local server or the Pages URL): the iframe must be same-origin. -->
+<pre id="o">running ...</pre>
+<iframe src="../index.html?lang=en" style="display:none"></iframe>
+<script>
+setTimeout(function () {   // if the page never loads, say so instead of staying at "running ..."
+  if (document.title !== "PASS" && document.title !== "FAIL") { document.title = "FAIL"; document.getElementById("o").textContent = "FAILED: the page did not load or the tests did not finish"; }
+}, 8000);
+document.querySelector("iframe").onload = function () {
+  var W = this.contentWindow, calc = W.__calc, adv = W.__advice, out = [], fail = 0;
+  function eq(name, got, want, tol) {
+    var ok = Math.abs(got - want) <= (tol || 0.01);
+    if (!ok) fail++;
+    out.push((ok ? "PASS " : "FAIL ") + name + ": got " + got + ", want " + want);
+  }
+  function yes(name, cond) { eq(name, cond ? 1 : 0, 1); }
+  var P = W.__presets;
+  // state of a car preset (default: Hyundai Santa Fe: 10.4 kWh usable, 3.6 kW, hold 15 %, 25 kWh/100 km and 8.3 l/100 km in winter)
+  function mk(over, car) { car = car || "santafe"; return Object.assign({car: car, cv: Object.assign({}, P[car].v), season: "winter", soc: 20, petrol: 15, home: 5, hours: 1}, over); }
+
+  // --- calculation: winter, battery 20 %, petrol 15.74, home 5.00, 3 h, charger 22 kW ---
+  var c = calc(mk({petrol: 15.74, home: 5, hours: 3}), {id: "x", name: "X", op: "Mer", kw: 22});
+  eq("free kWh (10.4 * 80/85)", c.free, 9.788);
+  eq("home kWh = free kWh", c.home.kwh, 9.788);
+  eq("home total SEK", c.home.total, 2.21);
+  eq("petrol break-even home", c.home.be, 15.06);
+  eq("electricity break-even (value per kWh)", c.value, 5.2257);
+  eq("worth-the-effort limit", c.limit, 5.2257 - 0.3);
+  eq("road kWh (battery room is the limit)", c.road.kwh, 9.788);
+  eq("road petrol value SEK", c.road.saved, 51.15);
+  eq("no charger: no road option", calc(mk({}), null).road === null ? 1 : 0, 1);
+  eq("soc below hold counts as hold level", calc(mk({soc: 5}), null).free, 10.4);
+  eq("full battery has nothing to charge", calc(mk({soc: 100}), null).free, 0);
+  eq("0.5 h at 3.6 kW is limited by time", calc(mk({season: "summer", hours: 0.5}), {id: "y", name: "Y", op: "", kw: 22}).road.kwh, 1.8);
+  eq("charger slower than the car sets the power", calc(mk({season: "summer", hours: 12}), {id: "z", name: "Z", op: "", kw: 2.3}).road.pw, 2.3);
+  eq("unknown charger power: the car's limit", calc(mk({}), {id: "u", name: "U", op: "", kw: 0}).road.pw, 3.6);
+
+  // --- car types and consumption ---
+  eq("preset BEV usable kWh", calc(mk({soc: 0}, "bev"), null).free, 55);
+  eq("BEV: 11 kW car limit, wallbox", calc(mk({homeHours: 1, homeAmp: 0}, "bev"), null).home.pw, 11);
+  yes("BEV is a bev", calc(mk({}, "bev"), null).type === "bev");
+  yes("Santa Fe is a phev", calc(mk({}), null).type === "phev");
+  var cons = W.__consumption;
+  eq("20 C and warmer: summer value", cons(mk({temp: 20})).el, 19);
+  eq("0 C: winter value", cons(mk({temp: 0})).el, 25);
+  eq("10 C: halfway", cons(mk({temp: 10})).el, 22);
+  eq("-10 C: rises further (1.5x the span)", cons(mk({temp: -10})).el, 28);
+  eq("-30 C: capped at -10 C", cons(mk({temp: -30})).el, 28);
+  eq("no temperature: season value", cons(mk({season: "summer"})).l, 7);
+  yes("all presets have a number for every value", Object.keys(P).every(function (k) { return Object.keys(P[k].v).length === 7 && Object.keys(P[k].v).every(function (n) { return typeof P[k].v[n] === "number" && isFinite(P[k].v[n]); }); }));
+
+  // --- recommendation (petrol 15 -> value 4.98 SEK/kWh, limit 4.68) ---
+  var ch = {id: "x", name: "X", op: "Mer", kw: 22};
+  var good = adv(calc(mk({home: 4.0}), ch), 1);
+  yes("good home price: charge at home", good.big === "Charge at home");
+  yes("with a charger: top up only below the home price", /less than 4\.00 SEK\/kWh/.test(good.act));
+  yes("with a charger: the rest at home", /rest at home/.test(good.act));
+  var cheapHome = adv(calc(mk({home: 4.9}), ch), 1);
+  yes("weak home gain (0.08): close call, not a clear verdict", cheapHome.big === "Close call" && cheapHome.cls === "knapp");
+  yes("clearly dearer home (-0.62): HEV mode", adv(calc(mk({home: 5.6}), ch), 1).big === "Drive in HEV mode");
+  yes("home gain 0.70 is still a close call (within 0.45 of 0.30)", adv(calc(mk({home: 4.28}), ch), 1).big === "Close call");
+  yes("home gain 0.80 is clear: charge at home", adv(calc(mk({home: 4.18}), ch), 1).big === "Charge at home");
+  yes("BEV never gets a close call", adv(calc(mk({petrol: 15, home: 4.9, soc: 30}, "bev"), ch), 1).big === "Charge at home");
+  yes("HEV: road limit is named", /below 4\.68 SEK\/kWh/.test(cheapHome.l2));
+  yes("no charger: points to the map", /Use my location/.test(adv(calc(mk({home: 4.0}), null), 1).l2));
+  yes("full battery: do not charge", adv(calc(mk({soc: 100, home: 4}), null), 1).big === "Do not charge");
+  yes("home dearer than petrol: HEV mode", adv(calc(mk({home: 6}), null), 1).big === "Drive in HEV mode");
+  // BEV: there is no hybrid mode, the question is only where to charge
+  var bevGood = adv(calc(mk({petrol: 15, home: 2, soc: 30}, "bev"), ch), 1);
+  yes("BEV: charge at home", bevGood.big === "Charge at home");
+  yes("BEV: top up on the road only below the home price", /less than 2\.00 SEK\/kWh/.test(bevGood.act));
+  var bevDear = adv(calc(mk({petrol: 15, home: 6, soc: 30}, "bev"), null), 1);
+  yes("BEV never says hybrid mode, even when electricity is dear", bevDear.big === "Charge at home" && /petrol car/.test(bevDear.l2));
+  yes("BEV with a full battery: nothing to charge", adv(calc(mk({soc: 100}, "bev"), null), 1).big === "Nothing to charge");
+
+  // --- time at the charger: household socket by amps, wallbox = car limit ---
+  var hm = function (amp, hrs) { return calc(mk({home: 4, homeHours: hrs, homeAmp: amp}), null).home.kwh; };
+  eq("home 10 A socket, 1 h: 2.3 kWh", hm(10, 1), 2.3);
+  eq("home 6 A socket, 1 h: 1.38 kWh", hm(6, 1), 1.38);
+  eq("home 8 A socket, 1 h: 1.84 kWh", hm(8, 1), 1.84);
+  eq("home 12 A socket, 1 h: 2.76 kWh", hm(12, 1), 2.76);
+  eq("home 16 A socket (3.68 kW): the car limit 3.6 kW decides", hm(16, 1), 3.6);
+  eq("home wallbox (0 A = car limit): 3.6 kWh in 1 h", hm(0, 1), 3.6);
+  eq("home 10 A socket, 10 h: limited by the battery", hm(10, 10), 9.788);
+  var tb = calc(mk({home: 4}), null);
+  eq("no homeHours given: no time limit at home", tb.home.kwh, 9.788);
+  eq("1 h at 3.6 kW gives 14.4 km", tb.at(1, 3.6).km, 14.4);
+  eq("1 h at 2.3 kW gives 9.2 km", tb.at(1, 2.3).km, 9.2);
+  eq("22 kW charger is limited to the car's 3.6 kW", tb.at(1, 22).kwh, 3.6);
+  yes("12 h is full", tb.at(12, 3.6).full === true);
+  yes("0.5 h is not full", tb.at(0.5, 3.6).full === false);
+  eq("full charge takes 9.788 / 3.6 h", tb.fillH(3.6), 9.788 / 3.6);
+
+  // --- charger facts from the data flags ---
+  var facts = W.__facts;
+  function has(name, list, part) { yes(name, list.join("|").indexOf(part) >= 0); }
+  var all = facts(4, 64 | 2 | 4 | 8 | 128 | 1, 24, 2026);
+  has("points", all, "4 points"); has("fixed cable", all, "fixed cable"); has("card", all, "card or membership");
+  has("notice", all, "notice required"); has("pay", all, "pay at the location"); has("free", all, "free according");
+  has("parking fee", all, "parking fee"); has("verified", all, "last verified 2024");
+  yes("last year verification is not marked old", facts(4, 0, 25, 2026).join("|").indexOf("(old)") < 0);
+  has("two years old is marked old", all, "last verified 2024 (old)");
+  has("old verification is marked", facts(1, 0, 19, 2026), "last verified 2019 (old)");
+  has("one point", facts(1, 0, 25, 2026), "1 point");
+  yes("no flags, no year: nothing claimed", facts(0, 0, 0, 2026).length === 0);
+  yes("no fixed-cable claim without the flag", facts(2, 2, 25, 2026).join("|").indexOf("cable") < 0);
+  yes("parking hint only as unverified", facts(2, 16, 25, 2026).join("|").indexOf("(unverified)") > 0);
+
+  // --- chargers around a position ---
+  var bc = W.__chargers;
+  var ev = {v: 1, ops: ["(Unknown Operator)", "Mer", "Circle K"], s: [
+    [55.700, 13.2, 2, 22, 2, 0, 0, "Site A"], [55.700, 13.2, 3, 22, 2, 0, 0, "Site A other operator"],
+    [55.700, 13.2, 2, 22, 2, 0, 0, "Site A duplicate"], [55.800, 13.2, 0, 50, 4, 0, 0, "DC charger"],
+    [55.710, 13.2, 1, 0, 1, 0, 0, "Unnamed"], [55.900, 13.2, 2, 11, 1, 0, 0, "Far"]]};
+  var chs = bc(ev, 55.7, 13.2);
+  eq("two operators at one site stay, duplicate and DC are dropped", chs.length, 4);
+  yes("nearest first", chs[0].dist <= chs[1].dist && chs[1].dist <= chs[2].dist && chs[2].dist <= chs[3].dist);
+  yes("ids differ per operator", chs[0].id !== chs[1].id);
+  yes("unnamed operator shown as unknown", chs.filter(function (x) { return x.name === "Unnamed"; })[0].op === "operator unknown");
+  yes("wrong file version throws", (function () { try { bc({v: 2, ops: [], s: []}, 55, 13); } catch (e) { return true; } return false; })());
+  var many = {v: 1, ops: [], s: []};
+  for (var q = 0; q < 200; q++) { many.s.push([55 + q / 1000, 13, 0, 22, 1, 0, 0, "n" + q]); }
+  eq("at most 150 chargers", bc(many, 55, 13).length, 150);
+
+  // --- home price months (fees on top of the spot price: 0.73337) ---
+  var fcast = W.__forecast, ADD = 0.73337;
+  var typical = {"2023": [1.04, 1.03, .92, .74, .74, 1.03, .42, .5, .51, .36, .85, .8], "2024": [.84, .55, .63, .62, .51, .63, .43, .46, .31, .3, .85, .69], "2025": [.76, 1.04, .61, .58, .6, .41, .46, .73, .71, .71, .81, .65]};
+  var A = Object.assign({}, typical, {"2026": [1.13, 1.13, .85, .67, .95, 1.04, .86, .8, 1.2, 1.57, 3.27, null]});
+  var fc = fcast({monthly: A, partial: {month: "2026-11", days: 10}}, 2026, ADD);
+  yes("months: last month, this month, 3 estimates", fc.months.map(function (m) { return m.idx; }).join() === "9,10,11,0,1");
+  eq("last month price (1.57 + fees) x 1.25", fc.months[0].price, 2.879, 0.01);
+  eq("factor from the last 3 months", fc.f, 3.23, 0.05);
+  eq("December estimate (SD3: mean of the last 3 full months x sqrt of the season ratio)", fc.months[2].price, 2.676, 0.01);
+  eq("current month = mean of the known days", fc.months[1].price, 5.004, 0.01);
+  yes("regime flag when the last 3 months are > 1.5x typical", fc.regime === true);
+  eq("December band is +-30 % (winter)", fc.months[2].hi / fc.months[2].price, 1.3, 0.001);
+  yes("estimate lies inside its range", fc.months[2].lo < fc.months[2].price && fc.months[2].price < fc.months[2].hi);
+  yes("current month is marked as an estimate", fc.months[1].kk === "kindEst");
+  eq("other fees change the price", fcast({monthly: A, partial: {month: "2026-11", days: 10}}, 2026, 0.5).months[0].price, (1.57 + 0.5) * 1.25, 0.01);
+  var Jan = Object.assign({}, typical, {"2026": [1.13, 1.13, .85, .67, .95, 1.04, .86, .8, 1.2, 1.57, 3.27, 3.0], "2027": [0.4]});
+  var fj = fcast({monthly: Jan, partial: {month: "2027-01", days: 2}}, 2027, ADD);
+  yes("early January: the last 3 months include last year", fj.f > 1.5);
+  yes("early January: December is last month, then January", fj.months[0].idx === 11 && fj.months[1].idx === 0);
+  yes("no data: null", fcast({monthly: {"2026": []}}, 2026, ADD) === null);
+
+  // --- hourly contract ---
+  var cheap = W.__cheapest, now = new Date(2026, 10, 15, 20, 0, 0);
+  var day = []; for (var h = 0; h < 24; h++) { day.push(h + 1); }
+  var tom = []; for (h = 0; h < 24; h++) { tom.push(h === 3 ? 0.1 : h === 4 ? 0.2 : 5); }
+  var hr = cheap({today: {date: "2026-11-15", sek: day}, tomorrow: {date: "2026-11-16", sek: tom}}, now, 2);
+  eq("two cheapest hours: average", hr.avg, 0.15);
+  yes("two cheapest hours: 03:00 and 04:00", hr.hours.join() === "03:00,04:00");
+  yes("without tomorrow only the rest of today", cheap({today: {date: "2026-11-15", sek: day}, tomorrow: null}, now, 1).hours.join() === "20:00");
+  yes("stale data: null", cheap({today: {date: "2026-11-14", sek: day}, tomorrow: null}, now, 2) === null);
+  eq("asking for more hours than exist uses all of them", cheap({today: {date: "2026-11-15", sek: day}, tomorrow: null}, now, 10).hours.length, 4);
+
+  // --- consumption log, tomorrow's distance, year ---
+  var ls = W.__logStats([{kwh: 5, km: 20, s: "winter"}, {kwh: 7, km: 30, s: "winter"}, {kwh: 3, km: 10, s: "summer"}]);
+  eq("winter: 12 kWh over 50 km = 24 kWh/100 km", ls.winter.per100, 24);
+  yes("summer: under 20 km, no value yet", ls.summer.per100 === null);
+  var tc = calc(mk({home: 4, soc: 20}), null); tc.soc = 20;
+  var tm = W.__tomorrow;
+  yes("2 km are covered by the battery", tm(tc, 2).enough === true);
+  eq("10 km need 2.5 kWh", tm(tc, 10).need, 2.5);
+  eq("10 km: charge 2.5 - 0.612 kWh", tm(tc, 10).short, 1.888, 0.01);
+  yes("60 km is more than a full battery", tm(tc, 60).tooLong === true);
+  eq("60 km: charge to full", tm(tc, 60).short, 9.788, 0.01);
+  var yr = W.__yearly(mk({home: 4, homeHours: 10}), 5);
+  eq("year: 5 x 26 x 2 full charges of 10.4 kWh", yr.kwh, 2704, 1);
+  eq("year: saving in SEK", yr.sek, 3388, 5);
+
+  // --- profiles and an electric car without home charging ---
+  yes("seven presets: 3 PHEV sizes, Santa Fe, 3 BEV sizes", Object.keys(P).length === 7 && ["phev_s", "phev", "phev_l", "santafe", "bev_s", "bev", "bev_l"].every(function (k) { return P[k]; }));
+  yes("sizes grow: usable kWh small < medium < large", P.bev_s.v.usable < P.bev.v.usable && P.bev.v.usable < P.bev_l.v.usable && P.phev_s.v.usable < P.phev.v.usable && P.phev.v.usable < P.phev_l.v.usable);
+  yes("every BEV profile keeps a 10 % reserve", ["bev_s", "bev", "bev_l"].every(function (k) { return P[k].v.hold === 10 && P[k].type === "bev"; }));
+  var noHome = adv(calc(mk({petrol: 15, home: 2, soc: 30, noHome: true}, "bev_s"), null), 1);
+  yes("BEV without home charging: charge on the road, with the dated band", noHome.big === "Charge on the road" && /5\.0.6\.6/.test(noHome.l1) && /2026-11-18/.test(noHome.l1));
+  yes("... and per 100 km against a petrol car", /per 100 km|Per 100 km/.test(noHome.l2) && /petrol car/.test(noHome.l2));
+  yes("BEV with home charging is unchanged", adv(calc(mk({petrol: 15, home: 2, soc: 30, noHome: false}, "bev"), null), 1).big === "Charge at home");
+  yes("a plug-in hybrid ignores the no-home flag", adv(calc(mk({home: 4.0, noHome: true}), null), 1).big === "Charge at home");
+
+  // --- fast chargers (second file, electric cars): not filtered by kW, own ids, connector names, DC power model ---
+  var dcFile = {v: 1, kind: "dc", ops: ["Ionity"], s: [[55.7, 13.2, 1, 350, 4, 0, 25, "Test stop", 1 | 2], [55.71, 13.2, 1, 50, 2, 0, 25, "Small", 2]]};
+  var dcList = bc(dcFile, 55.7, 13.2, true);
+  yes("fast chargers are not cut at 22 kW and are marked", dcList.length === 2 && dcList[0].dc === true && dcList[0].kw === 350 && dcList[0].mask === 3);
+  yes("fast charger ids do not clash with AC ids", /^d/.test(dcList[0].id));
+  yes("AC list still drops anything above 22 kW", bc(dcFile, 55.7, 13.2).length === 0);
+  var dcBev = calc(mk({petrol: 15, home: 2, soc: 30, hours: 1}, "bev"), {id: "d1", name: "D", op: "", kw: 350, dc: true});
+  eq("DC: car peak 150 kW, charger 350 kW: 0.66 x 150", dcBev.road.pw, 99, 0.01);
+  eq("DC: a 50 kW charger limits it: 0.66 x 50", calc(mk({petrol: 15, home: 2, soc: 30, hours: 1}, "bev"), {id: "d2", name: "D", op: "", kw: 50, dc: true}).road.pw, 33, 0.01);
+  eq("AC charger of the same car is still limited by the car's 11 kW", calc(mk({petrol: 15, home: 2, soc: 30, hours: 1}, "bev"), {id: "a1", name: "A", op: "", kw: 22}).road.pw, 11);
+  yes("small BEV peaks lower than a large one", P.bev_s.dc < P.bev.dc && P.bev.dc < P.bev_l.dc);
+
+  // --- time table helper: fast charging bypasses the car's AC limit ---
+  var tcc = calc(mk({petrol: 15, home: 2, soc: 30}, "bev"), null);
+  eq("AC: 22 kW is limited by the car's 11 kW", tcc.at(1, 22).kwh, 11);
+  eq("DC column: 33 kW average for one hour is not capped to the AC limit", tcc.at(1, 33, true).kwh, 33);
+  eq("DC full charge time uses the DC power", tcc.fillH(33, true), tcc.free / 33, 0.001);
+
+  // --- petrol: crowd only, brand median, plausibility band, tax step ---
+  var pm = W.__petrol, T0 = Date.parse("2026-11-18T12:00:00Z"), stamp = "2026-11-17T15:00:00+00:00";
+  function stn(brand, price, src, at) { return {brand: brand, prices: [{octane: 95, price: price, source: src || "bensinpriser", updated_at: at === undefined ? stamp : at}]}; }
+  function crowdN(brand, price, n, src) { var a = []; for (var i = 0; i < n; i++) { a.push(stn(brand, price, src)); } return a; }
+  var base = crowdN("St1", 15.29, 30).concat(crowdN("OKQ8", 15.9, 4), crowdN("Circle K", 16.0, 4), crowdN("Preem", 15.8, 4));
+  eq("one chain cannot decide: median of the brand medians", pm(base, T0).price, 15.85);
+  eq("ANWB prices are ignored", pm(base.concat(crowdN("Shell", 17.2, 100, "anwb")), T0).price, 15.85);
+  eq("outlier outside the band is dropped", pm(base.concat([stn("Shell", 25, "bensinpriser")]), T0).n, 42);
+  yes("no crowd price: null", pm(crowdN("X", 15, 5, "anwb"), T0) === null);
+  var T1 = Date.parse("2026-12-01T12:00:00Z");
+  eq("tax step added to a price stamped before it", pm(base, T1).price, 18.85);
+  yes("... and marked as estimate", pm(base, T1).est === true && pm(base, T0).est === false);
+  eq("a price stamped after the step is not raised", pm(crowdN("St1", 18.3, 30).map(function (s) { s.prices[0].updated_at = "2026-12-01T10:00:00+00:00"; return s; }), T1).price, 18.3);
+  eq("2027 step adds 0.125 more", pm(base, Date.parse("2027-01-02T12:00:00Z")).price, 18.975, 0.01);
+
+  // --- forecast: range is never upside down and contains the estimate; typical = 3 full years, no 2022 ---
+  var fc = W.__forecast, mon = {"2023": [1,1,1,1,1,1,1,1,1,1,1,1], "2024": [1,1,1,1,1,1,1,1,1,1,1,1], "2025": [1,1,1,1,1,1,1,1,1,1,1,1], "2026": [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5]};
+  var fr = fc({monthly: mon, partial: {month: "2026-11", days: 10}}, 2026, 0.7);
+  yes("range ordered and contains the estimate", fr.months.every(function (m) { return m.lo == null || (m.lo <= m.hi && m.lo <= m.price + 1e-9 && m.price <= m.hi + 1e-9); }));
+  var mon2 = {"2022": mon["2023"].map(function () { return 9; }), "2023": mon["2023"], "2024": mon["2024"], "2025": mon["2025"], "2026": [1]};
+  eq("2022 is not in the typical", fc({monthly: mon2}, 2026, 0).months[2].spot, 1);
+
+  // --- texts: every key has all three languages, the same placeholders, and every key used in the page exists ---
+  var TX = W.__tx, bad = [];
+  Object.keys(TX).forEach(function (k) {
+    var row = TX[k], ph = function (s) { return (s.match(/\{\w+\}/g) || []).sort().join(","); };
+    if (row.length !== 3 || row.some(function (s) { return typeof s !== "string" || !s; }) || ph(row[0]) !== ph(row[1]) || ph(row[0]) !== ph(row[2])) { bad.push(k); }
+  });
+  yes("all texts in en/de/sv with the same placeholders" + (bad.length ? " (" + bad.join(",") + ")" : ""), bad.length === 0);
+  var missing = [].map.call(W.document.querySelectorAll("[data-i18n]"), function (e) { return e.getAttribute("data-i18n"); }).filter(function (k) { return !TX[k]; });
+  yes("every data-i18n key exists" + (missing.length ? " (" + missing.join(",") + ")" : ""), missing.length === 0);
+  yes("English is the default under ?lang=en", W.document.documentElement.lang === "en");
+
+  // --- settings: hostile or damaged storage never breaks the page; ?lang= is never stored; cv is saved per value ---
+  var KEYS = "wo-laden-heute-v1";
+  function fresh(raw, q) {
+    return new Promise(function (res) {
+      if (raw === null) { localStorage.removeItem(KEYS); localStorage.removeItem(KEYS + "-bad"); } else { localStorage.setItem(KEYS, raw); localStorage.removeItem(KEYS + "-bad"); }
+      var f = document.createElement("iframe"); f.style.display = "none";
+      f.onload = function () { setTimeout(function () { res(f); }, 600); };
+      f.src = "../index.html" + (q || "");
+      document.body.appendChild(f);
+    });
+  }
+  function finish() {
+    document.title = fail ? "FAIL" : "PASS";
+    document.getElementById("o").textContent = (fail ? fail + " FAILED\n" : "ALL PASSED\n") + out.join("\n");
+  }
+  var saved = localStorage.getItem(KEYS);
+  this.remove();   // the page under test would reload on storage events from the checks below
+  fresh('{"__proto__":{"polluted":1},"lang":"xx","petrol":"abc","foo":1,"cv":{"usable":999}}').then(function (f) {
+    var S = f.contentWindow.__state(); var FO = f.contentWindow.Object;
+    f.remove();
+    yes("unknown keys are not taken over", S.foo === undefined && ({}).polluted === undefined && FO.prototype.polluted === undefined);
+    yes("invalid language falls back", ["en", "de", "sv"].indexOf(S.lang) >= 0);
+    yes("non-numeric price falls back to the default", S.petrol === 15.8 || S.petrol > 12);
+    eq("out-of-range car value is clamped", S.cv.usable, 200);
+    return fresh("{broken json").then(function (g) {
+      yes("damaged JSON is kept as a backup", localStorage.getItem(KEYS + "-bad") === "{broken json");
+      yes("page still works with damaged JSON", g.contentWindow.__state().car === "phev");
+      g.remove();
+      return fresh('{"lang":"sv","cv":{"elS":30}}', "?lang=de");
+    });
+  }).then(function (h) {
+    var W2 = h.contentWindow, S2 = W2.__state();
+    eq("?lang=de shows German", S2.lang === "de" ? 1 : 0, 1);
+    W2.document.getElementById("hours").value = "2"; W2.document.getElementById("hours").dispatchEvent(new W2.Event("input"));
+    var st = JSON.parse(localStorage.getItem(KEYS));
+    yes("?lang= does not replace the stored language", st.lang === "sv");
+    yes("cv stored per value (only the changed one)", st.cv && Object.keys(st.cv).join() === "elS");
+    if (saved === null) { localStorage.removeItem(KEYS); } else { localStorage.setItem(KEYS, saved); }
+    localStorage.removeItem(KEYS + "-bad");
+    h.remove();
+    return fetch("../cars.json").then(function (r) { return r.json(); }).then(function (j) {
+      var LIMS = {usable: [1, 200], kw: [1, 50], hold: [0, 60], elS: [5, 80], elW: [5, 80], lS: [1, 30], lW: [1, 30]};
+      yes("cars.json: version 1 with models", j.v === 1 && j.cars.length >= 5);
+      yes("cars.json: exactly one car is marked as the owner's", j.cars.filter(function (c) { return c.mine; }).length === 1);
+      yes("cars.json: unique ids", new Set(j.cars.map(function (c) { return c.id; })).size === j.cars.length);
+      yes("cars.json: every value inside the app's limits", j.cars.every(function (c) { return Object.keys(LIMS).every(function (k) { return c.v[k] >= LIMS[k][0] && c.v[k] <= LIMS[k][1]; }); }));
+      yes("cars.json: source and confidence on every model", j.cars.every(function (c) { return c.src && /^[AB]$/.test(c.conf) && (c.type === "bev" || c.type === "phev"); }));
+      yes("cars.json: winter consumption above summer, a BEV gets a DC peak", j.cars.every(function (c) { return c.v.elW > c.v.elS && (c.type !== "bev" || c.dc >= 50); }));
+      return fetch("../data/kommun.json").then(function (r) { return r.json(); });
+    }).then(function (kd) {
+      var at = W.__kommun;
+      function name(la, lo) { var k = at(kd, la, lo); return k ? k.n + ":" + k.a.join("/") + ":" + k.t : "none"; }
+      yes("kommun.json: 290 municipalities", kd.v === 1 && kd.k.length === 290);
+      yes("Lund is SE4, normal tax", /^Lund:SE4:0$/.test(name(55.70, 13.19)));
+      yes("Stockholm is SE3", /^Stockholm:SE3:0$/.test(name(59.33, 18.07)));
+      yes("Kiruna is SE1 with reduced tax", /:SE1:1$/.test(name(67.86, 20.23)));
+      yes("Gavle lies in two price areas", /SE2\/SE3/.test(name(60.67, 17.14)));
+      yes("a point in the sea matches nothing", name(56.5, 17.0) === "none");
+      yes("grid fee: 200+ municipalities have a value, none below 1 oere (power tariffs are unknown, not free)", kd.k.filter(function (k) { return k.g !== null; }).length >= 200 && kd.k.every(function (k) { return k.g === null || (k.g >= 1 && k.g <= 100 && k.gc); }));
+      yes("grid fee: Lund has a value", at(kd, 55.70, 13.19).g > 1);
+      yes("46 municipalities have the reduced tax", kd.k.filter(function (k) { return k.t === 1; }).length === 46);
+      finish();
+    });
+  });
+};
+</script>
