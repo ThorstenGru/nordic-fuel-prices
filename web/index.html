@@ -1947,6 +1947,7 @@ Object.assign(I18N.en, {
   mcSum_cold:'These figures are for {t} °C outside: in the cold the battery covers fewer km.', mcSum_trust:'Based on petrol prices at the 5 closest stations and the charging price used in this answer.',
   mcProg:'Step {n} of 4: {x}', mcProgX1:'pick your car', mcProgX2:'enter your electricity price', mcProgX3:'get petrol prices near you',
   mcSt_done:'Done', mcSt_todo:'Needs input', mcSt_wait:'Waiting', mcSt_ready:'Ready', mcAdv:'Advanced settings', mcAdvStd:'Everything is standard', mcAdvChg:'You changed: {x}', mcNmKm:'trip length', mcNmEff:'charging efficiency', mcNmCard:'card fee',
+  noonIn:'Prices here can only rise at 12:00. Next possible rise in {t}: fuelling before then is usually cheaper than just after.', noonPast:'Prices here could rise at 12:00 today. Fuelling before noon is usually cheaper than just after.',
   mcApp:'App settings', trdLine:'Usually cheapest: {x}', trd_night:'night', trd_morning:'morning', trd_afternoon:'afternoon', trd_evening:'evening', stMore:'More', stMoreS:'Fuel cost for your car, facilities, worth the drive, sources and age', mcDet:'Details', mcDetS:'Temperature, trip cost, nearby prices, electricity tariff, advanced settings', mcAppS:'Language, appearance, currency, navigation app, address suggestions',
   mcBev:'{m} runs only on electricity or hydrogen, so there is no petrol to compare with. This tab is for plug-in hybrids.', mcSt_assumed:'Assumed',
   mcPayPub:'You pay {u} per kWh at the public charger.', mcPayAssume:'We assume {u} per kWh (typical public fast charging). Enter your own price in step 2 for a precise answer.', mcPayFc:'Estimate from past years: {u} per kWh. The real price can be higher or lower.',
@@ -2020,6 +2021,7 @@ Object.assign(I18N.sv, {
   mcSum_cold:'Siffrorna gäller vid {t} °C ute: när det är kallt räcker batteriet färre km.', mcSum_trust:'Baserat på bensinpriser vid de 5 närmaste stationerna och det laddpris som används i svaret.',
   mcProg:'Steg {n} av 4: {x}', mcProgX1:'välj din bil', mcProgX2:'ange ditt elpris', mcProgX3:'hämta bensinpriser nära dig',
   mcSt_done:'Klart', mcSt_todo:'Behöver uppgift', mcSt_wait:'Väntar', mcSt_ready:'Klart', mcAdv:'Avancerade inställningar', mcAdvStd:'Allt är standard', mcAdvChg:'Du har ändrat: {x}', mcNmKm:'reslängd', mcNmEff:'laddverkningsgrad', mcNmCard:'kortavgift',
+  noonIn:'Priserna här kan bara höjas klockan 12.00. Nästa möjliga höjning om {t}: att tanka före är oftast billigare än strax efter.', noonPast:'Priserna här kan höjas klockan 12.00 i dag. Att tanka före klockan 12 är oftast billigare än strax efter.',
   mcApp:'Appinställningar', trdLine:'Oftast billigast: {x}', trd_night:'natt', trd_morning:'förmiddag', trd_afternoon:'eftermiddag', trd_evening:'kväll', stMore:'Mer', stMoreS:'Bränslekostnad för din bil, service i närheten, värt omvägen, källor och ålder', mcDet:'Detaljer', mcDetS:'Temperatur, reskostnad, priser i närheten, eltariff, avancerade inställningar', mcAppS:'Språk, utseende, valuta, navigeringsapp, adressförslag',
   mcBev:'{m} går bara på el eller vätgas, så det finns ingen bensin att jämföra med. Den här fliken är till för laddhybrider.', mcSt_assumed:'Antaget',
   mcPayPub:'Du betalar {u} per kWh vid den publika laddaren.', mcPayAssume:'Vi utgår från {u} per kWh (typiskt pris för publik snabbladdning). Ange ditt eget pris i steg 2 för ett exakt svar.', mcPayFc:'Uppskattning från tidigare år: {u} per kWh. Det verkliga priset kan bli högre eller lägre.',
@@ -3756,6 +3758,24 @@ Object.assign(I18N.de, {
  "ha_chgWhat2": "Öffentliche Typ-2-Ladesäulen in der Nähe des Ziels von NOBIL, dem offiziellen Register, in Schweden und Norwegen und von ChargeFinder (mit Genehmigung verwendet) in Dänemark und Deutschland. Eine Ladesäule kann defekt oder entfernt sein. Preise sind in diesen Daten nicht enthalten. Wir verwenden deinen eigenen Preis aus „Mein Auto“, wenn du einen festgelegt hast, sonst den veröffentlichten AC-Listenpreis des Betreibers aus unserer eigenen, datierten Tabelle (beim Betreiber prüfen). Haben wir beides nicht, steht dort „Preis nicht veröffentlicht“. Dein Auto lädt langsam, daher spielt die Geschwindigkeit einer Ladesäule keine Rolle; Preis und Zusatzgebühren schon."
 });
 // I18N-DE-AUTO-END
+// I18N-DE-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.de, {
+ "noonIn": "Die Preise hier dürfen nur um 12:00 Uhr steigen. Nächster möglicher Anstieg in {t}: davor zu tanken ist meist günstiger als kurz danach.",
+ "noonPast": "Die Preise hier dürfen heute um 12:00 Uhr steigen. Vor Mittag zu tanken ist meist günstiger als kurz danach."
+});
+// I18N-DE-AUTO-END
+// I18N-FR-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.fr, {
+ "noonIn": "Ici, les prix ne peuvent augmenter qu’à 12:00. Prochaine hausse possible dans {t} : faire le plein avant est généralement moins cher que juste après.",
+ "noonPast": "Ici, les prix ont pu augmenter à 12:00 aujourd’hui. Faire le plein avant midi est généralement moins cher que juste après."
+});
+// I18N-FR-AUTO-END
+// I18N-ES-AUTO-BEGIN (tools/i18n_apply.js)
+Object.assign(I18N.es, {
+ "noonIn": "Aquí los precios solo pueden subir a las 12:00. Próxima subida posible en {t}: repostar antes suele ser más barato que justo después.",
+ "noonPast": "Aquí los precios pudieron subir hoy a las 12:00. Repostar antes del mediodía suele ser más barato que justo después."
+});
+// I18N-ES-AUTO-END
 let lang = (function () {
   try {
     const saved = localStorage.getItem('efp_lang');
@@ -4899,6 +4919,12 @@ function viewAbove(ll, z, sheetEl, state) {
 // ════════════════════════════════════════════════════
 // What a station's details contain — identical in the desktop popup and the phone sheet. FIXED ORDER:
 // header (stHead) · price rows · vehicle strip · action row (report / share / save / go) · other options nearby · facilities · cost + provenance
+function noonStHtml(s) {   // DE/AT only (RT_NOON); wording from docs/NOON_RULE: no cent figures, "usually"
+  if (!s.prices?.length) return '';
+  const n = rtNoonClock(s.country, Date.now()); if (!n) return '';
+  const h = Math.floor(n.min / 60), tm = h ? `${h} h ${n.min % 60} min` : `${n.min} min`;
+  return `<div class="pv-r noon-note">${esc(t(n.before ? 'noonIn' : 'noonPast', { t: tm }))}</div>`;
+}
 function stBody(s) {
   const fk = fFuel || (cheapest(s) ? fuelKeyOf(cheapest(s)) : '');
   const missing = fFuel && (s.prices || []).length && !(s.prices || []).some(p => inFuel(p, fFuel));
@@ -4913,7 +4939,7 @@ function stBody(s) {
   }).join('') + (missing ? `<tr><td class="ft">${fFuel === 'P95' ? '95' : fFuel === 'P98' ? '98' : esc(fFuel)}</td><td colspan="2" style="text-align:right"><span class="nobadge">${t('noPriceRep')}</span></td></tr>` : '');
   const noP   = !s.prices?.length ? `<div style="margin:4px 0"><span class="nobadge">${t('noPriceRep')}</span></div>` : '';
   const src = (s.prices || []).filter(p => p.plausible !== false).map(p => { const pv = provHtml(p); return pv ? `<div class="pv-r"><b>${fuelLabel(p)}</b> ${pv}</div>` : ''; }).join('');
-  return `${actRow(s)}<table class="pop-tbl">${rows}</table>${noP}${no95Html(s)}
+  return `${actRow(s)}<table class="pop-tbl">${rows}</table>${noP}${noonStHtml(s)}${no95Html(s)}
     ${nearOpts(s, fk)}
     <details class="st-more"><summary>${t('stMore')}<small>${t('stMoreS')}</small></summary>
     ${fillHtml(car.type === 'phev' ? minOf(s, 'P95') : cheapest(s) || minOf(s, 'P95') || minOf(s, 'DIESEL'))}
@@ -7529,6 +7555,12 @@ function rtLastNoon(now) {               // most recent 12:00 on the Europe/Berl
 function rtNoonNote(cc, obs, now) {
   if (!rtNoonOn(cc, new Date(now).toISOString().slice(0, 10))) return null;
   return obs != null && obs < rtLastNoon(now) ? 'risen' : 'hint';
+}
+// R10b. Station note: null = no rule here; before = Berlin clock 00:00-12:00 (min = minutes to the next possible rise), else after the noon.
+function rtNoonClock(cc, now) {
+  if (!rtNoonOn(cc, new Date(now).toISOString().slice(0, 10))) return null;
+  const min = Math.max(1, Math.round((rtLastNoon(now) + 864e5 - now) / 6e4));
+  return { before: min <= 720, min };
 }
 // ── Wave 3 (R13 navigation links, R15 backup pump, R14 return trip, R16 AC verdict, R8 energy strip, R18 departure hint) ──
 const RT_NAV_MAX = 3;                    // Google Maps takes 3 waypoints in a mobile link (docs/NAV_DEEPLINKS)
