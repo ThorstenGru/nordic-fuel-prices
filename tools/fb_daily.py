@@ -75,6 +75,7 @@ def compose(body, url, label, fmt, used, today, allow_link=True):
     return "\n\n".join(parts), (fmt + "-link" if link else fmt)
 
 FEATURES = [
+    ("noon-rule", "Tip for Germany and Austria: fill up before 12:00", "Fuel prices there can only rise once a day, at 12:00 (price cuts are allowed any time). Open a station and the app shows how long is left before the next possible rise. Do you usually fill up before or after noon?", "/"),
     ("cheapest-in-view", "Tip: find the cheapest pump on your screen", "Pan or zoom the map and the “Cheapest in view” card shows the lowest price among the stations you can see. Which fuel do you fill most: petrol 95 or diesel?", "/"),
     ("tank-size", "Tip: see what a full tank really costs", "Set your tank size once and every station shows the cost of a fill-up, not just the price per litre. What size is your tank?", "/"),
     ("favourites", "Tip: save your usual stations", "Tap the star on a station to keep it in your Saved list, so your regular pumps are one tap away. How many stations do you usually choose between?", "/"),
