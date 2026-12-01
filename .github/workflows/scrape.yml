@@ -88,6 +88,16 @@ jobs:
         continue-on-error: true
         run: test -f data/elpris.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/elpris.json -o data/elpris.json || rm -f data/elpris.json
 
+      - name: Electricity prices EU (data/elpris_eu.json via ENTSO-E; skipped without token, never fails the run)
+        continue-on-error: true
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+        run: python src/entsoe.py
+
+      - name: Keep last good elpris_eu.json if this run produced none
+        continue-on-error: true
+        run: test -f data/elpris_eu.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/elpris_eu.json -o data/elpris_eu.json || rm -f data/elpris_eu.json
+
       - name: Price cycles (data/price_cycles.json; never fails the run, folds into the last published file)
         continue-on-error: true
         run: python src/price_cycles.py

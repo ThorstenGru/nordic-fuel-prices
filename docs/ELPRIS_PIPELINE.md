@@ -44,3 +44,9 @@ published `elpris.json` (same mechanism as `meta.json`: `resolve_pages_base`, lo
 
 ## Attribution
 "Elpriser: Elpriset just nu.se (ENTSO-E)". The browser reads only the same-origin `elpris.json`, so no CSP change for this file.
+
+## ENTSO-E zones (`src/entsoe.py` -> `data/elpris_eu.json`)
+Everything except Sweden, same block format, prices EUR/kWh ex VAT (`"unit":"EUR/kWh"`; key inside today/tomorrow is still `sek`).
+Needs secret `ENTSOE_TOKEN` (ticket #9481974 requested 2026-12-01); without it the step is a no-op. After the token arrives: run
+`python src/entsoe.py --backfill` once, commit `src/seed/entsoe_monthly.json`, check the run log for failed zones (EIC codes were written from memory).
+The web UI does not read this file yet (its tariff model is SEK/Sweden only).

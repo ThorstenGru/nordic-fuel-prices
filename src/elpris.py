@@ -148,10 +148,10 @@ async def fetch_day(session: aiohttp.ClientSession, sem: asyncio.Semaphore, area
     return None
 
 
-async def fetch_prev(session: aiohttp.ClientSession) -> Optional[Dict[str, Any]]:
+async def fetch_prev(session: aiohttp.ClientSession, out: Path = OUT, name: str = "elpris.json") -> Optional[Dict[str, Any]]:
     """Last published file: local data/elpris.json if present, else the live site (3 tries). {} = none exists yet, None = could not be read."""
     try:
-        return json.loads(OUT.read_text(encoding="utf-8"))
+        return json.loads(out.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
     from scrapers.geocoder import PAGES_BASES
@@ -160,7 +160,7 @@ async def fetch_prev(session: aiohttp.ClientSession) -> Optional[Dict[str, Any]]
     for attempt in range(3):
         for base in PAGES_BASES:
             try:
-                async with session.get(f"{base}/elpris.json", headers={**UA, "Cache-Control": "no-cache"},
+                async with session.get(f"{base}/{name}", headers={**UA, "Cache-Control": "no-cache"},
                                        timeout=aiohttp.ClientTimeout(total=30)) as r:
                     if r.status == 200:
                         return await r.json(content_type=None)
