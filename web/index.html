@@ -1804,7 +1804,7 @@ Object.assign(I18N.en, {
   opSpot:'Spot', opPerKwh:'Per kWh', opPer100:'Per 100 km',
   opBreak:'With petrol at {p} per litre, driving on the battery only is cheaper than petrol up to a spot price of {s} per kWh.',
   opDrive:'Driving {d} km a day: about {c} per month in {m}.', opYear:'Next 12 months: about {c} for driving {d} km a day (battery first, then petrol).',
-  evFc:'Forecast', evFcMonth:'Month', evFcNote:'Forecast for {m}: {p} per kWh incl. VAT. An estimate from past years.', 
+  evFc:'Forecast', evFcMonth:'Month', evFcNote:'Estimate for {m}: {p} per kWh including VAT. Based on the average of the last 12 months, so it can be off by roughly 40 to 60 %.', evFcNow:'Today\'s exchange price would give {p} per kWh.', 
   mxTitle:'Realistic cost for your plug-in hybrid', mxTemp:'Outside temperature', mxAuto:'Automatic', mxManual:'Manual', mxTempIn:'Temperature (°C)', mxT:'{t} °C, {s}',
   mxSrc_forecast:'forecast for today at your position', mxSrc_normal:'normal for this month at your position', mxSrc_manual:'set by you', mxSrc_none:'unknown',
   mxNone:'No temperature yet, so no adjustment is applied.', mxPos:'Position used: {p} (rounded to 0.1 degree).', mxPosUpd:'Use current position',
@@ -1838,7 +1838,7 @@ Object.assign(I18N.sv, {
   opSpot:'Spot', opPerKwh:'Per kWh', opPer100:'Per 100 km',
   opBreak:'Med bensin för {p} per liter är det billigare att köra enbart på batteriet än på bensin upp till ett spotpris på {s} per kWh.',
   opDrive:'Kör du {d} km om dagen: cirka {c} per månad i {m}.', opYear:'Kommande 12 månader: cirka {c} för {d} km om dagen (batteri först, sedan bensin).',
-  evFc:'Prognos', evFcMonth:'Månad', evFcNote:'Prognos för {m}: {p} per kWh inkl. moms. En uppskattning från tidigare år.', 
+  evFc:'Prognos', evFcMonth:'Månad', evFcNote:'Uppskattning för {m}: {p} per kWh inklusive moms. Baserad på snittet för de senaste 12 månaderna, så den kan avvika med ungefär 40 till 60 %.', evFcNow:'Dagens börspris ger {p} per kWh.', 
   mxTitle:'Realistisk kostnad för din laddhybrid', mxTemp:'Utetemperatur', mxAuto:'Automatisk', mxManual:'Manuell', mxTempIn:'Temperatur (°C)', mxT:'{t} °C, {s}',
   mxSrc_forecast:'prognos för idag vid din position', mxSrc_normal:'normalt för månaden vid din position', mxSrc_manual:'angiven av dig', mxSrc_none:'okänd',
   mxNone:'Ingen temperatur ännu, så ingen justering görs.', mxPos:'Position som används: {p} (avrundad till 0,1 grad).', mxPosUpd:'Använd aktuell position',
@@ -1899,10 +1899,10 @@ Object.assign(I18N.en, {
   carBatt:'Battery size (kWh)', carRange:'Range on a full battery (km)', carElec:'Your electricity price at home, per kWh including VAT, in', carEff:'Charging efficiency (%)',
   cardLbl:'Card currency fee (%)', cardHint:'Only matters when you buy abroad. Check your bank; 0 to 3 percent is common. Stored on this device only.', curLocal:'Local currency',
   mcMissBatt:'battery size', mcMissRange:'range on a full battery', mcMissCons:'petrol use', mcMissElec:'your electricity price (step 2)', mcMissPub:'a public charging price', mcMissFc:'forecast prices', mcMissPet:'petrol prices near you',
-  evMode:'Where do you charge?', evHome:'At home', evPub:'At a public charger', evFc:'Home, forecast price', evFcMonth:'Which month?', evPricePub:'Price at the public charger (per kWh, {c})', evDist:'Trip length for the comparison (km)',
+  evMode:'Where do you charge?', evHome:'At home', evPub:'At a public charger', evFc:'Home, estimated price', evFcMonth:'Which month?', evPricePub:'Price at the public charger (per kWh, {c})', evDist:'Trip length for the comparison (km)',
   mcDefKm:'Default: 100 km', mcDefDkm:'Default: 40 km', mcReset:'Reset', mcHomeUse:'Using your home price from step 2: {p} per kWh.', mcHomeNone:'Enter what you pay at home in the field above to see the result.',
   evAssume:'We assume {p} per kWh, a typical public fast-charging price in Sweden ({d}). Change it to your own price.', evOld:'This reference is over 90 days old.', evNoRef:'We have no typical price for {c}. Enter your own.',
-  evFcNote:'Forecast for {m}: {p} per kWh including VAT. An estimate based on past years.', evNeeds:'To see the result, add: {x}.',
+  evFcNote:'Estimate for {m}: {p} per kWh including VAT. Based on the average of the last 12 months, so it can be off by roughly 40 to 60 %.', evFcNow:'Today\'s exchange price would give {p} per kWh.', evNeeds:'To see the result, add: {x}.',
   mcVerE:'Charging is cheaper. Over 100 km you save about {s}.', mcVerP:'Filling up is cheaper right now. Over 100 km petrol saves you about {s}.', mcVerS:'Charging and filling up cost about the same.',
   mcPer100:'per 100 km', evElec:'Electricity', evPet:'Petrol', evAtT:'These figures are for {t} °C outside.',
   mcTripLine:'A {k} km trip costs about {e} in your car (battery first, then petrol), against {p} on petrol only.', evTripMix:'The battery lasts about {k} km of the trip; the rest runs on petrol.',
@@ -1934,7 +1934,7 @@ Object.assign(I18N.en, {
   tfUse:'Use {v} as my price', tfMarg:'Based on a spot price of {s} excluding VAT ({w}).', tfEx:'These boxes still hold the example tariff, so this price is an example too.', tfSpotNext:'the average of the days published', tfSpotMonth:'the average of {m}',
   opTitle:'When is electricity cheap?', opNone:'No price data yet. This section fills in when the electricity price file is published.', opNoArea:'The price data has nothing for area {a}. Pick another area in step 2.',
   opDays:'The next days', opDaysI:'Prices for the next days come from the power exchange. Charging in the cheapest hours saves money.', opWin:'cheapest time to charge is {a} to {b}, about {p} per kWh. A full charge (about {k} kWh) then costs about {c}.',
-  opMonths:'Roughly what electricity may cost over the next 12 months', opEst:'An estimate from the same month in up to {n} past years, run through your tariff. It is not a promise. The line marks the average; the framed part is the usual range.',
+  opMonths:'Roughly what electricity may cost over the next 12 months', opEst:'An estimate from the average of the last 12 months, run through your tariff. It is not a promise. The line marks the estimate; the framed part is a range that about 4 in 5 past months fell inside.',
   opSel:'{a} per kWh including VAT (usually {l} to {h}).', opSpot:'If the exchange price is', opPerKwh:'You pay per kWh', opPer100:'100 km costs',
   opBreak:'With petrol at {p} per litre, driving on the battery is cheaper than petrol as long as the exchange price stays below {s} per kWh.', opSrc:'Exchange prices from {s}, area {a}, updated {d}.',
   mcYour:'your {m}', mcYourCar:'your car',
@@ -1972,10 +1972,10 @@ Object.assign(I18N.sv, {
   carBatt:'Batteriets storlek (kWh)', carRange:'Räckvidd på fullt batteri (km)', carElec:'Ditt elpris hemma, per kWh inklusive moms, i', carEff:'Laddverkningsgrad (%)',
   cardLbl:'Kortets valutapåslag (%)', cardHint:'Spelar bara roll när du handlar utomlands. Fråga din bank; 0 till 3 procent är vanligt. Sparas bara på den här enheten.', curLocal:'Landets valuta',
   mcMissBatt:'batteriets storlek', mcMissRange:'räckvidd på fullt batteri', mcMissCons:'bensinförbrukning', mcMissElec:'ditt elpris (steg 2)', mcMissPub:'ett pris för publik laddning', mcMissFc:'prognospriser', mcMissPet:'bensinpriser nära dig',
-  evMode:'Var laddar du?', evHome:'Hemma', evPub:'Vid publik laddare', evFc:'Hemma, prognospris', evFcMonth:'Vilken månad?', evPricePub:'Pris vid publik laddare (per kWh, {c})', evDist:'Reslängd för jämförelsen (km)',
+  evMode:'Var laddar du?', evHome:'Hemma', evPub:'Vid publik laddare', evFc:'Hemma, uppskattat pris', evFcMonth:'Vilken månad?', evPricePub:'Pris vid publik laddare (per kWh, {c})', evDist:'Reslängd för jämförelsen (km)',
   mcDefKm:'Standard: 100 km', mcDefDkm:'Standard: 40 km', mcReset:'Återställ', mcHomeUse:'Använder ditt elpris hemma från steg 2: {p} per kWh.', mcHomeNone:'Ange vad du betalar hemma i fältet ovan för att se resultatet.',
   evAssume:'Vi antar {p} per kWh, ett typiskt pris för publik snabbladdning i Sverige ({d}). Byt till ditt eget pris.', evOld:'Referensen är över 90 dagar gammal.', evNoRef:'Vi har inget typiskt pris för {c}. Ange ditt eget.',
-  evFcNote:'Prognos för {m}: {p} per kWh inklusive moms. En uppskattning utifrån tidigare år.', evNeeds:'För att se resultatet, fyll i: {x}.',
+  evFcNote:'Uppskattning för {m}: {p} per kWh inklusive moms. Baserad på snittet för de senaste 12 månaderna, så den kan avvika med ungefär 40 till 60 %.', evFcNow:'Dagens börspris ger {p} per kWh.', evNeeds:'För att se resultatet, fyll i: {x}.',
   mcVerE:'Det är billigare att ladda. På 100 km sparar du ca {s}.', mcVerP:'Just nu är det billigare att tanka. På 100 km sparar du ca {s} med bensin.', mcVerS:'Det kostar ungefär lika mycket att ladda som att tanka.',
   mcPer100:'per 100 km', evElec:'El', evPet:'Bensin', evAtT:'Siffrorna gäller vid {t} °C ute.',
   mcTripLine:'En resa på {k} km kostar ca {e} med din bil (batteri först, sedan bensin), mot {p} med enbart bensin.', evTripMix:'Batteriet räcker ungefär {k} km av resan; resten går på bensin.',
@@ -2007,7 +2007,7 @@ Object.assign(I18N.sv, {
   tfUse:'Använd {v} som mitt pris', tfMarg:'Baserat på ett spotpris på {s} exklusive moms ({w}).', tfEx:'Rutorna innehåller fortfarande exempelavtalet, så det här priset är också ett exempel.', tfSpotNext:'snittet av de publicerade dagarna', tfSpotMonth:'snittet för {m}',
   opTitle:'När är elen billig?', opNone:'Inga prisdata ännu. Den här delen fylls i när filen med elpriser publiceras.', opNoArea:'Prisdatan saknar elområde {a}. Välj ett annat område i steg 2.',
   opDays:'De närmaste dagarna', opDaysI:'Priserna för de närmaste dagarna kommer från elbörsen. Att ladda när det är billigast sparar pengar.', opWin:'billigast att ladda är kl. {a} till {b}, ca {p} per kWh. En full laddning (ca {k} kWh) kostar då ca {c}.',
-  opMonths:'Ungefär vad elen kan kosta de kommande 12 månaderna', opEst:'En uppskattning från samma månad under upp till {n} tidigare år, räknad genom ditt elavtal. Inget löfte. Strecket visar snittet; den inramade delen är det vanliga spannet.',
+  opMonths:'Ungefär vad elen kan kosta de kommande 12 månaderna', opEst:'En uppskattning från snittet för de senaste 12 månaderna, räknad genom ditt elavtal. Inget löfte. Strecket visar uppskattningen; den inramade delen är ett spann som ungefär 4 av 5 tidigare månader hamnade inom.',
   opSel:'{a} per kWh inklusive moms (vanligtvis {l} till {h}).', opSpot:'Om börspriset är', opPerKwh:'Du betalar per kWh', opPer100:'100 km kostar',
   opBreak:'Med bensin för {p} per liter är det billigare att köra på batteriet än på bensin så länge börspriset ligger under {s} per kWh.', opSrc:'Börspriser från {s}, område {a}, uppdaterad {d}.',
   mcYour:'din {m}', mcYourCar:'din bil',
@@ -2283,7 +2283,7 @@ Object.assign(I18N.es, {
  "opLoading": "Cargando precios…",
  "opDays": "Los próximos días",
  "opMonths": "Aproximadamente lo que puede costar la electricidad en los próximos 12 meses",
- "opEst": "Una estimación a partir del mismo mes de hasta {n} años pasados, aplicada a tu tarifa. No es una promesa. La línea marca la media; la parte enmarcada es el rango habitual.",
+ "opEst": "Una estimación a partir de la media de los últimos 12 meses, aplicada a tu tarifa. No es una promesa. La línea marca la estimación; la parte enmarcada es un rango en el que cayeron unos 4 de cada 5 meses pasados.",
  "opMonthsNo": "sin datos pasados",
  "opSrc": "Precios de mercado de {s}, zona {a}, actualizados {d}.",
  "opSpot": "Si el precio de mercado es",
@@ -2291,8 +2291,9 @@ Object.assign(I18N.es, {
  "opPer100": "100 km cuestan",
  "opBreak": "Con la gasolina a {p} por litro, conducir con la batería sale más barato que con gasolina mientras el precio de mercado se mantenga por debajo de {s} por kWh.",
  "opYear": "Próximos 12 meses: unos {c} por conducir {d} km al día (primero batería, después gasolina).",
- "evFc": "En casa, precio previsto",
- "evFcNote": "Previsión para {m}: {p} por kWh con IVA. Una estimación basada en años anteriores.",
+ "evFc": "En casa, precio estimado",
+ "evFcNote": "Estimación para {m}: {p} por kWh con IVA. Basada en la media de los últimos 12 meses, por lo que puede desviarse entre un 40 y un 60 %.",
+ "evFcNow": "El precio de mercado de hoy daría {p} por kWh.",
  "mxTitle": "Tiempo: el frío acorta la conducción eléctrica",
  "mxAuto": "Tiempo cerca de mí",
  "mxManual": "Escribo una temperatura",
@@ -2871,7 +2872,7 @@ Object.assign(I18N.fr, {
  "opLoading": "Chargement des prix…",
  "opDays": "Les prochains jours",
  "opMonths": "Ce que l’électricité pourrait coûter, en gros, sur les 12 prochains mois",
- "opEst": "Une estimation à partir du même mois sur jusqu’à {n} années passées, appliquée à votre tarif. Ce n’est pas une promesse. La ligne marque la moyenne ; la partie encadrée est la fourchette habituelle.",
+ "opEst": "Une estimation à partir de la moyenne des 12 derniers mois, appliquée à votre tarif. Ce n’est pas une promesse. La ligne marque l’estimation ; la partie encadrée est une fourchette où se sont situés environ 4 mois passés sur 5.",
  "opMonthsNo": "pas de données passées",
  "opSrc": "Prix de bourse de {s}, zone {a}, mis à jour {d}.",
  "opSpot": "Si le prix de bourse est de",
@@ -2880,9 +2881,10 @@ Object.assign(I18N.fr, {
  "opBreak": "Avec l’essence à {p} par litre, rouler sur la batterie est moins cher que l’essence tant que le prix de bourse reste sous {s} par kWh.",
  "opDrive": "En roulant {d} km par jour : environ {c} par mois en {m}.",
  "opYear": "12 prochains mois : environ {c} pour {d} km par jour (batterie d’abord, puis essence).",
- "evFc": "À la maison, prix prévu",
+ "evFc": "À la maison, prix estimé",
  "evFcMonth": "Quel mois ?",
- "evFcNote": "Prévision pour {m} : {p} par kWh TVA comprise. Une estimation fondée sur les années passées.",
+ "evFcNote": "Estimation pour {m} : {p} par kWh TVA comprise. Basée sur la moyenne des 12 derniers mois, elle peut s’écarter d’environ 40 à 60 %.",
+ "evFcNow": "Le prix de bourse d’aujourd’hui donnerait {p} par kWh.",
  "mxTitle": "Météo : le froid réduit l’autonomie électrique",
  "mxTemp": "Quelle température utiliser ?",
  "mxAuto": "Météo près de chez moi",
@@ -3445,7 +3447,7 @@ Object.assign(I18N.de, {
  "opLoading": "Preise werden geladen…",
  "opDays": "Die nächsten Tage",
  "opMonths": "Was Strom in den nächsten 12 Monaten ungefähr kosten kann",
- "opEst": "Eine Schätzung aus demselben Monat von bis zu {n} vergangenen Jahren, gerechnet mit deinem Tarif. Es ist kein Versprechen. Die Linie zeigt den Durchschnitt; der umrahmte Teil ist die übliche Spanne.",
+ "opEst": "Eine Schätzung aus dem Durchschnitt der letzten 12 Monate, gerechnet mit deinem Tarif. Es ist kein Versprechen. Die Linie zeigt die Schätzung; der umrahmte Teil ist eine Spanne, in der etwa 4 von 5 vergangenen Monaten lagen.",
  "opMonthsNo": "keine früheren Daten",
  "opSrc": "Börsenpreise von {s}, Gebiet {a}, aktualisiert {d}.",
  "opSpot": "Wenn der Börsenpreis beträgt",
@@ -3454,9 +3456,10 @@ Object.assign(I18N.de, {
  "opBreak": "Bei einem Benzinpreis von {p} pro Liter ist das Fahren mit dem Akku günstiger als mit Benzin, solange der Börsenpreis unter {s} pro kWh bleibt.",
  "opDrive": "Bei {d} km pro Tag: etwa {c} pro Monat im {m}.",
  "opYear": "Nächste 12 Monate: etwa {c} bei {d} km pro Tag (zuerst Akku, dann Benzin).",
- "evFc": "Zu Hause, Preisprognose",
+ "evFc": "Zu Hause, geschätzter Preis",
  "evFcMonth": "Welcher Monat?",
- "evFcNote": "Prognose für {m}: {p} pro kWh inkl. MwSt. Eine Schätzung auf Basis vergangener Jahre.",
+ "evFcNote": "Schätzung für {m}: {p} pro kWh inkl. MwSt. Basiert auf dem Durchschnitt der letzten 12 Monate und kann deshalb um etwa 40 bis 60 % danebenliegen.",
+ "evFcNow": "Der heutige Börsenpreis ergäbe {p} pro kWh.",
  "mxTitle": "Wetter: Kälte verkürzt die elektrische Reichweite",
  "mxTemp": "Welche Temperatur sollen wir verwenden?",
  "mxAuto": "Wetter in meiner Nähe",
@@ -6169,17 +6172,26 @@ function elCheap(h, n, from = 0) {
   for (let i = Math.max(0, from); i + n <= h.length; i++) { const m = h.slice(i, i + n).reduce((s, x) => s + x, 0) / n; if (!best || m < best.mean - 1e-12) best = { start: i, end: i + n, mean: m }; }
   return best;
 }
-// The n months from curYM ('YYYY-MM') on, from the pipeline's seasonal block: { ym, n (years behind it), mean, low, high } in spot SEK/kWh ex VAT (nulls where there is no history)
-// part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the seasonal estimate by days known / days in month (band shifts with it) and carries known = days.
-function elOutlook(seasonal, curYM, n, part) {
-  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7);
+// Level of the spot price = mean of the last 12 complete months (SE4 backtest 2024-26: error 25-38 % at 1-6 months ahead; the same calendar month of past years: 74 %, because the price level moves from year to year).
+// monthly = { "2026": [12 means or null] }, partial = { month } | null  ->  mean SEK/kWh ex VAT, or null when there are not 12 consecutive complete months
+function elLevel(monthly, partial) {
+  const L = [];
+  for (const y of Object.keys(monthly || {}).filter(k => /^\d{4}$/.test(k) && Array.isArray(monthly[k])).sort())
+    for (let m = 0; m < 12; m++) { const v = monthly[y][m]; if (typeof v === 'number' && isFinite(v) && !(partial && partial.month === `${y}-${String(m + 1).padStart(2, '0')}`)) L.push({ i: +y * 12 + m, v }); }
+  const t = L.slice(-12);
+  return t.length === 12 && t[11].i - t[0].i === 11 ? t.reduce((s, x) => s + x.v, 0) / 12 : null;
+}
+// The n months from curYM ('YYYY-MM') on: { ym, n (months behind it), mean, low, high } in spot SEK/kWh ex VAT; no level = no data. Flat level, band widens with the horizon (+-40 % now, +-64 % at 6 months: about 4 of 5 past months fell inside).
+// part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the level by days known / days in month (band shifts with it) and carries known = days.
+function elOutlook(level, curYM, n, part) {
+  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level);
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
-    const ym = `${y}-${String(m).padStart(2, '0')}`, q = seasonal && seasonal[m], ok = q && isFinite(q.mean) && isFinite(q.lo) && isFinite(q.hi);
-    const r = { ym, n: ok ? q.n | 0 : 0, mean: ok ? q.mean : null, low: ok ? q.lo : null, high: ok ? q.hi : null };
+    const ym = `${y}-${String(m).padStart(2, '0')}`, w = Math.min(0.65, 0.40 + 0.04 * i);
+    const r = { ym, n: ok ? 12 : 0, mean: ok ? level : null, low: ok ? level * (1 - w) : null, high: ok ? level * (1 + w) : null };
     if (ok && i === 0 && part && part.ym === ym && isFinite(part.mean) && part.days > 0) {
-      const dim = new Date(y, m, 0).getDate(), w = Math.min(1, part.days / dim);
-      r.mean = w * part.mean + (1 - w) * r.mean; r.low = w * part.mean + (1 - w) * r.low; r.high = w * part.mean + (1 - w) * r.high; r.known = Math.min(part.days, dim); r.dim = dim;
+      const dim = new Date(y, m, 0).getDate(), k = Math.min(1, part.days / dim);
+      r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; r.known = Math.min(part.days, dim); r.dim = dim;
     }
     out.push(r);
   }
@@ -6458,7 +6470,7 @@ function evRender0() {
   const fcOk = cur === TF_CUR && !!fcPrice(), mode = ev.mode === 'fc' && !fcOk ? (car.elec ? 'home' : 'pub') : ev.mode || (car.elec ? 'home' : 'pub'), ref = EV_PUB[cc];
   let elec = null, price = '', hint = '', assumed = false;
   if (mode === 'home') { elec = car.elec && (car.elecCur || cur) === cur ? car.elec : null; }
-  else if (mode === 'fc') { const fp = fcPrice(); elec = fp.p; hint = `<p class="ev-note">${esc(t('evFcNote', { m: monLabel(fp.ym, true), p: money(fp.p, TF_CUR) }))}</p>`; }
+  else if (mode === 'fc') { const fp = fcPrice(), sp = epSpot(), now = sp && sp.k === 'days' ? tfMarginal(tf, sp.v, nowYM()) : null; elec = fp.p; hint = `<p class="ev-note">${esc(t('evFcNote', { m: monLabel(fp.ym, true), p: money(fp.p, TF_CUR) }) + (now != null ? ' ' + t('evFcNow', { p: money(now, TF_CUR) }) : ''))}</p>`; }
   else {
     const own = ev.pub && ev.pubCur === cur ? ev.pub : null, def = ref && ref.cur === cur ? ref : null;
     elec = own || (def ? def.p : null); assumed = !own && !!def; price = elec != null ? elec : '';
@@ -6578,10 +6590,10 @@ function epSpot() {                       // spot price (ex VAT) behind the head
   const d = epDays(); if (d.length) { const all = d.flatMap(x => x.h); return { v: all.reduce((s, x) => s + x, 0) / all.length, k: 'days', ym: nowYM() }; }
   const m = elLastMonth(epArea()?.monthly, epArea()?.partial); return m ? { v: m.v, k: 'month', ym: m.ym } : null;
 }
-function epRows() {                       // 12 months of marginal prices incl VAT from the seasonal average
-  const a = epArea(), sn = a?.seasonal; if (!sn || typeof sn !== 'object') return null;
+function epRows() {                       // 12 months of marginal prices incl VAT from the level of the last 12 months
+  const a = epArea(), lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
   const cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;   // current month so far: published day files, blended with the estimate
-  return elOutlook(sn, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
+  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
 }
 const fcSel = () => Math.min(11, Math.max(0, ev.fcm | 0));
 function fcPrice() { const x = epRows()?.[fcSel()]; return x?.p ? { p: x.p.mean, ym: x.ym } : null; }
