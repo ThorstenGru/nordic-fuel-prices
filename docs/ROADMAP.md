@@ -405,3 +405,6 @@ Source: comp-fr, comp-de, comp-intl. P1 is highest.
 - Swedish statutory sections (LEK cookies, marketing-law labelling); DSA small-enterprise exemption; ODbL share-alike scope; EU database-right view; Stripe/Paddle/Apple/Google exact current fees; Cloudflare R2/D1 prices; GitHub Actions minutes policy.
 - Premium prices of Fuelio, mehr-tanken, 1-2-3 Tanken, Sprit Club.
 - Visual mobile layout of competitors (TODO V1).
+
+## P6 country-file tiling: skipped (2026-12-02)
+Measured on the wire (brotli): IT 1.05 MB, DE 711 KB, FR 460 KB, rest below 400 KB. A field diet saves about 5%. Views: SE 52, DE 35, BE 30, FR 21, IT 6. Tiling would touch about 25 `data[cc]` call sites for little gain. If revisited: tile only IT + DE behind a loader that still builds the same `data[cc]` list.
