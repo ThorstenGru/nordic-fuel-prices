@@ -9139,7 +9139,12 @@ map.on('click', e => {
 });
 
 let _nomAt = 0;
-async function rtGeocode(q) {                            // -> { lat, lon, label } or null; Photon (same source as the suggestions) first, Nominatim only when that fails
+async function rtGeocode(q) {                            // -> { lat, lon, label } or null; our own town list for an exact town name, then Photon (same source as the suggestions), Nominatim only when that fails
+  try {   // "Lund" must be the Lund with the stations (the biggest town of that name), not a hamlet that happens to be near the map centre
+    acIndex(); const qn = acNorm(q);
+    const hit = qn.length >= 2 && acLocal(q, ac.cities, [], 5).find(it => it.kind === 'city' && acNorm(it.name) === qn);
+    if (hit && isFinite(hit.lat) && isFinite(hit.lon)) return { lat: hit.lat, lon: hit.lon, label: acLabel(hit) };
+  } catch (_) {}
   try {
     const c = map.getCenter(), pl = ['de', 'fr', 'it'].includes(lang) ? lang : 'en', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 5000);
     try {
@@ -9296,7 +9301,7 @@ function rtCorridor() {
   for (const cc of R.countries) for (const s of (data[cc] || [])) {
     if (!s.lat || !s.lon) continue;
     const segs = grid.get(key(s.lat, s.lon)); if (!segs) continue;
-    const pr = minOf(s, fk); if (!pr) continue;
+    const pr = minOf(s, fk); if (!pr || memberOnly(s)) continue;   // members-only shops are not a stop most drivers can use
     const cx = 111.32 * Math.cos(s.lat * Math.PI / 180);
     let best = 1e9, along = 0;
     for (const i of segs) {
