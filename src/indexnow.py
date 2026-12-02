@@ -21,6 +21,9 @@ def urls():
     sm = DATA / "sitemap-europe.xml"
     if sm.exists():
         out += re.findall(r"<loc>([^<]+)</loc>", sm.read_text(encoding="utf-8"))
+    sr = DATA / "sitemap-routes.xml"   # corridor pages
+    if sr.exists():
+        out += re.findall(r"<loc>([^<]+)</loc>", sr.read_text(encoding="utf-8"))
     return out[:10000]
 
 

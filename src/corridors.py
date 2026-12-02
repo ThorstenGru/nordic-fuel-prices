@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).parent))
 from europe_index import NAMES, crumbs, foot, head, write  # noqa: E402
+from corridor_text import CITIES, COMMA, COUNTRIES as CNAMES, LANGS, T  # noqa: E402
 from seo_pages import DATA_DIR, SITE, breadcrumb_ld, fresh_price, write_sitemap  # noqa: E402
 
 SEED = Path(__file__).parent / "seed" / "corridor_routes.json"
@@ -151,9 +152,11 @@ def eur_price(v: float, cur: str, fx: Dict[str, float]) -> Optional[float]:
     return v / r if r else None
 
 
-def sup(v: float) -> str:
-    """2.079 -> 2.07<sup>9</sup>: the third decimal raised, as in the app."""
+def sup(v: float, lang: str = "en") -> str:
+    """2.079 -> 2.07<sup>9</sup> (2,07<sup>9</sup> with a decimal comma): the third decimal raised, as in the app."""
     s = f"{v:.3f}"
+    if lang in COMMA:
+        s = s.replace(".", ",")
     return f"{s[:-1]}<sup>{s[-1]}</sup>"
 
 
@@ -199,10 +202,36 @@ def plan_link(a: str, fa: Tuple[float, float], b: str, fb: Tuple[float, float]) 
 
 # ── pages ──
 EXTRA_CSS = ("sup { font-size:.62em; line-height:0; vertical-align:super; } .cta { display:inline-block; background:var(--ink,#111); color:var(--surf,#fff);"
-             " padding:12px 18px; border-radius:12px; text-decoration:none; font-weight:600; } .cta:hover { opacity:.9; }")
+             " padding:12px 18px; border-radius:12px; text-decoration:none; font-weight:600; } .cta:hover { opacity:.9; }"
+             " ul.rt { list-style:none; padding:0; display:grid; gap:8px; } ul.rt a { display:block; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surf); text-decoration:none; }")
 
 
-def build_page(slug: str, a: str, fa, b: str, fb, route: Dict[str, Any], rows, grades: Dict[str, str], updated: str, today: str) -> Optional[str]:
+def base(lang: str) -> str:
+    return "/routes/" if lang == "en" else f"/routes/{lang}/"
+
+
+def alts(slug: str = "") -> str:
+    tail = f"{slug}/" if slug else ""
+    ls = [("en", f"{SITE}/routes/{tail}")] + [(l, f"{SITE}/routes/{l}/{tail}") for l in LANGS]
+    return "\n".join([f'<link rel="alternate" hreflang="{l}" href="{u}">' for l, u in ls] + [f'<link rel="alternate" hreflang="x-default" href="{ls[0][1]}">'])
+
+
+def cname(cc: str, lang: str) -> str:
+    return CNAMES.get(lang, {}).get(cc) or NAMES[cc]
+
+
+def city(name: str, lang: str) -> str:
+    return CITIES.get(lang, {}).get(name, name)
+
+
+def lfoot(lang: str, updated: str) -> str:
+    x = T[lang]
+    return (f'<footer><p>{escape(x["foot"])} <a href="/about.html">A–D</a></p><p>{escape(x["upd"])}: {escape(updated)} UTC · '
+            f'<a href="https://www.facebook.com/eurofuelprices" rel="me noopener">Facebook</a></p></footer>')
+
+
+def build_page(lang: str, slug: str, a0: str, fa, b0: str, fb, route: Dict[str, Any], rows, grades: Dict[str, str], updated: str) -> Optional[str]:
+    x, a, b = T[lang], city(a0, lang), city(b0, lang)
     per: Dict[str, Dict[str, Tuple[float, int]]] = {}
     for fuel, _ in FUELS:
         by: Dict[str, List[float]] = {}
@@ -211,51 +240,52 @@ def build_page(slug: str, a: str, fa, b: str, fb, route: Dict[str, Any], rows, g
         per[fuel] = {cc: (median(v), len(v)) for cc, v in by.items() if len(v) >= MIN_PER_COUNTRY}
     p95 = per["P95"]
     if not p95:
-        return None   # nothing trustworthy to say: no page (the previous one is retired by the caller)
+        return None   # nothing trustworthy to say: no page
     km, hours = route["km"], f"{route['min'] // 60} h {route['min'] % 60:02d} min"
-    title = f"Cheapest fuel on the way from {a} to {b}"
-    desc = f"Petrol and diesel prices along the {km} km drive from {a} to {b}: median price in each country and the cheapest stations within {CORRIDOR_KM:g} km of the road."
+    k = f"{CORRIDOR_KM:g}"
+    title, desc = x["title"].format(a=a, b=b), x["desc"].format(a=a, b=b, km=km, k=k)
+    eur = lambda v: ("€" + sup(v, lang)) if lang == "en" else sup(v, lang) + " €"
     cards = "".join(
-        f'<div class="card"><div class="k">{escape(NAMES[cc])}, petrol 95</div><div class="v">€{sup(m)}</div>'
-        f'<div class="s">median of {n} stations <span class="grade">{escape(grades.get(cc, "?"))}</span></div></div>'
+        f'<div class="card"><div class="k">{escape(x["card"].format(c=cname(cc, lang)))}</div><div class="v">{eur(m)}</div>'
+        f'<div class="s">{escape(x["median"].format(n=n))} <span class="grade">{escape(grades.get(cc, "?"))}</span></div></div>'
         for cc, (m, n) in sorted(p95.items(), key=lambda kv: kv[1][0]))
     verdict = ""
     if len(p95) > 1:
         (lo_cc, (lo, _)), (hi_cc, (hi, _)) = min(p95.items(), key=lambda kv: kv[1][0]), max(p95.items(), key=lambda kv: kv[1][0])
-        verdict = (f'<p class="lede"><strong>{escape(NAMES[lo_cc])}</strong> is the cheapest place to fill up on this drive: '
-                   f'{(hi - lo) * 100:.1f} cent per litre below {escape(NAMES[hi_cc])}, which is €{(hi - lo) * FILL_L:.2f} on a {FILL_L} L tank (petrol 95, median prices).</p>')
+        dc, ds = f"{(hi - lo) * 100:.1f}", f"{(hi - lo) * FILL_L:.2f}"
+        if lang in COMMA:
+            dc, ds = dc.replace(".", ","), ds.replace(".", ",")
+        verdict = '<p class="lede">' + x["verdict"].format(lo=escape(cname(lo_cc, lang)), hi=escape(cname(hi_cc, lang)), c=dc, s=ds, l=FILL_L) + "</p>"
     table_rows = ""
-    ccs = sorted(set(per["P95"]) | set(per["DIESEL"]), key=lambda c: per["P95"].get(c, (9, 0))[0])
-    for cc in ccs:
+    for cc in sorted(set(per["P95"]) | set(per["DIESEL"]), key=lambda c: per["P95"].get(c, (9, 0))[0]):
         pp, dd = per["P95"].get(cc), per["DIESEL"].get(cc)
-        table_rows += f"<tr><td>{escape(NAMES[cc])}</td><td class=\"p\">{('€' + sup(pp[0])) if pp else '–'}</td><td class=\"p\">{('€' + sup(dd[0])) if dd else '–'}</td><td>{max(pp[1] if pp else 0, dd[1] if dd else 0)}</td></tr>"
-    best = sorted(rows["P95"])[:TOP_N]
+        table_rows += (f'<tr><td>{escape(cname(cc, lang))}</td><td class="p">{eur(pp[0]) if pp else "–"}</td><td class="p">{eur(dd[0]) if dd else "–"}</td>'
+                       f'<td>{max(pp[1] if pp else 0, dd[1] if dd else 0)}</td></tr>')
     st_rows = "".join(
-        f'<tr><td class="n">{escape(brand or "Station")}<span class="sub">{escape(town)}, {escape(NAMES[cc])}</span></td>'
-        f'<td class="p">€{sup(e)}</td><td>km {along:.0f}</td><td>{off:.1f} km</td></tr>' for e, cc, town, brand, off, along in best)
-    canonical = f"{SITE}/routes/{slug}/"
-    ld = [breadcrumb_ld([("Home", SITE + "/"), ("Routes", SITE + "/routes/"), (f"{a} to {b}", canonical)])]
-    body = (f'<p class="lede">About {km} km, {hours} by car. Prices today along the road, in euro per litre.</p>\n{verdict}\n<div class="cards">{cards}</div>\n'
-            f'<h2>Every country on the way</h2>\n<div class="tw"><table><tr><th>Country</th><th>Petrol 95</th><th>Diesel</th><th>Stations</th></tr>{table_rows}</table></div>\n'
-            f'<h2>Cheapest petrol 95 within {CORRIDOR_KM:g} km of the road</h2>\n<div class="tw"><table><tr><th>Station</th><th>€/L</th><th>On the route</th><th>Off the road</th></tr>{st_rows}</table></div>\n'
-            f'<h2>Plan it for your car</h2>\n<p>Your fuel use, tank level and the value of your time change the answer. Open the route planner with this drive filled in:</p>\n'
-            f'<p><a class="cta" href="{plan_link(a, fa, b, fb)}">Plan {escape(a)} → {escape(b)} with my car</a></p>\n'
-            f'<p class="note">Medians use only stations within {CORRIDOR_KM:g} km of the road with a fresh price; a country needs at least {MIN_PER_COUNTRY} of them to appear. '
-            f'Grades show how reliable each national source is (A/B official, C unofficial or merged, D community).</p>\n')
-    html = head(title, desc, canonical, ld, back="Open the live map →")
-    return (html.replace("</style>", EXTRA_CSS + "</style>", 1) + crumbs([("Home", "/"), ("Routes", "/routes/"), (f"{a} to {b}", None)])
-            + f"<h1>{escape(title)}</h1>\n" + body + foot(updated) + "\n</body>\n</html>\n")
+        f'<tr><td class="n">{escape(brand or x["st"])}<span class="sub">{escape(town)}, {escape(cname(cc, lang))}</span></td>'
+        f'<td class="p">{eur(e)}</td><td>{escape(x["on"].format(x=f"{along:.0f}"))}</td><td>{off:.1f} km</td></tr>'
+        for e, cc, town, brand, off, along in sorted(rows["P95"])[:TOP_N])
+    canonical = f"{SITE}{base(lang)}{slug}/"
+    ld = [breadcrumb_ld([(x["home"], SITE + "/"), (x["routes"], SITE + base(lang)), (f"{a} → {b}", canonical)])]
+    body = (f'<p class="lede">{escape(x["lede"].format(km=km, h=hours))}</p>\n{verdict}\n<div class="cards">{cards}</div>\n'
+            f'<h2>{escape(x["h_all"])}</h2>\n<div class="tw"><table><tr><th>{escape(x["th_c"])}</th><th>{escape(x["th_p"])}</th><th>{escape(x["th_d"])}</th><th>{escape(x["th_n"])}</th></tr>{table_rows}</table></div>\n'
+            f'<h2>{escape(x["h_st"].format(k=k))}</h2>\n<div class="tw"><table><tr><th>{escape(x["th_s"])}</th><th>{escape(x["th_e"])}</th><th>{escape(x["th_on"])}</th><th>{escape(x["th_off"])}</th></tr>{st_rows}</table></div>\n'
+            f'<h2>{escape(x["h_plan"])}</h2>\n<p>{escape(x["plan_p"])}</p>\n'
+            f'<p><a class="cta" href="{plan_link(a, fa, b, fb)}">{escape(x["cta"].format(a=a, b=b))}</a></p>\n'
+            f'<p class="note">{escape(x["note"].format(k=k, min=MIN_PER_COUNTRY))}</p>\n')
+    html = head(title, desc, canonical, ld, lang=lang, locale=x["locale"], back=x["back"], alts=alts(slug))
+    return (html.replace("</style>", EXTRA_CSS + "</style>", 1) + crumbs([(x["home"], "/"), (x["routes"], base(lang)), (f"{a} → {b}", None)])
+            + f"<h1>{escape(title)}</h1>\n" + body + lfoot(lang, updated) + "\n</body>\n</html>\n")
 
 
-def build_index(items: List[Tuple[str, str, str, int]], updated: str) -> str:
-    li = "".join(f'<li><a href="/routes/{s}/">{escape(a)} → {escape(b)} <span class="sub">{km} km</span></a></li>' for s, a, b, km in items)
-    canonical = SITE + "/routes/"
-    html = head("Cheapest fuel on Europe's busiest drives", "Fuel prices along 20 popular European road corridors: where to fill up between two cities.", canonical,
-                [breadcrumb_ld([("Home", SITE + "/"), ("Routes", canonical)])])
-    return (html.replace("</style>", EXTRA_CSS + " ul.rt { list-style:none; padding:0; display:grid; gap:8px; } ul.rt a { display:block; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surf); text-decoration:none; }</style>", 1)
-            + crumbs([("Home", "/"), ("Routes", None)]) + "<h1>Cheapest fuel on Europe's busiest drives</h1>\n"
-            + f'<p class="lede">Pick a drive to see the price in every country on the way and the cheapest stations next to the road.</p>\n<ul class="rt">{li}</ul>\n'
-            + foot(updated) + "\n</body>\n</html>\n")
+def build_index(lang: str, items: List[Tuple[str, str, str, int]], updated: str) -> str:
+    x = T[lang]
+    li = "".join(f'<li><a href="{base(lang)}{s}/">{escape(city(a, lang))} → {escape(city(b, lang))} <span class="sub">{km} km</span></a></li>' for s, a, b, km in items)
+    canonical = SITE + base(lang)
+    html = head(x["i_title"], x["i_desc"], canonical, [breadcrumb_ld([(x["home"], SITE + "/"), (x["routes"], canonical)])],
+                lang=lang, locale=x["locale"], back=x["back"], alts=alts())
+    return (html.replace("</style>", EXTRA_CSS + "</style>", 1) + crumbs([(x["home"], "/"), (x["routes"], None)]) + f"<h1>{escape(x['i_title'])}</h1>\n"
+            + f'<p class="lede">{escape(x["i_lede"])}</p>\n<ul class="rt">{li}</ul>\n' + lfoot(lang, updated) + "\n</body>\n</html>\n")
 
 
 def main(data_dir: Path = DATA_DIR) -> int:
@@ -271,29 +301,35 @@ def main(data_dir: Path = DATA_DIR) -> int:
     data = load_stations(meta, now)
     today, updated = now.date().isoformat(), now.strftime("%Y-%m-%d %H:%M")
     built: List[Tuple[str, str, str, int]] = []
+    urls: List[Tuple[str, str]] = []
     for slug, a, fa, b, fb in CORRIDORS:
         r = routes.get(slug)
         if not r:
             continue
         try:
-            html = build_page(slug, a, fa, b, fb, r, collect(Line(r["pts"]), data, fx, now), grades, updated, today)
+            rows = collect(Line(r["pts"]), data, fx, now)
+            pages = {lang: build_page(lang, slug, a, fa, b, fb, r, rows, grades, updated) for lang in ["en"] + LANGS}
         except Exception as e:   # one corridor must never break the deploy
             print(f"corridors[{slug}]: FAILED {type(e).__name__}: {e}", file=sys.stderr)
             continue
-        if html:
-            write(data_dir / "routes" / slug / "index.html", html)
+        if pages["en"]:
+            for lang, html in pages.items():
+                write(data_dir / base(lang).strip("/") / slug / "index.html", html)
+                urls.append((f"{SITE}{base(lang)}{slug}/", today))
             built.append((slug, a, b, r["km"]))
     if not built:
         print("corridors: no page built")
         return 0
-    write(data_dir / "routes" / "index.html", build_index(built, updated))
-    write_sitemap(data_dir / "sitemap-routes.xml", [(SITE + "/routes/", today)] + [(f"{SITE}/routes/{s}/", today) for s, *_ in built])
+    for lang in ["en"] + LANGS:
+        write(data_dir / base(lang).strip("/") / "index.html", build_index(lang, built, updated))
+        urls.append((SITE + base(lang), today))
+    write_sitemap(data_dir / "sitemap-routes.xml", urls)
     sm = data_dir / "sitemap-seo.xml"
     if sm.exists():
         t = sm.read_text(encoding="utf-8")
         if "sitemap-routes.xml" not in t:
             sm.write_text(t.replace("</sitemapindex>", f"  <sitemap><loc>{SITE}/sitemap-routes.xml</loc></sitemap>\n</sitemapindex>"), encoding="utf-8")
-    print(f"corridors: {len(built)} pages")
+    print(f"corridors: {len(built)} corridors, {len(urls)} pages")
     return 0
 
 

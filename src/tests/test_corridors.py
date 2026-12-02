@@ -12,6 +12,7 @@ class Corridors(unittest.TestCase):
     def test_sup_raises_third_decimal(self):
         self.assertEqual(c.sup(2.079), "2.07<sup>9</sup>")
         self.assertEqual(c.sup(1.5), "1.50<sup>0</sup>")
+        self.assertEqual(c.sup(2.079, "de"), "2,07<sup>9</sup>")
 
     def test_polyline6(self):
         pts = c.decode_polyline6("_p~iF~ps|U_ulLnnqC_mqNvxq`@")   # Google's example (precision 5) read as 6: shape only
