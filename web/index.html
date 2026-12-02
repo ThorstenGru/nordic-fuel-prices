@@ -6942,11 +6942,11 @@ function spLoad() {
 function spZone(cc, z) { sp.z[cc] = z; store.set('efp_spz', sp.z); spRender(); }
 function spRender() {
   const el = $id('sp-card'); if (!el) return;
-  const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden: elpris.json in SEK; electric cars already get the full tariff section above
+  const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden too, from the same ENTSO-E file; electric cars already get the full tariff section above (it still reads elpris.json, SEK, checked against a real invoice)
   if (!zs || !carPanelOpen() || (se && isEl(car.type))) { el.hidden = true; return; }
-  el.hidden = false; if (se) epLoad(); else spLoad();
-  const S = se ? ep : sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : SP_DEF[cc]), a = S.j?.areas?.[zone], cur = ctyCur(), rt = se || cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
-  const m = v => money(rt ? v * rt : v, se ? 'SEK' : rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
+  el.hidden = false; spLoad();
+  const S = sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : SP_DEF[cc]), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
+  const m = v => money(rt ? v * rt : v, rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
   let h = `<h3 class="mc-h" id="sp-h">${esc(t('spTitle', { c: cn }))}</h3><p class="ev-note">${esc(t(se ? 'spIntroSe' : 'spIntro'))}</p>`;
   if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" onchange="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;
   if (S.st === 'idle' || S.st === 'loading') h += `<p class="ev-note">${esc(t('opLoading'))}</p>`;
