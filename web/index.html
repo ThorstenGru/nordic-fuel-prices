@@ -250,7 +250,7 @@ sup.p3 { font-size:.62em; font-weight:inherit; vertical-align:top; line-height:1
 .cty-b img { height:14px; width:auto; max-width:22px; border-radius:2px; box-shadow:0 0 0 1px rgba(0,0,0,.16); }
 .cty-b b { font-family:var(--f-disp); font-size:.76rem; font-variant-numeric:tabular-nums; }
 .cty-b small { font-size:.6rem; color:var(--sub); font-variant-numeric:tabular-nums; }
-.cty-b small.al { font-size:.54rem; opacity:.8; }
+.cty-b small.al { font-size:.54rem; }   /* no opacity: .8 pushed --sub to 3.8:1, below the 4.5:1 WCAG AA minimum */
 .cty-b.two img { height:11px; }
 .cty-b.two b { font-size:.7rem; }
 .loc-dot { width:14px; height:14px; border-radius:50%; background:var(--acc); border:3px solid #fff; box-shadow:0 0 0 4px rgba(11,143,110,.25); animation:pulse 1.8s infinite; }
@@ -1119,7 +1119,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 </div>
 
 <!-- Station details: a bottom sheet on phones/tablets (desktop keeps the map popup) -->
-<div class="panel" id="p-station" role="dialog" aria-labelledby="st-name">
+<div class="panel" id="p-station" role="dialog" aria-label="Station details" aria-labelledby="st-name">
   <div class="drag-handle"></div>
   <div class="st-head" id="st-head"></div>
   <div class="panel-scroll" id="st-body"></div>
@@ -1128,7 +1128,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 <!-- Start screen: first visit only -->
 <div id="start" role="region" aria-labelledby="start-h" hidden>
   <div class="st-card">
-    <img class="st-logo" src="logo.svg" alt="EuroFuelPrices" height="40">
+    <img class="st-logo" src="logo.svg" alt="EuroFuelPrices" width="133" height="40">
     <h2 id="start-h" data-i18n="startPromise">Find the cheapest fuel near you.</h2>
     <form class="st-search" role="search" onsubmit="startSearch();return false;">
       <svg class="ic" style="color:var(--sub)"><use href="#i-search"/></svg>

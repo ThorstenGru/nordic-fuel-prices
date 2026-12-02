@@ -1,0 +1,114 @@
+# Frontend report 2026-12-02 (speed, safety, Lighthouse)
+
+Live site https://eurofuelprices.com, Lighthouse 13.6 (headless Chrome), plus a browser-pane measurement and code read of `web/index.html`.
+Reply with the option IDs you want (e.g. "S1, P1, P3a, A1").
+
+## 1. Scores
+
+| | Mobile (4x CPU slowdown, slow 4G) | Desktop |
+|---|---|---|
+| Performance | **46** | 85 |
+| Accessibility | 93 | 93 |
+| Best practices | 100 | 100 |
+| SEO | 100 | 100 |
+| FCP / LCP | 2.5 s / **5.3 s** | 0.6 s / 0.6 s |
+| Total blocking time | **3,040 ms** | 310 ms |
+| Time to interactive | **8.3 s** | 1.9 s |
+| CLS | 0 | 0 |
+| Server response | 80 ms | 240 ms |
+
+Reading: network is fine, **CPU is the bottleneck.** On a phone-class CPU the page spends 8.5 s on the main thread, 5.5 s of it evaluating JavaScript.
+This matches your "95% phones" audience, so mobile is the number that matters. The earlier 1.56 s FCP was a fast desktop, not a phone.
+
+Where the 5.7 s boot time goes (mobile):
+- `index.html` inline script: 2.8 s (1.4 s pure scripting)
+- `maplibre-gl-csp-5.6.1.js`: 2.7 s (2.4 s scripting)
+- unattributed (workers, tile decode): 1.8 s
+- `leaflet-maplibre-gl.js` bridge: 0.75 s
+
+Weight: 3.4 MB transferred, but about 1.7 MB of that is map tiles and sprites from openfreemap (not ours to shrink).
+Own code: HTML 263 KB, MapLibre 221 KB + 103 KB worker, `se.json` 154 KB.
+
+## 2. Correction to my first answer
+
+- I said "pick one map library". **That is wrong.** The app runs MapLibre GL *inside* Leaflet through the `leaflet-maplibre-gl` bridge. Dropping one is a map rewrite, not a cheap fix (see P3).
+- I said one `target="_blank"` link might lack `noopener`. **All 6 have it** (`rel="me noopener"` on the Facebook link). No fix needed.
+- Note: `web/index.html` currently has someone's uncommitted edits (68 insertions, 25 deletions) that are not mine. I changed nothing in the repo except this report.
+
+## 3. Safety findings
+
+| ID | Finding | Severity | Effort |
+|---|---|---|---|
+| S1 | CSP is only a meta tag. Cloudflare can send it as a real header (and add `frame-ancestors`, `upgrade-insecure-requests`). | Low-Med | Small |
+| S2 | `'unsafe-inline'` for scripts (150 inline `onclick`, one big inline script). If unescaped data ever reached `innerHTML`, the CSP would not stop it. | Medium | Large |
+| S3 | 79 `innerHTML` uses; I spot-checked, `esc()` and `escId()` look correct, one dynamic case (line 4524) interpolates `a.name` from a constant list, not user data. Not fully audited. | Low | Medium |
+| S4 | Third parties see visitor IPs and typed queries: Nominatim, Photon (address search), OSRM, Valhalla (routes), open-meteo, Cloudflare beacon, openfreemap tiles. Check `privacy.html` names all of them. | Low (legal) | Small |
+| S5 | `/api/fac` returns 403 to anonymous requests (good). No rate-limit or CORS review done on `/api/route` and `/api/poll`. | Unknown | Small |
+
+Options:
+- **S1a** Cloudflare Transform Rule: send the current CSP as a header (same policy as the meta tag). I need your go-ahead and access before I touch Cloudflare; this is outward-facing.
+- **S1b** Same, plus remove `static.cloudflareinsights.com` from the allow-list if you stop using the beacon.
+- **S2a** Replace the 150 `onclick` with one delegated listener (`data-act` attributes), keep the inline script but give it a nonce/hash. Strong gain, roughly a day of careful work and re-testing.
+- **S2b** Leave as is; accept the risk (it is mitigated by `esc()` and no user accounts).
+- **S3a** I audit all 79 `innerHTML` sites and report each (read-only, about an hour).
+- **S4a** I diff `privacy.html` against the list of third parties and propose wording.
+- **S5a** I review the Worker (`worker/route/index.mjs`) for CORS, rate limits and input validation.
+
+## 4. Performance findings and options
+
+| ID | Finding | Gain (mobile) | Effort |
+|---|---|---|---|
+| P1 | Main-thread JS is 5.5 s: inline script 2.8 s plus MapLibre 2.7 s. Biggest lever. | high | medium-large |
+| P2 | Leaflet JS and CSS are render-blocking (Lighthouse: about 230 ms). | ~0.2 s FCP | small |
+| P3 | Two map stacks: Leaflet + MapLibre bridge. 119 KB of 220 KB MapLibre unused; 72 KB of the inline JS unused. | 0.5-1 s | large |
+| P4 | Cache lifetimes: fonts, MapLibre, Leaflet are 4 h. Lighthouse estimates 286 KB saved on repeat visits. GitHub Pages sets this; Cloudflare can override. | repeat visits | small |
+| P5 | `index.html` 833 KB raw, one file, invalidated on each deploy. | repeat visits | medium |
+| P6 | Large countries: IT 1.4 MB gz (10 MB JSON), DE 1.2 MB, FR 0.7 MB. Not in the home-page test (SE loads), but heavy when a user picks them. | big for those users | medium-large |
+| P7 | JS not minified (43 KB), CSS (3 KB), legacy JS transpile (17 KB). | small | small |
+| P8 | Forced reflow flagged by Lighthouse (layout thrash in the inline script). | part of P1 | medium |
+
+Options:
+- **P1a** Profile the inline script (Chrome trace) and find the top 5 startup functions; defer what is not needed for the first screen (translations, My car, route planner, charger layer) until the tab is opened. Best value per effort. I report before changing.
+- **P1b** Show a lightweight first paint (price list for the country) before MapLibre initialises; init the map in `requestIdleCallback`.
+- **P2a** Load Leaflet with `defer`/async init ordering, or inline critical CSS. Small, safe.
+- **P3a** Keep both, but lazy-load MapLibre only after first paint and use plain Leaflet raster tiles until it arrives.
+- **P3b** Full migration to MapLibre only (drops Leaflet and the bridge). Large rewrite and risk; only worth it if P1a shows maps dominate.
+- **P4a** Cloudflare cache rule: `immutable`, 1 year for `/vendor/*` and `/fonts/*` (they have versioned names or never change). I need your go-ahead for Cloudflare.
+- **P5a** Move CSS and JS out of `index.html` into versioned files + build step. Medium, and conflicts with the current "single file" workflow.
+- **P6a** Split large country files into tiles by region or zoom (data pipeline change).
+- **P6b** Load only the stations in the map viewport (needs P6a).
+- **P7a** Add a minify step (esbuild) in the deploy workflow. Small, but see P5 for the build-step cost.
+
+## 5. Accessibility findings (score 93)
+
+| ID | Finding | Effort |
+|---|---|---|
+| A1 | `#p-station` has `role="dialog"` with `aria-labelledby="st-name"` but Lighthouse says it has no accessible name (probably `#st-name` is empty at load). | Tiny |
+| A2 | Contrast: `<small class="al">` fails 4.5:1. | Tiny |
+| A3 | Images without width/height (`logo.svg`, `flags/*.png`) cause no CLS today (CLS 0) but are flagged. | Tiny |
+| A4 | Missing source maps for first-party JS (only matters for debugging). | skip |
+
+Options: **A1a** set a static `aria-label` fallback; **A2a** darken the colour token for `.al`; **A3a** add width/height. All three together are a single small edit.
+
+## 6. Suggested bundles
+
+- **Quick wins (about half a day):** A1a, A2a, A3a, P2a, S4a, S3a (audit only). No data or infrastructure change.
+- **Cloudflare (needs your go-ahead and access):** S1a, P4a. Minutes each, easy to roll back.
+- **The real mobile fix:** P1a then P1b, and P3a if the profile points at maps. This is where 46 can move toward 70+; I cannot promise a number before profiling.
+- **Defer:** S2a, P3b, P5a, P6a/b. Big, only after the profile shows they are worth it.
+
+## 7. What was not checked
+
+- Real-device numbers (Lighthouse simulates a mid-tier phone; your iPhone 13 mini will be faster).
+- Route planner, My car and Charge screens (only the home screen was loaded).
+- Lighthouse was a single run per form factor; scores vary a few points between runs.
+- Worker code, CORS and rate limits (S5).
+
+## 8. Quick wins done (2026-12-02, local, not committed or deployed)
+
+- **A1a** `#p-station` got `aria-label="Station details"` (fallback until a station name exists). Local Lighthouse: aria-dialog-name passes.
+- **A2a** `.cty-b small.al`: removed `opacity:.8` (was 3.8:1, now `--sub` 5.9:1 light, 7.1:1 dark). Local Lighthouse: color-contrast passes.
+- **A3a** only the start-screen logo got `width="133"`. Flags skipped: their aspect ratios vary (10 different heights) and CLS is already 0.
+- **P2a** not done: `leaflet.js` is already at the end of `<body>`; only `leaflet.css` blocks rendering and the map needs it. Real gain is in P1/P3, not here.
+- **S3a** audit (targeted, not all 79 lines): Nominatim/Photon results, share-link decode (`shDecode`/`shNorm`), station and route fields are escaped or strictly validated. The only unescaped attribute values are country codes from internal data and numbers coerced with `+v`. No exploitable path found.
+- **S4a** `privacy.html` lists Nominatim and OpenFreeMap/Esri/OSM but **not** Photon (photon.komoot.io, address search), Open-Meteo (weather in My car) or the routing servers by name (it says "a routing server through our own proxy"; the app also calls OSRM and Valhalla directly from the browser per the CSP). Suggested wording, EN: "Address search also uses Photon (photon.komoot.io). The My car temperature check calls Open-Meteo (api.open-meteo.com) with an approximate location. Routes are calculated by OSRM (router.project-osrm.org) or Valhalla (valhalla1.openstreetmap.de). These services see your IP address and the text or coordinates you send." Same for DE (line 83 area). Not applied; say the word.
