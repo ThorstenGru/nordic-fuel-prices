@@ -33,6 +33,7 @@ VALHALLA = "https://valhalla1.openstreetmap.de/route"
 CORRIDOR_KM = 3.0
 MIN_PER_COUNTRY = 5
 TOP_N = 8
+LOW_FLOOR = 0.80   # a price under 80 % of its country's median along the road is treated as a data error, like the app does
 FILL_L = 50
 FUELS = [("P95", "Petrol 95"), ("DIESEL", "Diesel")]
 
@@ -262,9 +263,9 @@ def build_page(lang: str, slug: str, a0: str, fa, b0: str, fb, route: Dict[str, 
         table_rows += (f'<tr><td>{escape(cname(cc, lang))}</td><td class="p">{eur(pp[0]) if pp else "–"}</td><td class="p">{eur(dd[0]) if dd else "–"}</td>'
                        f'<td>{max(pp[1] if pp else 0, dd[1] if dd else 0)}</td></tr>')
     st_rows = "".join(
-        f'<tr><td class="n">{escape(brand or x["st"])}<span class="sub">{escape(town)}, {escape(cname(cc, lang))}</span></td>'
+        f'<tr><td class="n">{escape(brand or x["st"])}<span class="sub">{escape(", ".join(v for v in (town, cname(cc, lang)) if v))}</span></td>'
         f'<td class="p">{eur(e)}</td><td>{escape(x["on"].format(x=f"{along:.0f}"))}</td><td>{off:.1f} km</td></tr>'
-        for e, cc, town, brand, off, along in sorted(rows["P95"])[:TOP_N])
+        for e, cc, town, brand, off, along in [r for r in sorted(rows["P95"]) if r[1] in p95 and r[0] >= LOW_FLOOR * p95[r[1]][0]][:TOP_N]) if p95 else ""
     canonical = f"{SITE}{base(lang)}{slug}/"
     ld = [breadcrumb_ld([(x["home"], SITE + "/"), (x["routes"], SITE + base(lang)), (f"{a} → {b}", canonical)])]
     body = (f'<p class="lede">{escape(x["lede"].format(km=km, h=hours))}</p>\n{verdict}\n<div class="cards">{cards}</div>\n'
