@@ -135,3 +135,8 @@ Options (pick):
 - Measured with the local file against the live site (mobile viewport, 4x CPU, slow 4G, two runs each): first price tag **3.7-3.8 s -> 3.0 s**, first contentful paint **1.7-2.1 s -> 1.5-1.6 s**, long-task blocking time **3.8 s -> 3.2-3.6 s**. The vector map still loads (WebGL canvas present), no raster tiles, no console errors.
 - Tests: page syntax, data versions and all `tools/test_*.js` pass.
 - Not tested: a device without WebGL (fallback path), dark-theme switch right at start-up, real phone.
+
+## 11. Cloudflare (S1a, P4a) 2026-12-02
+
+- **S1a done and live:** the existing rule "Frame protection (all except widget)" now sends the full CSP (the `index.html` meta policy plus `frame-ancestors 'self'`). Verified with curl on `/`, `/about.html`, `/privacy.html`, `/se.json` and a town page; `/widget.html` still has no frame headers. The home page loads with the vector map, no console errors, no CSP violations. Drift risk: the header and the meta policy must be edited together (noted in `docs/SECURITY_SETTINGS.md`).
+- **P4a not done:** the dashboard stayed on "Loading dashboard" in a fresh Chrome tab on two attempts, so the rule was never created. Nothing half-saved: `/fonts/*` still has `Cache-Control: max-age=14400`. Planned rule (Response Header Transform, set static): if the path starts with `/fonts/` or `/vendor/`, `Cache-Control: public, max-age=2592000` (30 days). Not edge-cached, so the "cached 404 for 4 h" gotcha does not apply.
