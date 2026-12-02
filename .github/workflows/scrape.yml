@@ -176,6 +176,14 @@ jobs:
           force_orphan: true
           commit_message: "data ${{ github.run_id }}"
 
+      - name: Re-submit sitemaps to Google Search Console (once a day; needs secret GSC_SA_KEY; never fails the run)
+        continue-on-error: true
+        env:
+          GSC_SA_KEY: ${{ secrets.GSC_SA_KEY }}
+        run: |
+          if [ -n "$GSC_SA_KEY" ]; then pip install -q google-auth; fi
+          python src/gsc_submit.py
+
   chain:
     # Keeps the cadence close to 15 minutes regardless of GitHub's cron delays.
     needs: scrape

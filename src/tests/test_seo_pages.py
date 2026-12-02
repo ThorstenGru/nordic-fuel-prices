@@ -86,6 +86,19 @@ class TownPageUpgrade(unittest.TestCase):
         html = (out / "brussel" / "index.html").read_text(encoding="utf-8")
         self.assertIn("Verandering sinds 10 nov: +0,025 €/L", html)
 
+    def test_dropped_town_keeps_a_redirect_page_instead_of_404(self):
+        old_base, old_prev = sp.TREND_BASE, sp._prev_json
+        sp.TREND_BASE = "http://x"
+        sp._prev_json = lambda u: (f'<loc>{sp.SITE}/be/weg/</loc><loc>{sp.SITE}/be/brussel/</loc>' if u.endswith("sitemap-be.xml") else '["alt"]')
+        try:
+            out = self._build()
+        finally:
+            sp.TREND_BASE, sp._prev_json = old_base, old_prev
+        self.assertIn('url=/be/', (out / "weg" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn('url=/be/', (out / "alt" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("FAQPage", (out / "brussel" / "index.html").read_text(encoding="utf-8"))   # built towns are not overwritten
+        self.assertEqual(sorted(__import__("json").loads((out / "retired.json").read_text())), ["alt", "weg"])
+
     def test_no_history_means_no_change_line(self):
         html = (self._build() / "brussel" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("Verandering sinds", html)

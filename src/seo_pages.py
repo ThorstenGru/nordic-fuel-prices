@@ -751,9 +751,39 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
     cutoff = sorted({d for h in trend_out.values() for d in h})[-TREND_DAYS:]
     (out / "trend.json").write_text(json.dumps({"v": 1, "d": {k: {d: v for d, v in h.items() if d in cutoff} for k, h in trend_out.items()}},
                                                separators=(",", ":")), encoding="utf-8")
+    retire_missing(cc, out, hub_url)
     write_sitemap(DATA_DIR / f"sitemap-{cc}.xml", urls)
     print(f"seo_pages[{cc}]: {len(urls) - 1} town pages + hub ({len(priced_all)} priced stations)")
     return urls
+
+
+def _prev_json(url: str) -> Optional[str]:
+    try:
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "EuroFuelPrices-build (+https://eurofuelprices.com)"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.read().decode("utf-8")
+    except Exception:   # noqa: BLE001 - no previous publish (first run, tests): nothing to retire
+        return None
+
+
+def retire_missing(cc: str, out: Path, hub_url: str) -> None:
+    """A town that drops out of today's build (thin, unpriced, slug change) must not 404 for Google: every slug ever published
+    keeps a tiny redirect page to the hub. Known slugs = yesterday's sitemap + yesterday's retired.json (persisted, so it never shrinks)."""
+    if not TREND_BASE:
+        return
+    gone = set()
+    for body, rx in ((_prev_json(f"{TREND_BASE}/sitemap-{cc}.xml"), rf"<loc>{re.escape(SITE)}/{cc}/([^/<]+)/</loc>"),
+                     (_prev_json(f"{TREND_BASE}/{cc}/retired.json"), None)):
+        if body:
+            gone.update(re.findall(rx, body) if rx else json.loads(body))
+    gone = {g for g in gone if not (out / g / "index.html").exists()}
+    for g in gone:
+        (out / g).mkdir(parents=True, exist_ok=True)
+        (out / g / "index.html").write_text(
+            f'<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Redirect</title><link rel="canonical" href="{hub_url}">'
+            f'<meta http-equiv="refresh" content="0; url=/{cc}/"></head><body><a href="/{cc}/">{hub_url}</a></body></html>', encoding="utf-8")
+    (out / "retired.json").write_text(json.dumps(sorted(gone)), encoding="utf-8")
 
 
 def write_sitemap(path: Path, urls: List[Tuple[str, str]]) -> None:
