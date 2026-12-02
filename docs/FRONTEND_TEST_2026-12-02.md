@@ -41,3 +41,30 @@ Severity: H = user is blocked or misled, M = confusing or wrong, L = polish.
 - Start screen car-type picks (Petrol, Hybrid, Plug-in, Electric) and tank buttons, the My car form with a real model, Charge flow, Trip "Border run".
 - Dark theme visually, other 5 languages visually (only strings), tablet width, keyboard-only navigation and screen reader.
 - Route with stops, ferry routes, long routes through countries that load slowly.
+
+## Fix log (same day, each fix pushed and checked on the live site)
+
+| ID | Result |
+|---|---|
+| F1 | Fixed: empty From/To shows "Address or place" and focuses the empty field; event counted only after the check. Verified live. |
+| F2 | Fixed in code (`map.closePopup()` in `goTab` and `rtDraw`). Not verified live: I could not get a popup to open in the test browser. |
+| F3 | Fixed: the survey card was built once and never re-rendered after a language change (the strings were translated). `setLang` now rebuilds it. Verified live. |
+| F4 | Fixed: members-only shops (brand contains "medlemskap", "members only", ...) never win a cheapest headline (map card, near me, cheapest in view, route stops). Sweden now shows Circle K 17.65. Verified live. |
+| F5 | By design (country file time when a country is in view, global time otherwise). Not changed. |
+| F6 | Fixed: the coverage note now starts with the country name. Verified live. |
+| F7 | Not a frontend issue: the station name comes from the source and already contains the address and city. |
+| F8 | Fixed: on phones Back closes an open sheet instead of leaving the site (one history entry while a sheet is open). Verified live with history checks; not tried on a real phone. |
+| F9, F10 | Fixed: equal-width language grid, tap targets 40 px. Verified live. |
+| F11, F14 | Not changed (design work: label collisions at country zoom, route line under price tags). |
+| F12 | Privacy page already names Photon, Open-Meteo, Valhalla, OSRM; now also names Open-Meteo for route weather. English only still. |
+| F13 | Not a bug: `#ns-go` is filled when "near me" results exist. |
+
+Found and fixed during the loop:
+- **A1 (found in console):** route weather called `api.met.no`, which our CSP blocks, on every route with "Terrain and weather" on. Weather silently never worked. Now one batched Open-Meteo request (already allowed and listed). Verified live: 4 weather points, temperature and wind effect shown, no CSP errors. UI texts (7 languages) and privacy page updated.
+- **A2:** "Lund" resolved to a hamlet far north (Malmo to Lund became a 10 h route). Town suggestions averaged the positions of all same-named towns (mean landed mid-Sweden); now the median, and route geocoding uses our own town list first for an exact town name. Verified live: Malmo to Lund 29 min. Test added.
+- **A3:** the favourite star had no pressed state for screen readers; country rows (Trip tab) and "Load more" were `div`s you could not reach by keyboard. Fixed and verified.
+- **A4:** a shared link to a missing station showed an unexplained default map; now a message.
+- **A5:** `navigator.vibrate` before the first tap logged a Chrome error; guarded.
+
+Checked and clean: JS errors in all tabs and 7 languages, horizontal overflow and clipped text in 7 languages at 375 px, colour contrast light and dark (5 tabs), `NaN/undefined` strings in all tabs and languages, 45 SEO pages of 8,301 (title, h1, canonical, 80 internal links all 200), widget, text search with script payloads (escaped).
+Not reproduced: one CSP-blocked inline event handler in the console from an earlier page load (no inline handlers in our templates except `admin.html`, which allows them).

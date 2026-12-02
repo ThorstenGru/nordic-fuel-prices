@@ -7247,7 +7247,7 @@ function toast(msg, ms = 3600) {
   el.textContent = msg; el.classList.add('on');
   clearTimeout(_toastT); _toastT = setTimeout(() => el.classList.remove('on'), ms);
 }
-function buzz(ms = 18) { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
+function buzz(ms = 18) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (_) {} }   // Chrome logs an error when vibrating before the first tap
 function money(v, cur) {
   const x = cShow(v, cur);
   return `${x.v >= 100 ? Math.round(x.v) : dec(x.v.toFixed(2))} ${curLbl(x.cur)}`.trim();
