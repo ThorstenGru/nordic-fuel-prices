@@ -13,6 +13,9 @@ Environment variable `ROMANIA_SOURCE`, passed by `scrape.yml` from the repositor
 
 Optional: `ROMANIA_OFFICIAL_BUDGET` = GET calls per run (default 150, about 50 tiles x 3 fuels).
 
+## Update 2026-12-02
+peco-online.ro answers the scraper with HTTP 403 (RO stale since 2026-11-10). Owner decided to switch: repo variable `ROMANIA_SOURCE=official`, with the risk below consciously accepted. Written permission is still not requested/obtained.
+
 ## Permission status: NOT obtained
 The official API is keyless and public, but no reuse terms were found and no written permission exists (2026-11-07). The default therefore stays `peco`. Switch to `official` or `both` only after the owner has permission (or consciously accepts the risk) from the Consiliul Concurentei. peco-online.ro permission is also not asked.
 
