@@ -1,13 +1,16 @@
 # Electricity price pipeline (`src/elpris.py` -> `data/elpris.json`)
 
-Source choice and licensing: see `ELPRIS_SOURCES_2026-11-06.md`. Source: elprisetjustnu.se (ENTSO-E based), SE1-SE4 only.
+Source choice and licensing: see `ELPRIS_SOURCES_2026-11-06.md`.
+**Since 2026-12-02 the source is ENTSO-E directly** (secret `ENTSOE_TOKEN`), converted EUR to SEK with the ECB rate of the previous publication day (`entsoe.make_rate`; ECB `eurofxref-hist-90d.xml`).
+Checked against the old source over 232 SE1-SE4 months 2022-2026: mean difference 0.09 %, worst 0.5 %. elprisetjustnu.se stays as the fallback per area (no token, no ECB rates, or ENTSO-E has no today).
+The published `source` field says which one was used. DK, NO, FI, DE-LU and 25 more zones: `ENTSO-E zones` below.
 DK (Energi Data Service), NO, FI and DE-LU are not implemented (rate limits / licence or token unresolved).
 
 ## Run
 - CI: step "Electricity prices" in `.github/workflows/scrape.yml`, after the scrapers, `continue-on-error: true`. Runs on every
   scrape run (about every 15 min): 8 small requests (today + tomorrow x 4 areas) plus any missing days of the current/previous month.
 - Local: `PYTHONIOENCODING=utf-8 python src/elpris.py`
-- One-off seed (complete months since 2022-01): `python src/elpris.py --backfill [YYYY-MM-DD]` writes
+- One-off seed from ENTSO-E (needs `ENTSOE_TOKEN`, about 5 minutes): `python src/elpris.py --backfill-entsoe [YYYY-MM-DD]`. Rewritten 2026-12-02 (months ENTSO-E covers completely are replaced, others kept). Old route via elprisetjustnu.se: `python src/elpris.py --backfill [YYYY-MM-DD]` writes
   `src/seed/elpris_monthly.json` (committed, about 7,000 requests, 4 parallel). Re-run only to extend history; past months are frozen.
   The seed already holds every complete month up to 2026-10 (checked 2026-11-07). It cannot be extended offline: once a month, run `python src/elpris.py --backfill 2022-01-01` (needs the network, about 7,000 requests) and commit the new `src/seed/elpris_monthly.json`.
   `fetch_prev` (last published file) treats a clean 404 on every Pages base as "none yet" and any other failure as "unknown" (the run keeps the old file instead of rebuilding from the seed).
@@ -41,7 +44,7 @@ published `elpris.json` (same mechanism as `meta.json`: `resolve_pages_base`, lo
 - Months-ahead estimate for the home tariff = `(level + variable) * 1.25 + fixed part`, with `level` = mean of the last 12 complete months and the band as above.
 
 ## Attribution
-"Elpriser: Elpriset just nu.se (ENTSO-E)". The browser reads only the same-origin `elpris.json`, so no CSP change for this file.
+"Elpriser: ENTSO-E Transparency Platform" (Elpriset just nu.se only while the fallback is used). The browser reads only the same-origin `elpris.json`, so no CSP change for this file.
 
 ## ENTSO-E zones (`src/entsoe.py` -> `data/elpris_eu.json`)
 Everything except Sweden, same block format, prices EUR/kWh ex VAT (`"unit":"EUR/kWh"`; key inside today/tomorrow is still `sek`).

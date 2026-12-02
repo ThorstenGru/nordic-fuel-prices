@@ -84,6 +84,8 @@ jobs:
 
       - name: Electricity prices (data/elpris.json; never fails the run, keeps last good file)
         continue-on-error: true
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
         run: python src/elpris.py
 
       - name: Keep last good elpris.json if this run produced none
