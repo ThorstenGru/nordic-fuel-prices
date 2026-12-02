@@ -395,7 +395,7 @@ function render(meta, health) {
     const ts = c.with_timestamp_pct != null ? c.with_timestamp_pct : 0;
     const priceAge = c.newest_price_at
       ? `${ago(c.newest_price_at)}<br><span style="color:var(--t3);font-size:0.62rem">${ts}% have source time</span>`
-      : `<span style="color:var(--amber)">unknown</span><br><span style="color:var(--t3);font-size:0.62rem">source gives no timestamp</span>`;
+      : `<span style="color:var(--amber)">no source timestamp</span><br><span style="color:var(--t3);font-size:0.62rem">pulled by us ${ago(c.fetched_at)}</span>`;
     return `<tr${trCls}>
       <td style="white-space:nowrap">${FLAGS[c.country]||''} <strong>${esc(c.country)}</strong></td>
       <td>${barHtml(c.station_count || 0, c.priced_count || 0, maxN)}<div style="font-size:0.62rem;color:var(--t3)">${(c.priced_count||0).toLocaleString()} priced</div></td>
