@@ -1,6 +1,6 @@
 // Tests for the wave 3 pure route functions in web/index.html (navigation links, backup pump, return trip, public AC verdict, energy strip, departure hint).  node tools/test_route_wave3.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ RT-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ RT-PURE-END/); assert(m, 'pure block not found');
 const names = 'rtWazeUrl rtNavLinks rtNavText rtBackup rtBackTrip rtAcVerdict rtStrip rtDepartHint rtCycCell rtMakePlan RT_NAV_MAX'.split(' ');
 const F = new Function(m[1] + '; return { ' + names.join(', ') + ' };')();

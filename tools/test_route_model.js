@@ -1,6 +1,6 @@
 // Tests for the pure route-model functions in web/index.html (between RT-PURE-BEGIN and RT-PURE-END).  node tools/test_route_model.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ RT-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ RT-PURE-END/); assert(m, 'pure block not found');
 const { rtPlan, rtCand, rtRef, rtTier, rtMedian, rtSpeedF, rtBand, rtFresh, rtSegs, rtProfile, rtReachKm, rtMakePlan, rtSpeedCmp, rtMinFill } = new Function(m[1] + '; return { rtPlan, rtCand, rtRef, rtTier, rtMedian, rtSpeedF, rtBand, rtFresh, rtSegs, rtProfile, rtMakePlan, rtSpeedCmp, rtMinFill };')();
 const near = (a, b, e = 0.05) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);

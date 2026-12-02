@@ -9,5 +9,6 @@ for (const f of ['index.html', 'about.html', 'admin.html']) {
     try { new vm.Script(m[2], { filename: f }); } catch (e) { bad++; console.error(`${f}: ${e.message}`); }
   }
 }
+{ const f = 'app.js'; n++; try { new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8'), { filename: f }); } catch (e) { bad++; console.error(`${f}: ${e.message}`); } }
 if (bad) { console.error(`${bad} inline script(s) do not parse`); process.exit(1); }
 console.log(`page syntax ok: ${n} inline scripts`);

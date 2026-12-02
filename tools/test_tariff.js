@@ -1,6 +1,6 @@
 // Tests for the home-tariff and price-outlook functions in web/index.html (between TF-PURE-BEGIN and TF-PURE-END).  node tools/test_tariff.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/); assert(m, 'pure block not found');
 const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel } =
   new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel };')();

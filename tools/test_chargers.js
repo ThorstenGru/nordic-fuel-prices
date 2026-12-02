@@ -1,6 +1,6 @@
 // Tests for the pure charging-post functions in web/index.html (operator matching, price order, cost with fees, nearest posts, kW groups).  node tools/test_chargers.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8') + fs.readFileSync(__dirname + '/../web/index.html', 'utf8');   // wiring checks look at both the script and the markup
 const m = src.match(/\/\/ CHG-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ CHG-PURE-END/); assert(m, 'pure block not found');
 const names = 'CHG_F CHG_OLD_DAYS CHG_RADIUS_KM chgNorm chgDays chgDecode chgMatchTariff chgPrice chgMinutes chgCost chgRank chgKm chgNearest chgKwGroup chgKwCounts chgParking chgTags chgStale'.split(' ');
 const F = new Function(m[1] + '; return { ' + names.join(', ') + ' };')();

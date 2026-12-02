@@ -10,7 +10,7 @@
 // Versioned CDN libraries (URL contains the version) and small static icons: cache-first — safe,
 // because a version bump changes the URL itself.
 
-const SHELL_CACHE = 'efp-shell-v62';   // v38: new app icon (euro drop); icons and logos are network-first so a changed icon never stays behind the cache. v33: declutter pass (one Details fold per route result and My car, station sheet More, one settings place, bare start screen, usually-cheapest line; price_cycles.json is read by the country note too). v25: quotes escaped in esc() (shared-plan attribute injection fix). v24: share a route plan as a link (#p1=, plan inputs only, nothing stored server-side). v23: charging posts (Type 2) layer, sheet and list near the destination (data/ev_<cc>.json is plain unversioned JSON, network-first; ac_tariffs.json is requested as ?v=, cache-first). v22: route planner review fixes (incremental border tip, electricity note, fare-aware picks, departure hint wording, collapsed plan card). v21: route planner wave 3 (energy strip, navigation export, backup pump, return trip, public AC verdict, departure hint; price_cycles.json is plain unversioned JSON, network-first). v20: route planner wave 2 (trip cost, alternatives, fare list, border tip, noon note). v19: route plan review fixes (reserve below start fuel, reach, undated pumps, focus). v18: route planner wave 1 (fuel plan, assumptions panel). v17: My car self-explanatory pass 2 (electric-only note, price source wording, decimal comma, aria-describedby). v16: My car clarity pass (answer card, numbered steps, plain help). v15: tariff expiry, partial-month blend, temperature-matched verdict, privacy consent. v14: home tariff, price outlook, temperature model. v9 (app 2.0.0): Nordic Paper remake, self-hosted fonts + new icons precached. v7: purges Nominatim/OSRM responses that older versions cached by mistake (see the fetch handler)
+const SHELL_CACHE = 'efp-shell-v63';   // v63: the app script is its own file, app.js?v=<hash>, served cache-first (a changed hash is a new URL). // v38: new app icon (euro drop); icons and logos are network-first so a changed icon never stays behind the cache. v33: declutter pass (one Details fold per route result and My car, station sheet More, one settings place, bare start screen, usually-cheapest line; price_cycles.json is read by the country note too). v25: quotes escaped in esc() (shared-plan attribute injection fix). v24: share a route plan as a link (#p1=, plan inputs only, nothing stored server-side). v23: charging posts (Type 2) layer, sheet and list near the destination (data/ev_<cc>.json is plain unversioned JSON, network-first; ac_tariffs.json is requested as ?v=, cache-first). v22: route planner review fixes (incremental border tip, electricity note, fare-aware picks, departure hint wording, collapsed plan card). v21: route planner wave 3 (energy strip, navigation export, backup pump, return trip, public AC verdict, departure hint; price_cycles.json is plain unversioned JSON, network-first). v20: route planner wave 2 (trip cost, alternatives, fare list, border tip, noon note). v19: route plan review fixes (reserve below start fuel, reach, undated pumps, focus). v18: route planner wave 1 (fuel plan, assumptions panel). v17: My car self-explanatory pass 2 (electric-only note, price source wording, decimal comma, aria-describedby). v16: My car clarity pass (answer card, numbered steps, plain help). v15: tariff expiry, partial-month blend, temperature-matched verdict, privacy consent. v14: home tariff, price outlook, temperature model. v9 (app 2.0.0): Nordic Paper remake, self-hosted fonts + new icons precached. v7: purges Nominatim/OSRM responses that older versions cached by mistake (see the fetch handler)
 const DATA_CACHE  = 'efp-data-v3';
 const SLOW_NET_MS = 3500;   // flaky/slow connection: serve the cached copy instead of waiting
 
@@ -88,6 +88,12 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // The app script: app.js?v=<hash> never changes content, so a cached copy is always right; a new deploy is a new URL.
+  if (url.origin === self.location.origin && url.pathname === '/app.js' && url.searchParams.has('v')) {
+    event.respondWith(versionedScript(event.request, url));
+    return;
+  }
+
   // Stylesheets (theme.css for about/admin/town pages): network first, so a style change is not stuck behind the cache until someone bumps the shell version
   if (url.origin === self.location.origin && /\.css$/.test(url.pathname)) {
     event.respondWith(networkFirst(event.request, SHELL_CACHE, SLOW_NET_MS));
@@ -157,6 +163,23 @@ async function versionedData(request, url) {
   } catch (_) {
     const any = (await cache.keys()).find(k => new URL(k.url).pathname === url.pathname);   // offline: last version we have
     return any ? cache.match(any) : new Response(JSON.stringify({ error: 'offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  }
+}
+
+async function versionedScript(request, url) {
+  const cache = await caches.open(SHELL_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  try {
+    const res = await fetch(request);
+    if (res.ok) {
+      await cache.put(request, res.clone());
+      for (const k of await cache.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) cache.delete(k); }   // drop older versions
+    }
+    return res;
+  } catch (_) {
+    const any = (await cache.keys()).find(k => new URL(k.url).pathname === url.pathname);   // offline: last version we have
+    return any ? cache.match(any) : Response.error();
   }
 }
 

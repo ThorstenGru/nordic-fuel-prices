@@ -1,6 +1,6 @@
 // Tests for the answer-card state logic in web/index.html (between MC-PURE-BEGIN and MC-PURE-END).  node tools/test_mycar_summary.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ MC-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ MC-PURE-END/); assert(m, 'pure block not found');
 const { mcState, mcNext, mcWorth, mcFree, mcNationalRef, mcYear, mcSeason, mcLogStats, mcSpeed, mcDc, mcKommun, mcTomorrow, mcTrip, mcWtc } = new Function(m[1] + '; return { mcState, mcNext, mcWorth, mcFree, mcNationalRef, mcYear, mcSeason, mcLogStats, mcSpeed, mcDc, mcKommun, mcTomorrow, mcTrip, mcWtc };')();
 const eq = assert.strictEqual;

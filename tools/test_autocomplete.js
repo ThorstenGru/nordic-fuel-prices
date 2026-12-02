@@ -1,6 +1,6 @@
 // Tests for the pure autocomplete functions in web/index.html (between AC-PURE-BEGIN and AC-PURE-END).  node tools/test_autocomplete.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ AC-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ AC-PURE-END/); assert(m, 'pure block not found');
 const { acNorm, acScore, acBuildCities, acBuildStations, acLocal, acMerge, acPhoton } = new Function(m[1] + '; return { acNorm, acScore, acBuildCities, acBuildStations, acLocal, acMerge, acPhoton };')();
 

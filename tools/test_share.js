@@ -1,6 +1,6 @@
 // Tests for the plan-as-a-link functions in web/index.html (SH-PURE block): round trip of every field, versions, damaged links, limits.  node tools/test_share.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ SH-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ SH-PURE-END/); assert(m, 'pure block not found');
 const F = new Function(m[1] + '; return { shNorm, shEncode, shDecode, SH_MAX, SH_VER };')();
 
