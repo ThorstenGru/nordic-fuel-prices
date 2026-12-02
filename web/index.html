@@ -1058,6 +1058,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
     </section>
 
     <section class="car-box ev-box mc-step" id="op-card" aria-labelledby="mc-h4" hidden></section>
+    <section class="car-box ev-box" id="sp-card" aria-labelledby="sp-h" hidden></section>
 
     <details class="car-box ev-box" id="tf-card" hidden>
         <summary data-i18n="tfTitle">Work out my real electricity price (optional)</summary>
@@ -1931,6 +1932,7 @@ Object.assign(I18N.en, {
   tfRetFee:'Electricity company monthly fee (when not waived)', tfDiscUntil:'Discount valid until', tfFeeUntil:'Monthly fee waived until', tfTransfer:'Grid fee per kWh (electricity transfer)', tfTax:'Energy tax per kWh', tfGrid:'Grid subscription per month',
   tfVat:'VAT (%)', tfKwh:'Electricity used per month (kWh)', tfReset:'Reset to example', tfHead:'Your next kWh costs about {v} including VAT right now.', tfAll2:'Averaged over a month with all fixed fees (at {k} kWh a month) you pay about {a} per kWh.',
   tfUse:'Use {v} as my price', tfMarg:'Based on a spot price of {s} excluding VAT ({w}).', tfEx:'These boxes still hold the example tariff, so this price is an example too.', tfSpotNext:'the average of the days published', tfSpotMonth:'the average of {m}',
+  spTitle:'Electricity spot price in {c}', spIntro:'Wholesale (day-ahead) price from the power exchange, per kWh. It does not include VAT, grid fees or taxes, so your bill is higher. The "Work out my real price" tariff model covers Sweden only.', spZone:'Price zone', spNone:'No price data for this zone yet.', spDay:'average {a} per kWh.', spCheap:'Cheapest {n} hours: {a} to {b}, about {p} per kWh.', spMonths:'Roughly what the spot price may be over the next 12 months', spEst:'An estimate from the average of the last 12 months. It is not a forecast and not a promise; the range is the usual spread.', spNoHist:'The 12-month estimate appears once a full year of history is loaded.', spSrc:'Source: ENTSO-E Transparency Platform, zone {z}, updated {d}.', spIntroSe:'Wholesale (day-ahead) price from the power exchange, per kWh, without VAT, grid fees or taxes. Choose an electric or plug-in car above to turn it into your real price.',
   opTitle:'When is electricity cheap?', opNone:'No price data yet. This section fills in when the electricity price file is published.', opNoArea:'The price data has nothing for area {a}. Pick another area in step 2.',
   opDays:'The next days', opDaysI:'Prices for the next days come from the power exchange. Charging in the cheapest hours saves money.', opWin:'cheapest time to charge is {a} to {b}, about {p} per kWh. A full charge (about {k} kWh) then costs about {c}.',
   opMonths:'Roughly what electricity may cost over the next 12 months', opEst:'An estimate from the average of the last 12 months, run through your tariff. It is not a promise. The line marks the estimate; the framed part is a range that about 4 in 5 past months fell inside.',
@@ -2005,6 +2007,7 @@ Object.assign(I18N.sv, {
   tfRetFee:'Elhandlarens månadsavgift (när den inte är efterskänkt)', tfDiscUntil:'Rabatten gäller till', tfFeeUntil:'Månadsavgiften efterskänkt till', tfTransfer:'Nätavgift per kWh (elöverföring)', tfTax:'Energiskatt per kWh', tfGrid:'Elnätsabonnemang per månad',
   tfVat:'Moms (%)', tfKwh:'Förbrukning per månad (kWh)', tfReset:'Återställ till exemplet', tfHead:'Din nästa kWh kostar just nu ca {v} inklusive moms.', tfAll2:'Som månadssnitt med alla fasta avgifter (vid {k} kWh i månaden) betalar du ca {a} per kWh.',
   tfUse:'Använd {v} som mitt pris', tfMarg:'Baserat på ett spotpris på {s} exklusive moms ({w}).', tfEx:'Rutorna innehåller fortfarande exempelavtalet, så det här priset är också ett exempel.', tfSpotNext:'snittet av de publicerade dagarna', tfSpotMonth:'snittet för {m}',
+  spTitle:'Elspotpris i {c}', spIntro:'Grossistpris (dagen före) från elbörsen, per kWh. Det saknar moms, nätavgift och skatter, så din faktura blir högre. Tariffmodellen "Räkna ut ditt riktiga elpris" gäller bara Sverige.', spZone:'Prisområde', spNone:'Inga prisdata för det här området ännu.', spDay:'snitt {a} per kWh.', spCheap:'Billigaste {n} timmarna: {a} till {b}, cirka {p} per kWh.', spMonths:'Ungefär vad spotpriset kan bli de kommande 12 månaderna', spEst:'En uppskattning från snittet de senaste 12 månaderna. Ingen prognos och inget löfte; spannet är den vanliga spridningen.', spNoHist:'Uppskattningen för 12 månader visas när ett helt års historik har laddats.', spSrc:'Källa: ENTSO-E Transparency Platform, område {z}, uppdaterad {d}.', spIntroSe:'Grossistpris (dagen före) från elbörsen, per kWh, utan moms, nätavgift och skatter. Välj elbil eller laddhybrid ovan för att få ditt riktiga elpris.',
   opTitle:'När är elen billig?', opNone:'Inga prisdata ännu. Den här delen fylls i när filen med elpriser publiceras.', opNoArea:'Prisdatan saknar elområde {a}. Välj ett annat område i steg 2.',
   opDays:'De närmaste dagarna', opDaysI:'Priserna för de närmaste dagarna kommer från elbörsen. Att ladda när det är billigast sparar pengar.', opWin:'billigast att ladda är kl. {a} till {b}, ca {p} per kWh. En full laddning (ca {k} kWh) kostar då ca {c}.',
   opMonths:'Ungefär vad elen kan kosta de kommande 12 månaderna', opEst:'En uppskattning från snittet för de senaste 12 månaderna, räknad genom ditt elavtal. Inget löfte. Strecket visar uppskattningen; den inramade delen är ett spann som ungefär 4 av 5 tidigare månader hamnade inom.',
@@ -3442,6 +3445,17 @@ Object.assign(I18N.de, {
  "tfEnds": "Der Rabatt und die erlassene Gebühr des Stromanbieters enden nach {d}: Spätere Monate in der Vorschau werden ohne sie berechnet.",
  "opPart": "Teilweise bekannt: {k} von {n} Tagen dieses Monats haben schon Preise und werden mit der Schätzung gemischt.",
  "evAtT": "Diese Werte gelten für {t} °C Außentemperatur.",
+ "spTitle": "Strom-Börsenpreis in {c}",
+ "spIntro": "Großhandelspreis (Day-ahead) von der Strombörse, pro kWh. Er enthält weder Mehrwertsteuer noch Netzentgelte oder Steuern, deine Rechnung ist also höher. Das Tarifmodell „Meinen echten Strompreis berechnen“ gilt nur für Schweden.",
+ "spZone": "Preiszone",
+ "spNone": "Für diese Zone gibt es noch keine Preisdaten.",
+ "spDay": "Durchschnitt {a} pro kWh.",
+ "spCheap": "Günstigste {n} Stunden: {a} bis {b}, etwa {p} pro kWh.",
+ "spMonths": "Ungefähr, wie sich der Börsenpreis in den nächsten 12 Monaten entwickeln kann",
+ "spEst": "Eine Schätzung aus dem Durchschnitt der letzten 12 Monate. Keine Prognose und kein Versprechen; die Spanne ist die übliche Streuung.",
+ "spNoHist": "Die 12-Monats-Schätzung erscheint, sobald ein volles Jahr Verlauf geladen ist.",
+ "spSrc": "Quelle: ENTSO-E Transparency Platform, Zone {z}, aktualisiert {d}.",
+ "spIntroSe": "Großhandelspreis (Day-ahead) von der Strombörse, pro kWh, ohne Mehrwertsteuer, Netzentgelte und Steuern. Wähle oben ein Elektro- oder Plug-in-Auto, um daraus deinen echten Preis zu berechnen.",
  "opTitle": "Wann ist Strom günstig?",
  "opNone": "Noch keine Preisdaten. Dieser Bereich füllt sich, sobald die Strompreisdatei veröffentlicht wird.",
  "opNoArea": "Die Preisdaten enthalten nichts für das Gebiet {a}. Wähle in Schritt 2 ein anderes Gebiet.",
@@ -6607,7 +6621,7 @@ const SE_TAX_STEPS = [{ from: '2026-12-01', add: 3.00 }, { from: '2027-01-01', a
 let _wob = null, _wobTried = false;      // EU Weekly Oil Bulletin history, written by tools/wob_history.py
 function wobLoad() { if (_wobTried) return; _wobTried = true; fetch('wob_history.json').then(r => r.ok ? r.json() : null).then(j => { _wob = j && j.c && j.dates ? j : null; if (_wob && carPanelOpen()) evAll(); }).catch(() => {}); }
 function seRef(cur) { return cur === 'SEK' && _wob ? mcNationalRef(_wob.c.SE && _wob.c.SE.p, _wob.dates, rateOf('SEK'), todayStr(), SE_TAX_STEPS) : null; }
-function evAll() { wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); xtRender(); }
+function evAll() { wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); spRender(); xtRender(); }
 const evLoss = () => ev.loss || (car.eff ? 100 / car.eff : 1.15);
 const nowYM = () => todayStr().slice(0, 7);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -6910,6 +6924,49 @@ function opRender() {
         return `<tr><td>${esc(money(sp, TF_CUR))}</td><td>${esc(money(p, TF_CUR))}</td>${c != null ? `<td${pet != null ? ` style="color:${c < pet ? 'var(--ok-t)' : 'var(--bad-t)'}"` : ''}>${esc(cTxt(c, TF_CUR, 0))}</td>` : ''}</tr>`; }).join('') + '</table>'
       + (ok ? `<p>${esc(t('opBreak', { p: money(_evP.avg, TF_CUR), s: money(tfSpotFor(tf, car.cons * _evP.avg / kwh100, nowYM()), TF_CUR) }))}</p>` : ''));
     h += `<p class="ev-note">${esc(t('opSrc', { s: String(ep.j.source || 'elprisetjustnu.se').slice(0, 60), a: tf.area, d: String(ep.j.updated || '').slice(0, 10) || '-' }))}</p>`;
+  }
+  el.innerHTML = h;
+}
+
+// ── Spot prices outside Sweden (ENTSO-E day-ahead, DK / NO / FI / DE): elpris_eu.json, EUR/kWh ex VAT, no tariff model (no VAT, grid fee or tax) ──
+const SP_Z = { SE: ['SE1', 'SE2', 'SE3', 'SE4'], DK: ['DK1', 'DK2'], NO: ['NO1', 'NO2', 'NO3', 'NO4', 'NO5'], FI: ['FI'], DE: ['DE-LU'] };
+const SP_DEF = { SE: 'SE4', DK: 'DK2', NO: 'NO1', FI: 'FI', DE: 'DE-LU' };
+const sp = { st: 'idle', j: null, at: 0, z: (z => z && typeof z === 'object' ? z : {})(store.get('efp_spz', {})) };
+function spLoad() {
+  if (sp.st === 'loading' || (sp.st !== 'idle' && Date.now() - sp.at < (sp.st === 'ok' ? 36e5 : 6e5))) return;
+  sp.st = 'loading';
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
+  fetch('elpris_eu.json', { signal: ac.signal }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { sp.j = j && typeof j === 'object' && j.areas && typeof j.areas === 'object' ? j : null; sp.st = sp.j ? 'ok' : 'none'; })
+    .catch(() => { sp.st = 'none'; }).finally(() => { clearTimeout(to); sp.at = Date.now(); if (carPanelOpen()) spRender(); });
+}
+function spZone(cc, z) { sp.z[cc] = z; store.set('efp_spz', sp.z); spRender(); }
+function spRender() {
+  const el = $id('sp-card'); if (!el) return;
+  const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden: elpris.json in SEK; electric cars already get the full tariff section above
+  if (!zs || !carPanelOpen() || (se && isEl(car.type))) { el.hidden = true; return; }
+  el.hidden = false; if (se) epLoad(); else spLoad();
+  const S = se ? ep : sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : SP_DEF[cc]), a = S.j?.areas?.[zone], cur = ctyCur(), rt = se || cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
+  const m = v => money(rt ? v * rt : v, se ? 'SEK' : rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
+  let h = `<h3 class="mc-h" id="sp-h">${esc(t('spTitle', { c: cn }))}</h3><p class="ev-note">${esc(t(se ? 'spIntroSe' : 'spIntro'))}</p>`;
+  if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" onchange="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;
+  if (S.st === 'idle' || S.st === 'loading') h += `<p class="ev-note">${esc(t('opLoading'))}</p>`;
+  else if (!a) h += `<p class="ev-note">${esc(t('spNone'))}</p>`;
+  else {
+    const td = todayStr(), nH = 3, days = [];
+    for (const k of ['today', 'tomorrow']) { const d = a[k]; if (d && typeof d.date === 'string' && d.date >= td) { const hr = elHourly(d.sek); if (hr) days.push({ date: d.date, h: hr }); } }
+    if (days.length) {
+      h += `<span class="mc-lbl">${esc(t('opDays'))}</span>` + days.map(d => {
+        const w = elCheap(d.h, nH, d.date === td ? new Date().getHours() + 1 : 0), hh = i => String(i % 24).padStart(2, '0') + ':00', avg = d.h.reduce((x, y) => x + y, 0) / d.h.length;
+        return `<p class="ev-note"><b>${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>: ${esc(t('spDay', { a: m(avg) }))}${w ? ' ' + esc(t('spCheap', { n: nH, a: hh(w.start), b: hh(w.end), p: m(w.mean) })) : ''}</p>`;
+      }).join('');
+    }
+    const lv = elLevel(a.monthly, a.partial), cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;
+    if (lv != null) {
+      const rs = elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null);
+      h += `<span class="mc-lbl">${esc(t('spMonths'))}</span><table class="ev-tbl wide">` + rs.map(r => `<tr><td>${esc(monLabel(r.ym))}</td><td>${esc(m(r.mean))}</td><td>${esc(m(r.low))} – ${esc(m(r.high))}</td></tr>`).join('') + '</table>'
+        + `<p class="ev-note">${esc(t('spEst'))}</p>`;
+    } else h += `<p class="ev-note">${esc(t('spNoHist'))}</p>`;
+    h += `<p class="ev-note">${esc(t('spSrc', { d: String(S.j.updated || '').slice(0, 10) || '-', z: zone }))}</p>`;
   }
   el.innerHTML = h;
 }
