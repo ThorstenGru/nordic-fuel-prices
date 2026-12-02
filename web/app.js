@@ -5842,7 +5842,8 @@ function regCells(cc, size) {
     if (!cp || suspectLow(s.country, cp)) continue;
     const key = (Math.floor(s.lat / size) + 1000) * 100000 + Math.floor(s.lon / size) + 1000;
     const c = g.get(key);
-    if (!c) g.set(key, { s, cp, n:1 }); else { c.n++; if (cp.price < c.cp.price) { c.s = s; c.cp = cp; } }
+    const mo = memberOnly(s);   // a members-only shop may sit on the map but never represents its cell as "cheapest"
+    if (!c) g.set(key, { s, cp, n:1, mo }); else { c.n++; if (c.mo ? !mo : (!mo && cp.price < c.cp.price)) { c.s = s; c.cp = cp; c.mo = false; } }
   }
   _reg.set(k, g);
   return g;
@@ -5867,7 +5868,7 @@ function regVisible(bd, z, pk, vb) {
     for (const c of regCells(cc, size).values()) {
       const s = c.s; if (!bd.contains([s.lat, s.lon])) continue;
       out.push({ c, eur: r ? c.cp.price * r : null });
-      if (vb.contains([s.lat, s.lon])) { const o = pk[c.cp.currency] || (pk[c.cp.currency] = { n:0, s:null, p:Infinity }); o.n += c.n; if (c.cp.price < o.p) { o.p = c.cp.price; o.s = s; o.cp = c.cp; } }
+      if (!c.mo && vb.contains([s.lat, s.lon])) { const o = pk[c.cp.currency] || (pk[c.cp.currency] = { n:0, s:null, p:Infinity }); o.n += c.n; if (c.cp.price < o.p) { o.p = c.cp.price; o.s = s; o.cp = c.cp; } }
     }
   }
   const v = out.filter(x => x.eur != null).map(x => x.eur).sort((a, b) => a - b);
