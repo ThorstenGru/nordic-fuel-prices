@@ -46,5 +46,20 @@ class Cadence(unittest.TestCase):
         self.assertFalse(entsoe.needs_fetch(cur, d, 15))                                         # complete: no more requests today
 
 
+class Fx(unittest.TestCase):
+    def test_rate_is_the_previous_publication(self):
+        from datetime import date
+        r = entsoe.make_rate({"2026-11-27": 10.8, "2026-11-30": 11.0})
+        self.assertEqual(r(date(2026, 11, 30)), 10.8)    # the day's own rate does not count
+        self.assertEqual(r(date(2026, 12, 1)), 11.0)
+        self.assertEqual(r(date(2026, 11, 28)), 10.8)    # weekend: last business day
+        self.assertIsNone(r(date(2026, 11, 27)))
+
+    def test_sek_day(self):
+        d = entsoe.sek_day({"mean": 0.1, "n": 24, "hourly": [0.1, 0.2]}, 11.0)
+        self.assertAlmostEqual(d["mean"], 1.1)
+        self.assertEqual(d["hourly"], [1.1, 2.2])
+
+
 if __name__ == "__main__":
     unittest.main()

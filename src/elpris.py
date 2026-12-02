@@ -1,6 +1,7 @@
 """Electricity prices (spot, SEK/kWh ex VAT) for SE1-SE4 -> data/elpris.json.  See docs/ELPRIS_PIPELINE.md.
 
-Source: elprisetjustnu.se (ENTSO-E based, keyless, one JSON file per day and area).
+Source: ENTSO-E day-ahead (env ENTSOE_TOKEN) converted with the ECB rate, see entsoe.make_rate. Fallback when ENTSO-E has no
+today for an area or there is no token: elprisetjustnu.se (keyless, one JSON file per day and area).
 Published file: today/tomorrow per area (hourly), monthly means per year.
 State is carried between runs through the previously PUBLISHED elpris.json (data/ is rebuilt on every
 CI run), plus a committed seed of complete past months: src/seed/elpris_monthly.json
@@ -11,6 +12,7 @@ retailer "Medelspotpris" within 0.001 SEK/kWh.
 """
 import asyncio
 import json
+import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -25,6 +27,7 @@ API = "https://www.elprisetjustnu.se/api/v1/prices/{y}/{m:02d}-{d:02d}_{a}.json"
 UA = {"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"}
 AREAS = ("SE1", "SE2", "SE3", "SE4")
 SOURCE = "elprisetjustnu.se (ENTSO-E)"
+SOURCE_ENTSOE = "ENTSO-E Transparency Platform (SEK at the ECB rate)"
 MIN_ROWS, PRICE_MIN, PRICE_MAX = 20, -5.0, 50.0   # sanity band for a day file (SEK/kWh)
 
 
@@ -171,9 +174,25 @@ async def run() -> int:
         prev_areas = prev.get("areas") or {}
         sem = asyncio.Semaphore(4)
         month_start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+        token, rate, via = os.environ.get("ENTSOE_TOKEN", "").strip(), None, set()
+        if token:
+            import entsoe                                   # imports this module: loaded here, not at the top
+            fx = await entsoe.ecb_sek(session)
+            rate = entsoe.make_rate(fx) if fx else None
+            if rate is None:
+                print("[elpris] no ECB rates: using the fallback source")
 
         async def one(area: str) -> Optional[Dict[str, Any]]:
             pa = prev_areas.get(area) or {}
+            if rate:
+                tom = today + timedelta(days=1)
+                got = await entsoe.fetch_range(session, sem, token, area, month_start, tom)
+                td, tm = got.get(today.isoformat()), got.get(tom.isoformat())
+                if td and rate(today):
+                    via.add(area)
+                    ds = {k: [round(v["mean"] * rate(date.fromisoformat(k)), 5), v["n"]] for k, v in got.items() if k <= today.isoformat() and rate(date.fromisoformat(k))}
+                    return build_area(pa, seed.get(area, {}), today, entsoe.sek_day(td, rate(today)), entsoe.sek_day(tm, rate(tom)) if tm and rate(tom) else None, ds)
+                print(f"[elpris] {area}: ENTSO-E has no today, fallback source")
             days = {k: v for k, v in (pa.get("days") or {}).items()}
             want = [month_start + timedelta(days=i) for i in range((today - month_start).days + 1)]
             missing = [d for d in want if d.isoformat() not in days and d != today]
@@ -196,10 +215,10 @@ async def run() -> int:
         return 0
     if n_ok:
         write_json(OUT, {"schema": 1, "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                         "source": SOURCE, "areas": areas})
+                         "source": SOURCE_ENTSOE if via else SOURCE, "areas": areas})
     else:                                               # all fetches failed: republish the last good file unchanged
         write_json(OUT, prev)
-    print(f"[elpris] refreshed {n_ok}/{len(AREAS)} areas, {OUT.stat().st_size} bytes")
+    print(f"[elpris] refreshed {n_ok}/{len(AREAS)} areas ({len(via)} via ENTSO-E), {OUT.stat().st_size} bytes")
     return n_ok
 
 
@@ -226,8 +245,37 @@ async def backfill(start: date) -> None:
     write_json(SEED, seed)
 
 
+async def backfill_entsoe(token: str, start: date) -> None:
+    """One-off, replaces the seed for months ENTSO-E covers completely; other seeded months stay. ECB rates: whole history."""
+    import entsoe
+    end = stockholm_today().replace(day=1) - timedelta(days=1)
+    seed = load_seed()
+    sem = asyncio.Semaphore(4)
+    async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit_per_host=4)) as session:
+        rate = entsoe.make_rate(await entsoe.ecb_sek(session, full=True))
+        for a in AREAS:
+            chunks, d = [], start
+            while d <= end:
+                e = min(d + timedelta(days=330), end)
+                chunks.append((d, e))
+                d = e + timedelta(days=1)
+            days: Dict[str, List[float]] = {}
+            for got in await asyncio.gather(*(entsoe.fetch_range(session, sem, token, a, x, y) for x, y in chunks)):
+                for k, v in got.items():
+                    if start.isoformat() <= k <= end.isoformat() and rate(date.fromisoformat(k)):
+                        days[k] = [v["mean"] * rate(date.fromisoformat(k)), v["n"]]
+            for ym in sorted({k[:7] for k in days}):
+                mm = month_mean(days, ym)
+                if mm and mm["complete"]:
+                    seed.setdefault(a, {}).setdefault(ym[:4], [None] * 12)[int(ym[5:]) - 1] = round(mm["mean"], 5)
+            print(f"[backfill] {a}: {len(days)} days", flush=True)
+    write_json(SEED, seed)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--backfill":
+    if len(sys.argv) > 1 and sys.argv[1] == "--backfill-entsoe":
+        asyncio.run(backfill_entsoe(os.environ["ENTSOE_TOKEN"].strip(), date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date(2022, 1, 1)))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--backfill":
         asyncio.run(backfill(date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date(2022, 1, 1)))
     else:
         asyncio.run(run())
