@@ -27,6 +27,7 @@ SOURCE = "ENTSO-E Transparency Platform"
 # Bidding zone -> EIC code (document type A44, day-ahead). Written from memory of the ENTSO-E code list: a wrong code
 # shows up as a failed zone in the run log, never as wrong data. Confirm against the live API once the token works.
 ZONES = {
+    "SE1": "10Y1001A1001A44P", "SE2": "10Y1001A1001A45N", "SE3": "10Y1001A1001A46L", "SE4": "10Y1001A1001A47J",
     "DK1": "10YDK-1--------W", "DK2": "10YDK-2--------M",
     "NO1": "10YNO-1--------2", "NO2": "10YNO-2--------T", "NO3": "10YNO-3--------J", "NO4": "10YNO-4--------9", "NO5": "10Y1001A1001A48H",
     "FI": "10YFI-1--------U", "DE-LU": "10Y1001A1001A82H",
@@ -128,7 +129,9 @@ async def run(token: str) -> int:
         skipped = set()
 
         async def one(z: str) -> Optional[Dict[str, Any]]:
-            if not needs_fetch(pareas.get(z), today, datetime.now(timezone.utc).hour):
+            n_months = lambda m: sum(v is not None for arr in (m or {}).values() for v in arr)  # noqa: E731
+            thin = n_months((pareas.get(z) or {}).get('monthly')) < n_months(seed.get(z))   # a published block without the seeded history is rebuilt
+            if not thin and not needs_fetch(pareas.get(z), today, datetime.now(timezone.utc).hour):
                 skipped.add(z)                               # already current: no request, the last block stays
                 return None
             got = await fetch_range(session, sem, token, z, month_start, today + timedelta(days=1))
@@ -160,26 +163,32 @@ def load_seed_eu() -> Dict[str, Any]:
 
 
 async def backfill(token: str, start: date) -> None:
-    """Monthly means of every complete month since `start`, fetched in 1-year requests."""
+    """Monthly means of every complete month since `start`, fetched in 1-year requests, 4 requests at a time."""
     end = stockholm_today().replace(day=1) - timedelta(days=1)
-    seed: Dict[str, Dict[str, List[Optional[float]]]] = {}
-    sem = asyncio.Semaphore(2)
-    async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit_per_host=2)) as session:
-        for z in ZONES:
+    seed: Dict[str, Dict[str, List[Optional[float]]]] = load_seed_eu()   # resumable: zones already in the seed are skipped, the file is written after every zone
+    sem = asyncio.Semaphore(4)
+    async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit_per_host=4)) as session:
+        async def one(z: str) -> None:
+            if z in seed:
+                return
             days: Dict[str, List[float]] = {}
-            d = start
+            chunks, d = [], start
             while d <= end:
                 e = min(d + timedelta(days=330), end)
-                for k, v in (await fetch_range(session, sem, token, z, d, e)).items():
+                chunks.append((d, e))
+                d = e + timedelta(days=1)
+            for got in await asyncio.gather(*(fetch_range(session, sem, token, z, a, b) for a, b in chunks)):
+                for k, v in got.items():
                     if start.isoformat() <= k <= end.isoformat():
                         days[k] = [v["mean"], v["n"]]
-                d = e + timedelta(days=1)
             for ym in sorted({k[:7] for k in days}):
                 mm = month_mean(days, ym)
                 if mm and mm["complete"]:
                     seed.setdefault(z, {}).setdefault(ym[:4], [None] * 12)[int(ym[5:]) - 1] = round(mm["mean"], 5)
-            print(f"[backfill] {z}: {len(days)} days")
-    write_json(SEED, seed)
+            write_json(SEED, seed)
+            print(f"[backfill] {z}: {len(days)} days", flush=True)
+        await asyncio.gather(*(one(z) for z in ZONES))
+    print(f"[backfill] wrote {SEED.name}: {len(seed)} zones", flush=True)
 
 
 if __name__ == "__main__":
