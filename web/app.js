@@ -6012,8 +6012,10 @@ function closeSearch() {
 }
 function showFavs() { goTab('stations'); setListMode('saved'); }
 // First visit: calm start screen over the map (remembered in localStorage; never blocks — Skip, Escape, or any button leaves it)
-function showStart() { const el = $id('start'); if (!el) return; el.hidden = false; try { localStorage.setItem('efp_start_seen', '1'); } catch (_) {} }
-function closeStart() { const el = $id('start'); if (el) el.hidden = true; }
+// On phones the start screen covers everything: keep keyboard focus and screen readers out of what is hidden behind it (desktop leaves the sidebar usable)
+function startBehind(on) { document.querySelectorAll('#map-wrap, #tabbar, #brandbar, .panel').forEach(e => { if (on && !DESK.matches) e.setAttribute('inert', ''); else e.removeAttribute('inert'); }); }
+function showStart() { const el = $id('start'); if (!el) return; el.hidden = false; startBehind(true); try { localStorage.setItem('efp_start_seen', '1'); } catch (_) {} }
+function closeStart() { const el = $id('start'); if (el) el.hidden = true; startBehind(false); }
 function startSearch() {
   const q = $id('startQ').value.trim(); closeStart();
   openSearch();
