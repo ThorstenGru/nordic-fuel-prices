@@ -20,7 +20,7 @@ function loadI18N(rawJs) {
 module.exports = { loadI18N };
 
 if (require.main === module) {
-  const out = loadI18N(), en = out.en, langs = ['sv', 'de', 'fr', 'es'];
+  const out = loadI18N(), en = out.en, langs = ['sv', 'de', 'fr', 'es', 'it', 'nl'];
   const missing = l => Object.keys(en).filter(k => !(k in (out[l] || {})));
   if (process.argv[2] === '--missing') {
     const l = process.argv[3], r = {}; for (const k of missing(l)) r[k] = en[k];

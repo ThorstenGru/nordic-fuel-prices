@@ -1,11 +1,11 @@
 // Add translations to web/app.js as one Object.assign(I18N.<lang>, {...}) block placed just before 'let lang = (function'.
-//   node tools/i18n_apply.js <de|fr|es> <translations.json> --check    validate only
-//   node tools/i18n_apply.js <de|fr|es> <translations.json>            validate and write (replaces an earlier block with the same marker)
+//   node tools/i18n_apply.js <de|fr|es|it|nl> <translations.json> --check    validate only
+//   node tools/i18n_apply.js <de|fr|es|it|nl> <translations.json>            validate and write (replaces an earlier block with the same marker)
 // The JSON is {key: translated text}. Only keys that exist in English and are still missing in that language are written.
 const fs = require('fs'), path = require('path');
 const { loadI18N } = require('./i18n_dump.js');
 const [lang, file] = [process.argv[2], process.argv[3]], check = process.argv.includes('--check');
-if (!['de', 'fr', 'es'].includes(lang) || !file) { console.error('usage: node tools/i18n_apply.js <de|fr|es> <file.json> [--check]'); process.exit(2); }
+if (!['de', 'fr', 'es', 'it', 'nl'].includes(lang) || !file) { console.error('usage: node tools/i18n_apply.js <de|fr|es|it|nl> <file.json> [--check]'); process.exit(2); }
 const pHtml = path.join(__dirname, '..', 'web', 'app.js'), rawHtml = fs.readFileSync(pHtml, 'utf8');
 const markerRe = new RegExp(String.raw`// I18N-${lang.toUpperCase()}-AUTO-BEGIN[\s\S]*?// I18N-${lang.toUpperCase()}-AUTO-END
 `);
