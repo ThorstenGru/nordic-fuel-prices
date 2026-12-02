@@ -4063,7 +4063,7 @@ function glFallback() {
   if (typeof toast === 'function') toast(t('mapBackup'));
 }
 async function glStart() {
-  if (!glSupported()) { _glFailed = true; return; }
+  if (!glSupported()) { _glFailed = true; _glPending = false; return; }
   _glPending = true;
   try {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css?v=5.6.1'; document.head.appendChild(css);
@@ -4103,7 +4103,13 @@ function applyBasemap() {
   baseBackup.on('tileload', ok); baseBackup.on('tileerror', err);
   baseEsri.on('tileload', ok);
 })();
-glStart().then(applyBasemap);   // glStart sets _glPending/_glFailed first; then the right base is chosen once
+// The vector map (~320 KB of JS, ~1.3 s of CPU on a slow phone) starts after the page has loaded and the browser is idle, so prices and the list
+// are drawn first. Until then _glPending keeps the raster tiles (Esri/OSM) away: a plain map background shows, no extra third-party request.
+// shortcut: no timeout beyond 1.5 s for idle; if the browser never goes idle the map still starts then.
+_glPending = true;
+const glGo = () => glStart().then(applyBasemap);   // glStart sets _glPending/_glFailed first; then the right base is chosen once
+const glWhen = () => (window.requestIdleCallback ? requestIdleCallback(glGo, { timeout: 1500 }) : setTimeout(glGo, 300));
+if (document.readyState === 'complete') glWhen(); else addEventListener('load', glWhen, { once: true });
 
 // ════════════════════════════════════════════════════
 // State
@@ -4144,9 +4150,10 @@ let   activeTab = 'map';
 // ════════════════════════════════════════════════════
 // Country select builder
 // ════════════════════════════════════════════════════
+const COLL = new Intl.Collator();   // one collator: String.localeCompare builds a new one on every comparison
 function buildSelects() {
   const opts = `<option value="" data-i18n="allCountries">${t('allCountries')}</option>` +
-    Object.entries(CNAMES).sort(([,a],[,b]) => a.localeCompare(b))
+    Object.entries(CNAMES).sort(([,a],[,b]) => COLL.compare(a, b))
       .map(([cc,n]) => `<option value="${cc}">${FLAGE[cc]||''} ${n}</option>`).join('');
   ['mobCountry'].forEach(id => {
     const el = document.getElementById(id);
@@ -4358,7 +4365,12 @@ const p3 = s => s.replace(/(\d[.,]\d\d)(\d)(?!\d)/g, '$1<sup class="p3">$2</sup>
 const cTxtH = (p, cur, d = 3) => p3(cTxt(p, cur, d));
 const cTxt = (p, cur, d = 3) => { const x = cShow(p, cur); return `${dec(x.v.toFixed(d))} ${curLbl(x.cur)}`; };
 const tagU = cur => `<u>${esc(cUn(cur))}</u>`;     // unit on every map tag: the euro sign for euro prices, the code for the rest; EUR mode shows the euro sign everywhere
-function fxDate() { try { return new Date(metaFx.date + 'T12:00:00Z').toLocaleDateString(lang, { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }); } catch (_) { return metaFx?.date || ''; } }
+let _fxDK = '', _fxDV = '';   // fxDate runs for every map tag: format once per date and language (a new Intl formatter per call cost ~80 ms at start-up on a slow phone)
+function fxDate() {
+  const k = lang + '|' + metaFx?.date; if (k === _fxDK) return _fxDV;
+  try { _fxDV = new Date(metaFx.date + 'T12:00:00Z').toLocaleDateString(lang, { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }); } catch (_) { return metaFx?.date || ''; }
+  _fxDK = k; return _fxDV;
+}
 const cardNote = () => cardPct > 0 ? t('fxFootCard', { p: cardPct }) : '';
 // "Exchange rate: ECB reference rate, 5 Nov 2026 (1 EUR = 10.99 SEK)." (+ card note) for a country's currency
 function fxFoot(cur) {

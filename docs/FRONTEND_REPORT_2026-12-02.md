@@ -112,3 +112,26 @@ Options: **A1a** set a static `aria-label` fallback; **A2a** darken the colour t
 - **P2a** not done: `leaflet.js` is already at the end of `<body>`; only `leaflet.css` blocks rendering and the map needs it. Real gain is in P1/P3, not here.
 - **S3a** audit (targeted, not all 79 lines): Nominatim/Photon results, share-link decode (`shDecode`/`shNorm`), station and route fields are escaped or strictly validated. The only unescaped attribute values are country codes from internal data and numbers coerced with `+v`. No exploitable path found.
 - **S4a** `privacy.html` lists Nominatim and OpenFreeMap/Esri/OSM but **not** Photon (photon.komoot.io, address search), Open-Meteo (weather in My car) or the routing servers by name (it says "a routing server through our own proxy"; the app also calls OSRM and Valhalla directly from the browser per the CSP). Suggested wording, EN: "Address search also uses Photon (photon.komoot.io). The My car temperature check calls Open-Meteo (api.open-meteo.com) with an approximate location. Routes are calculated by OSRM (router.project-osrm.org) or Valhalla (valhalla1.openstreetmap.de). These services see your IP address and the text or coordinates you send." Same for DE (line 83 area). Not applied; say the word.
+
+## 9. P1a profile result (2026-12-02, Chrome CPU profile, mobile viewport, 4x CPU slowdown, slow 4G)
+
+Busy JavaScript during load: **2.8 s** (at 4x). By file: **MapLibre 1.34 s**, own inline script **1.04 s**, Leaflet 0.21 s, Cloudflare beacon 0.09 s, leaflet-maplibre bridge 0.01 s.
+Hot own functions (self time at 4x): `acNorm` 101 ms (the search index, already built in idle time since line 5307), the country-select builder 95 ms (`localeCompare` inside a sort, line 4149), `fxDate` 79 ms (a new `Intl` date formatter on every call, line 4361), `renderCompare` 35 ms, `priceStats` 35 ms, `acBuildCities` 32 ms, `curLbl` 31 ms. Nothing above 100 ms; the inline script is a long tail, not one hot spot.
+`glStart()` (line 4106) runs synchronously at the end of the start-up script, so MapLibre's 1.3 s competes with the first render.
+
+Conclusion: the own code is not the main problem; **MapLibre is** (about half of all JavaScript, plus its tile decoding in a worker). The cheap fixes below remove roughly 0.25 s at 4x (about 60 ms on a real phone); the map start-up order is where the real gain is.
+
+Options (pick):
+- **P1c** Memoise `fxDate` and use one `Intl.Collator` in `buildSelects`. Tiny and safe, about 0.15 s at 4x.
+- **P1d** Start MapLibre after first paint (`load` + idle) instead of synchronously. The price tags and list appear sooner; the base map fills in a moment later. Needs a decision: show a plain background or the old raster tiles meanwhile (raster means Esri/OSM requests, see the privacy page).
+- **P1e** Stop the Cloudflare beacon from loading before the app is interactive (0.09 s).
+- **P3a** (from section 4) is the same idea as P1d, larger scope.
+- **P3c** Ship a smaller MapLibre build or a lighter vector library: a library change, not a quick fix.
+
+## 10. P1c + P1d done (2026-12-02, local, not yet deployed)
+
+- **P1c** `fxDate` caches its result per date and language; `buildSelects` uses one `Intl.Collator`.
+- **P1d** MapLibre now starts after the `load` event and browser idle (max 1.5 s wait), not synchronously. `_glPending` is set first, so no raster tiles (Esri/OSM) are requested in the meantime: the map background is plain until the vector map is ready. `glStart` also clears `_glPending` when WebGL is missing (otherwise the new early flag would have left that path without any basemap).
+- Measured with the local file against the live site (mobile viewport, 4x CPU, slow 4G, two runs each): first price tag **3.7-3.8 s -> 3.0 s**, first contentful paint **1.7-2.1 s -> 1.5-1.6 s**, long-task blocking time **3.8 s -> 3.2-3.6 s**. The vector map still loads (WebGL canvas present), no raster tiles, no console errors.
+- Tests: page syntax, data versions and all `tools/test_*.js` pass.
+- Not tested: a device without WebGL (fallback path), dark-theme switch right at start-up, real phone.
