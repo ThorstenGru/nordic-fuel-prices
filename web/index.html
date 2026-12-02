@@ -4106,10 +4106,20 @@ function applyBasemap() {
 // The vector map (~320 KB of JS, ~1.3 s of CPU on a slow phone) starts after the page has loaded and the browser is idle, so prices and the list
 // are drawn first. Until then _glPending keeps the raster tiles (Esri/OSM) away: a plain map background shows, no extra third-party request.
 // shortcut: no timeout beyond 1.5 s for idle; if the browser never goes idle the map still starts then.
-_glPending = true;
-const glGo = () => glStart().then(applyBasemap);   // glStart sets _glPending/_glFailed first; then the right base is chosen once
-const glWhen = () => (window.requestIdleCallback ? requestIdleCallback(glGo, { timeout: 1500 }) : setTimeout(glGo, 300));
-if (document.readyState === 'complete') glWhen(); else addEventListener('load', glWhen, { once: true });
+// Low-end devices skip the vector map altogether and get the raster map (Esri, OpenStreetMap as backup): no MapLibre download, no ~1.3 s of CPU.
+// Low-end = data saver on, 4 GB of memory or less (Chrome/Android only reports it), or a touch device with 4 cores or fewer. ?map=light / ?map=vector forces one (testing).
+function mapLight() {
+  const q = new URLSearchParams(location.search).get('map'); if (q === 'light') return true; if (q === 'vector') return false;
+  const n = navigator, coarse = matchMedia('(pointer: coarse)').matches;
+  return !!(n.connection && n.connection.saveData) || (n.deviceMemory > 0 && n.deviceMemory <= 4) || (coarse && n.hardwareConcurrency > 0 && n.hardwareConcurrency <= 4);
+}
+if (mapLight()) { _glFailed = true; applyBasemap(); }   // _glFailed makes applyBasemap pick the raster layers right away
+else {
+  _glPending = true;
+  const glGo = () => glStart().then(applyBasemap);   // glStart sets _glPending/_glFailed first; then the right base is chosen once
+  const glWhen = () => (window.requestIdleCallback ? requestIdleCallback(glGo, { timeout: 1500 }) : setTimeout(glGo, 300));
+  if (document.readyState === 'complete') glWhen(); else addEventListener('load', glWhen, { once: true });
+}
 
 // ════════════════════════════════════════════════════
 // State
