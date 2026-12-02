@@ -130,6 +130,21 @@ Also open: Italy petrol prices well below the rest (about 32 under 1.60 EUR/L) m
 ### IDEA (owner, 2026-10-07) - EV charging and other alternative energy
 Research report: `docs/EV_ALT_ENERGY_RESEARCH.md` (commissioned 2026-10-07; read it before deciding).
 
+### ROADMAP (owner, 2026-12-02) - Python upgrade for CI and pipelines
+
+Status: prepared, not started. Today all 7 workflows run Python 3.11 (security support ends about Oct 2027). Target: **3.13** (checked 2026-12-02: Linux wheels exist for all current pins on 3.13; on 3.14 `pyyaml==6.0.2` has none, it would need 6.0.3 or newer, which is a small extra bump). Not 3.15 (new releases lack wheels for some libraries for months).
+Evidence it is feasible: on 2026-12-02 all 307 unit tests, the page-syntax check and the data-version check passed locally on Python 3.14 with Pillow 13.0.0 and aiohttp 3.14.5.
+Plan, in this order:
+1. Change `python-version` in `.github/workflows/tests.yml` only (line 21), push, confirm green on a normal push.
+2. Wait a few days with CI green, then change the scheduled ones: `scrape.yml` (44), `usage.yml` (31), `facebook-insights.yml` (31), `facebook-reels.yml` (40), `facebook-weekly.yml` (40), `facebook.yml` (48). They are the risk: a broken one silently stops the scrape chain, so move them one at a time and watch the next scheduled run of each.
+3. Wheels for 3.13 on Linux confirmed for `aiohttp==3.14.5`, `Pillow==13.0.0`, `pyflakes==3.2.0`, `pyyaml==6.0.2`, `cryptography==44.0.2`. The local test run (307 tests) was on 3.14, so run the tests once on a real 3.13 before step 1 (CI does this in step 1).
+4. Rollback is one line per workflow (set the version back).
+Cost: none (GitHub Actions free tier, no new services).
+
+### ROADMAP (owner, 2026-12-02) - Frontend performance and security (from docs/FRONTEND_REPORT_2026-12-02.md)
+
+Status: the quick wins are done. Mobile Lighthouse performance was 46 (blocking time 3.0 s, time to interactive 8.3 s); desktop 85. Open items, each with an ID in the report: P1 (start-up JavaScript profile and deferral, the real mobile fix), S1/P4 (CSP and cache headers via Cloudflare), P3 (Leaflet plus MapLibre), P5 (split index.html), P6 (tile or lazy-load large country files), S2 (remove inline onclick, then drop `'unsafe-inline'`).
+
 ### LATER - Phase 2: Premium consumer tier (Jul-Dec 2027)
 - Price alerts (web push/email): 3 free, paid unlimited, thresholds, weekly digest.
 - Price history/trend: basic free, extended/export paid, built on our own archive of open feeds; wording "trend, not forecast".
