@@ -487,6 +487,19 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .rt-sh-url { width:100%; margin-top:8px; font-size:.72rem; min-height:40px; }
 .rt-sum { font-size:.82rem; color:var(--sub); margin:10px 0 4px; line-height:1.5; }
 .rt-stop { display:grid; grid-template-columns:30px 1fr auto; gap:10px; padding:10px 0; border-top:1px solid var(--line); align-items:start; cursor:pointer; }
+.rt-sumline { margin:8px 0 2px; font-size:.9rem; }
+.rt-lit { display:flex; gap:10px; align-items:center; margin:4px 0; }
+.rt-lit input { flex:1; min-width:0; }
+.rt-lit output { min-width:3.2em; font-weight:700; font-size:.8rem; font-variant-numeric:tabular-nums; }
+.rt-alt { margin-top:8px; }
+.rt-alt-r { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; padding:8px 10px; margin-top:6px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surf); color:var(--ink); font:inherit; font-size:.84rem; cursor:pointer; }
+.rt-alt-r small { display:block; color:var(--sub); font-size:.72rem; }
+.rt-cty { position:relative; display:flex; height:34px; border-radius:8px; overflow:hidden; margin:6px 0 10px; border:1px solid var(--line); }
+.rt-cty > div { display:flex; align-items:center; justify-content:center; min-width:0; overflow:hidden; white-space:nowrap; font-size:.7rem; font-weight:700; color:#0F2037; }
+.rt-cty-m { position:absolute; top:7px; transform:translateX(-50%); width:20px; height:20px; display:flex; align-items:center; justify-content:center; background:var(--ink); color:var(--surf); font-style:normal; font-size:.7rem; font-weight:800; border-radius:50%; }
+.rt-days { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+.rt-day { display:flex; flex-direction:column; align-items:center; min-width:46px; padding:4px 6px; border:1px solid var(--line); border-radius:var(--r-s); font-size:.74rem; font-variant-numeric:tabular-nums; }
+.rt-day.best { border-color:var(--acc); background:var(--acc-soft); }
 .rt-n { width:28px; height:28px; border-radius:50%; background:var(--acc-btn); color:var(--on-acc); font-weight:800; font-size:.8rem; display:flex; align-items:center; justify-content:center; }
 .rt-pin.dot { width:14px; height:14px; border-width:2px; background:var(--sub); }
 .rt-n.dot { width:12px; height:12px; margin:8px 0 0 8px; background:var(--sub); }
@@ -1496,6 +1509,16 @@ Object.assign(I18N.sv, { rtStopN:'Stopp på vägen {n}', rtStopAdd:'Lägg till e
 Object.assign(I18N.de, { rtStopN:'Zwischenstopp {n}', rtStopAdd:'Zwischenstopp hinzufügen', rtStopDel:'Diesen Zwischenstopp entfernen' });
 Object.assign(I18N.fr, { rtStopN:'Étape {n}', rtStopAdd:'Ajouter une étape', rtStopDel:'Supprimer cette étape' });
 Object.assign(I18N.es, { rtStopN:'Parada {n}', rtStopAdd:'Añadir una parada', rtStopDel:'Quitar esta parada' });
+Object.assign(I18N.en, { rtSwap:'Swap start and end', rtRecent:'Recent routes', rtViaUp:'Move this stop up', rtGpx:'GPX file' });
+Object.assign(I18N.sv, { rtSwap:'Byt start och mål', rtRecent:'Senaste rutter', rtViaUp:'Flytta stoppet uppåt', rtGpx:'GPX-fil' });
+Object.assign(I18N.de, { rtSwap:'Start und Ziel tauschen', rtRecent:'Letzte Routen', rtViaUp:'Diesen Zwischenstopp nach oben', rtGpx:'GPX-Datei' });
+Object.assign(I18N.fr, { rtSwap:'Inverser départ et arrivée', rtRecent:'Itinéraires récents', rtViaUp:'Monter cette étape', rtGpx:'Fichier GPX' });
+Object.assign(I18N.es, { rtSwap:'Invertir origen y destino', rtRecent:'Rutas recientes', rtViaUp:'Subir esta parada', rtGpx:'Archivo GPX' });
+Object.assign(I18N.en, {rtSum0:'No fuel stop needed', rtSumStops1:'1 stop', rtSumStopsN:'{n} stops', rtSumSave:'save about {s}', rtLitresLbl:'Litres at this stop', rtAdjNote:'You changed this plan, so it is no longer the optimised one.', rtAdjLow:'Arrival or a stop is below your reserve.', rtAdjReset:'Back to the optimised plan', rtChange:'Change stop', rtChangeH:'Other pumps near this stop', rtChangeNone:'No other priced pump within 40 km on this stretch.', rtCtyH:'Fuel price by country', rtCtyCheap:'Cheapest here: {c}.', rtDayH:'Which day to fill up?', rtDayLine:'Filling up on {a} instead of {b} is typically about {e} cheaper for this plan (average daytime pattern).', rtDayFlat:'The weekday hardly changes the price on this route (under {e}).', rtDayNote:'Based on past price patterns in {c}; no data for the other stops.', rtDayHrs:'Longest driving day', rtDayOff:'No limit', rtNightH:'Day by day', rtNightDay:'Day {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'fuel {c}', rtNightNear:'near {c}', rtNightKmAt:'at km {k}', rtNightNote:'Driving time plus about {m} min per fuel stop. Overnight places are only a guide; no hotel prices.', rtPrev:'Last time you planned this route ({a}) the fuel cost about {o}; now {n} ({d}).', rtPrevSame:'Last time you planned this route ({a}) the fuel cost about the same as now ({n}).',});
+Object.assign(I18N.sv, {rtSum0:'Inget bränslestopp behövs', rtSumStops1:'1 stopp', rtSumStopsN:'{n} stopp', rtSumSave:'spara ca {s}', rtLitresLbl:'Liter vid det här stoppet', rtAdjNote:'Du har ändrat planen, så den är inte längre den optimerade.', rtAdjLow:'Ankomst eller ett stopp ligger under din reserv.', rtAdjReset:'Tillbaka till optimerad plan', rtChange:'Byt stopp', rtChangeH:'Andra mackar nära det här stoppet', rtChangeNone:'Ingen annan prissatt mack inom 40 km på sträckan.', rtCtyH:'Bränslepris per land', rtCtyCheap:'Billigast här: {c}.', rtDayH:'Vilken dag ska du tanka?', rtDayLine:'Att tanka på {a} i stället för {b} är normalt ca {e} billigare för den här planen (genomsnittligt dagsmönster).', rtDayFlat:'Veckodagen påverkar knappt priset på den här rutten (under {e}).', rtDayNote:'Baserat på tidigare prismönster i {c}; ingen data för övriga stopp.', rtDayHrs:'Längsta körning per dag', rtDayOff:'Ingen gräns', rtNightH:'Dag för dag', rtNightDay:'Dag {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'bränsle {c}', rtNightNear:'nära {c}', rtNightKmAt:'vid km {k}', rtNightNote:'Körtid plus ca {m} min per bränslestopp. Övernattningsplatserna är bara en vägledning; inga hotellpriser.', rtPrev:'Förra gången du planerade rutten ({a}) kostade bränslet ca {o}; nu {n} ({d}).', rtPrevSame:'Förra gången du planerade rutten ({a}) kostade bränslet ungefär lika mycket som nu ({n}).',});
+Object.assign(I18N.de, {rtSum0:'Kein Tankstopp nötig', rtSumStops1:'1 Stopp', rtSumStopsN:'{n} Stopps', rtSumSave:'ca. {s} sparen', rtLitresLbl:'Liter an diesem Stopp', rtAdjNote:'Du hast den Plan geändert, er ist nicht mehr der optimierte.', rtAdjLow:'Ankunft oder ein Stopp liegt unter deiner Reserve.', rtAdjReset:'Zurück zum optimierten Plan', rtChange:'Stopp ändern', rtChangeH:'Andere Tankstellen nahe diesem Stopp', rtChangeNone:'Keine andere Tankstelle mit Preis im Umkreis von 40 km auf dieser Strecke.', rtCtyH:'Spritpreis nach Land', rtCtyCheap:'Am günstigsten hier: {c}.', rtDayH:'An welchem Tag tanken?', rtDayLine:'Tanken am {a} statt am {b} ist für diesen Plan typischerweise etwa {e} günstiger (durchschnittliches Tagesmuster).', rtDayFlat:'Der Wochentag ändert den Preis auf dieser Route kaum (unter {e}).', rtDayNote:'Auf Basis früherer Preismuster in {c}; keine Daten für die übrigen Stopps.', rtDayHrs:'Längste Fahrt pro Tag', rtDayOff:'Keine Grenze', rtNightH:'Tag für Tag', rtNightDay:'Tag {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'Sprit {c}', rtNightNear:'bei {c}', rtNightKmAt:'bei km {k}', rtNightNote:'Fahrzeit plus ca. {m} Min. je Tankstopp. Übernachtungsorte sind nur ein Anhaltspunkt; keine Hotelpreise.', rtPrev:'Als du diese Route zuletzt geplant hast ({a}), kostete der Sprit ca. {o}; jetzt {n} ({d}).', rtPrevSame:'Als du diese Route zuletzt geplant hast ({a}), kostete der Sprit etwa so viel wie jetzt ({n}).',});
+Object.assign(I18N.fr, {rtSum0:'Aucun arrêt carburant nécessaire', rtSumStops1:'1 arrêt', rtSumStopsN:'{n} arrêts', rtSumSave:'économie d’environ {s}', rtLitresLbl:'Litres à cet arrêt', rtAdjNote:'Vous avez modifié ce plan : ce n’est plus le plan optimisé.', rtAdjLow:'L’arrivée ou un arrêt passe sous votre réserve.', rtAdjReset:'Revenir au plan optimisé', rtChange:'Changer d’arrêt', rtChangeH:'Autres stations près de cet arrêt', rtChangeNone:'Aucune autre station avec prix à moins de 40 km sur ce tronçon.', rtCtyH:'Prix du carburant par pays', rtCtyCheap:'Le moins cher ici : {c}.', rtDayH:'Quel jour faire le plein ?', rtDayLine:'Faire le plein le {a} plutôt que le {b} coûte en général environ {e} de moins pour ce plan (profil moyen en journée).', rtDayFlat:'Le jour de la semaine change à peine le prix sur cet itinéraire (moins de {e}).', rtDayNote:'D’après les profils de prix passés en {c} ; pas de données pour les autres arrêts.', rtDayHrs:'Conduite maximale par jour', rtDayOff:'Sans limite', rtNightH:'Jour par jour', rtNightDay:'Jour {n} : {a} → {b} · {k} km · {t}', rtNightFuel:'carburant {c}', rtNightNear:'près de {c}', rtNightKmAt:'au km {k}', rtNightNote:'Temps de conduite plus environ {m} min par arrêt carburant. Les étapes de nuit ne sont qu’indicatives ; pas de prix d’hôtel.', rtPrev:'La dernière fois que vous avez planifié cet itinéraire ({a}), le carburant coûtait environ {o} ; maintenant {n} ({d}).', rtPrevSame:'La dernière fois que vous avez planifié cet itinéraire ({a}), le carburant coûtait à peu près autant qu’aujourd’hui ({n}).',});
+Object.assign(I18N.es, {rtSum0:'No hace falta parar a repostar', rtSumStops1:'1 parada', rtSumStopsN:'{n} paradas', rtSumSave:'ahorro de unos {s}', rtLitresLbl:'Litros en esta parada', rtAdjNote:'Has cambiado el plan; ya no es el optimizado.', rtAdjLow:'La llegada o una parada queda por debajo de tu reserva.', rtAdjReset:'Volver al plan optimizado', rtChange:'Cambiar parada', rtChangeH:'Otras gasolineras cerca de esta parada', rtChangeNone:'No hay otra gasolinera con precio a menos de 40 km en este tramo.', rtCtyH:'Precio del combustible por país', rtCtyCheap:'Más barato aquí: {c}.', rtDayH:'¿Qué día repostar?', rtDayLine:'Repostar el {a} en lugar del {b} suele costar unos {e} menos con este plan (patrón medio diurno).', rtDayFlat:'El día de la semana apenas cambia el precio en esta ruta (menos de {e}).', rtDayNote:'Según patrones de precios pasados en {c}; sin datos para las demás paradas.', rtDayHrs:'Máximo de conducción al día', rtDayOff:'Sin límite', rtNightH:'Día a día', rtNightDay:'Día {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'combustible {c}', rtNightNear:'cerca de {c}', rtNightKmAt:'en el km {k}', rtNightNote:'Tiempo de conducción más unos {m} min por parada de repostaje. Los lugares de pernocta son solo orientativos; sin precios de hotel.', rtPrev:'La última vez que planificaste esta ruta ({a}) el combustible costó unos {o}; ahora {n} ({d}).', rtPrevSame:'La última vez que planificaste esta ruta ({a}) el combustible costó más o menos lo mismo que ahora ({n}).',});
 // Route planner v2 (PHEV-aware cost, range, net-of-detour saving, data-quality gate). de/fr/es fall back to English for these keys;
 // their old rtNote/rtCheaper/rtSame described the previous behaviour and the privacy text must stay accurate, so they are dropped.
 for (const l of ['de', 'fr', 'es']) { delete I18N[l].rtNote; delete I18N[l].rtCheaper; delete I18N[l].rtSame; }
@@ -5889,12 +5912,19 @@ function acQuery(inp) {
     } catch (_) {} finally { clearTimeout(to); }
   }, 350);
 }
+const acLabel = it => it.kind === 'city' ? [it.name, CNAMES[it.cc] || it.cc].filter(Boolean).join(', ') : [it.name, it.sub].filter(Boolean).join(', ');
 function acPick(i) {
   const it = ac.items[i], inp = ac.input; if (!it || !inp) return;
-  const label = it.kind === 'city' ? [it.name, CNAMES[it.cc] || it.cc].filter(Boolean).join(', ') : [it.name, it.sub].filter(Boolean).join(', ');
+  const label = acLabel(it);
   const mode = inp.dataset.ac; acHide();
   if (mode === 'from' || mode === 'to') {
     rt[mode] = { lat: it.lat, lon: it.lon }; rt[mode + 'Txt'] = label; inp.value = label;
+    try { inp.blur(); } catch (_) {}
+    return;
+  }
+  const vm = /^via(\d)$/.exec(mode);
+  if (vm && rt.vias[+vm[1]]) {                                           // a stop on the way picked from the list: coordinates known, no geocoding later
+    rt.vias[+vm[1]] = { txt: label, ll: { lat: it.lat, lon: it.lon } }; inp.value = label;
     try { inp.blur(); } catch (_) {}
     return;
   }
@@ -7283,7 +7313,9 @@ async function cheapestInView() {
 // country files already in the browser. Ranking = price incl. estimated detour fuel; display = "below route median".
 // ════════════════════════════════════════════════════
 // acpOv: a public AC price taken from a shared plan link; it wins over My car's own price for this session only and is never saved
-const rt = { acpOv:null, shMsg:null, from:null, to:null, fromTxt:'', toTxt:'', vias:[], w:3, hideUnknown:false, fill:'full', fuelPct:100, battPct:100, reserve:null, cruise:null, vot:0, destChg:false, asmOpen:false, detOpen:false, res:null, busy:false, status:'', pick:null, layer:null };
+const rt = { dayH:0, edit:null, editList:null, acpOv:null, shMsg:null, from:null, to:null, fromTxt:'', toTxt:'', vias:[], w:3, hideUnknown:false, fill:'full', fuelPct:100, battPct:100, reserve:null, cruise:null, vot:0, destChg:false, asmOpen:false, detOpen:false, res:null, busy:false, status:'', pick:null, layer:null };
+const RT_MAX_VIAS = 4, RT_RECENT_KEY = 'efp_rt_recent';
+if (store.get(RT_RECENT_KEY, [])[0]) rtRecentApply(store.get(RT_RECENT_KEY, [])[0]);   // consts first: renderRoute can run before the route code further down
 // Routing adapter: ONE place that talks to a router. rtRoute(a, b) -> { pts:[[lat,lon]...], km, min, ferry }.
 // Switch provider by changing ROUTER (also add its host to the CSP connect-src and update rtNote; see docs/ROUTING_BACKEND_2026-11-06.md).
 const ROUTER = 'valhalla';                     // 'valhalla' (FOSSGIS public, ferries) with automatic OSRM fallback | 'osrm' (demo, no ferries)
@@ -7881,11 +7913,11 @@ function renderRoute() {
       <label style="margin-top:0">${t('rtFrom')}</label>
       <div class="rt-field"><input id="rt-from" data-ac="from" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('from')}" placeholder="${t('rtPh')}" oninput="rt.fromTxt=this.value;rt.from=null" onkeydown="if(event.key==='Enter')rtGo()">
         <button type="button" title="${t('rtMyLoc')}" aria-label="${t('rtMyLoc')}" onclick="rtUseMe()">${ico('locate')}</button><button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('from')">${ico('map')}</button></div>
-      ${rt.vias.map((v, i) => `<label>${t('rtStopN', { n: i + 1 })}</label><div class="rt-field"><input id="rt-via${i}" autocomplete="off" value="${esc(v.txt)}" placeholder="${t('rtPh')}" oninput="rt.vias[${i}].txt=this.value;rt.vias[${i}].ll=null" onkeydown="if(event.key==='Enter')rtGo()"><button type="button" title="${t('rtStopDel')}" aria-label="${t('rtStopDel')}" onclick="rtViaDel(${i})">${ico('close')}</button></div>`).join('')}
+      ${rt.vias.map((v, i) => `<label>${t('rtStopN', { n: i + 1 })}</label><div class="rt-field"><input id="rt-via${i}" data-ac="via${i}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${esc(v.txt)}" placeholder="${t('rtPh')}" oninput="rt.vias[${i}].txt=this.value;rt.vias[${i}].ll=null" onkeydown="if(event.key==='Enter')rtGo()">${i ? `<button type="button" title="${t('rtViaUp')}" aria-label="${t('rtViaUp')}" onclick="rtViaUp(${i})">↑</button>` : ''}<button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('via${i}')">${ico('map')}</button><button type="button" title="${t('rtStopDel')}" aria-label="${t('rtStopDel')}" onclick="rtViaDel(${i})">${ico('close')}</button></div>`).join('')}
       <label>${t('rtTo')}</label>
       <div class="rt-field"><input id="rt-to" data-ac="to" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('to')}" placeholder="${t('rtPh')}" oninput="rt.toTxt=this.value;rt.to=null" onkeydown="if(event.key==='Enter')rtGo()">
         <button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('to')">${ico('map')}</button></div>
-      ${rt.vias.length < 2 ? `<button type="button" class="rt-lnk" style="margin:0 0 10px" onclick="rtViaAdd()">+ ${t('rtStopAdd')}</button>` : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:4px 18px">${rt.vias.length < RT_MAX_VIAS ? `<button type="button" class="rt-lnk" style="margin:0 0 10px" onclick="rtViaAdd()">+ ${t('rtStopAdd')}</button>` : ''}<button type="button" class="rt-lnk" style="margin:0 0 10px" onclick="rtSwap()">⇅ ${t('rtSwap')}</button></div>
       ${(() => { const o = rtInputs(), chip = (k, v, on, txt) => `<button class="${on ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" onclick="rtSet('${k}',${v})">${txt}</button>`, rs = [...new Set([o.defReserve, 5, 10, 15])].sort((a, b) => a - b);
         const sum = [t('rtAsmCar', { t: Math.round(o.tank), c: dec((Math.round(o.cons * 10) / 10).toFixed(1)) }), (rt.fill === 'need' ? t('rtAsmNeed') : t('rtAsmFull')), t('rtAsmFuel', { f: rt.fuelPct }) + (o.phev ? ' ' + t('rtAsmBatt', { b: rt.battPct }) : ''), rt.cruise ? t('rtAsmSpd', { s: rt.cruise }) : t('rtAsmSpdAuto'), rt.vot ? t('rtAsmVot', { v: rtM(rt.vot) }) : t('rtAsmVotNo'), ...(o.phev && rt.destChg ? [t('rtAsmDest')] : [])].join(' · ');
         return `<details class="car-box ev-box mc-fold" id="rt-asm" ${rt.asmOpen ? 'open' : ''} ontoggle="rt.asmOpen=this.open"><summary>${t('rtAsmTitle')}<small>${esc(sum)}</small></summary>
@@ -7901,10 +7933,12 @@ function renderRoute() {
           <label>${t('rtSpeed')}</label><div class="tchips">${[null, 90, 110, 130].map(v => chip('cruise', v, rt.cruise === v, v ? v + ' km/h' : t('rtSpeedAuto'))).join('')}</div>
           <p class="mc-hint">${t('rtSpeedH')}</p><div id="rt-spd-out">${rtSpeedLine(rt.res)}</div>
           <label>${t('rtVot')}</label><div class="tchips">${[0, 10, 20, 40].map(v => chip('vot', v, rt.vot === v, v ? rtM(v) + '/h' : t('rtVotOff'))).join('')}</div>
-          <p class="mc-hint">${t('rtVotH')}</p>`
+          <p class="mc-hint">${t('rtVotH')}</p>
+          <label>${t('rtDayHrs')}</label><div class="tchips">${[0, 6, 8, 10].map(v => chip('dayH', v, (rt.dayH || 0) === v, v ? v + ' h' : t('rtDayOff'))).join('')}</div>`
           + (o.phev ? `<label class="nav-rem"><input type="checkbox" data-k="destChg" data-v="${rt.destChg}" ${rt.destChg ? 'checked' : ''} onchange="rtSet('destChg',this.checked)"> <span>${t('rtDestChg')}</span></label><p class="mc-hint">${t('rtDestChgH')}</p>` : '') + `</details>`; })()}
       <button class="rt-go" id="rt-go" onclick="rtGo()" ${rt.busy ? 'disabled' : ''}>${ico('search')} ${t('rtGo')}</button>
     </div>
+    ${rtRecentHtml()}
     <div id="rt-out"></div>
     <p class="cmp-note">${t('rtNote')}</p>${(o => o.phev && o.T != null ? `<p class="cmp-note">${esc(t('rtTemp', { t: Math.round(o.T), s: t('mxSrc_' + o.tSrc) }))}</p>` : '')(rtInputs())}`;
   rtRenderOut();
@@ -7912,8 +7946,32 @@ function renderRoute() {
 function rtOpenAsm() { rt.asmOpen = true; const d = document.getElementById('rt-asm'); if (d) { d.open = true; d.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
 function rtSetStatus(msg) { rt.status = msg; const o = document.getElementById('rt-out'); if (o && rt.busy) o.innerHTML = `<p class="empty" style="padding:14px 0"><i class="spin"></i> ${esc(msg)}</p>`; }
 
-function rtViaAdd() { if (rt.vias.length >= 2) return; rt.vias.push({ txt: '', ll: null }); rt.res = null; renderRoute(); document.getElementById('rt-via' + (rt.vias.length - 1))?.focus(); }
+function rtViaAdd() { if (rt.vias.length >= RT_MAX_VIAS) return; rt.vias.push({ txt: '', ll: null }); rt.res = null; renderRoute(); document.getElementById('rt-via' + (rt.vias.length - 1))?.focus(); }
 function rtViaDel(i) { rt.vias.splice(i, 1); rt.res = null; renderRoute(); }
+function rtViaUp(i) { if (i < 1) return; [rt.vias[i - 1], rt.vias[i]] = [rt.vias[i], rt.vias[i - 1]]; rt.res = null; renderRoute(); }
+function rtSwap() {                                      // start <-> end, and the stops in reverse order
+  [rt.from, rt.to] = [rt.to, rt.from]; [rt.fromTxt, rt.toTxt] = [rt.toTxt, rt.fromTxt]; rt.vias.reverse(); rt.res = null; renderRoute();
+}
+// recent routes (this device only): the last 5 routes that were planned, one tap to plan again; the newest one also refills the form on load
+function rtRecentSave() {
+  if (!rt.from || !rt.to) return;
+  const p = (ll, n) => ({ la: +ll.lat.toFixed(4), lo: +ll.lon.toFixed(4), n: n || '' }), e = { f: p(rt.from, rt.fromTxt), t: p(rt.to, rt.toTxt), vi: rt.vias.filter(v => v.ll).map(v => p(v.ll, v.txt)) };
+  const k = x => [x.f, ...x.vi, x.t].map(q => q.la + ',' + q.lo).join('|'), list = store.get(RT_RECENT_KEY, []), old = list.find(x => k(x) === k(e)), R = rt.res, P = R && R.plan, I = R && R.o;
+  if (P && P.status === 'ok' && I) {                    // the cost of this plan is kept with the route, so the next plan of it can say what changed (same car and settings only)
+    const sig = [rtFuelKey(), Math.round(I.tank), rt.fuelPct, rt.fill, Math.round(I.cons * 10), rt.reserve ?? ''].join('|');
+    if (old && old.c != null && old.sig === sig && Date.now() - Date.parse(old.ts) > 600000) R.prev = { c: old.c, ts: old.ts };
+    Object.assign(e, { c: +P.fuelCost.mid.toFixed(2), ts: new Date().toISOString(), sig });
+  }
+  store.set(RT_RECENT_KEY, [e, ...list.filter(x => k(x) !== k(e))].slice(0, 5));
+}
+function rtRecentApply(e) {
+  Object.assign(rt, { from: { lat: e.f.la, lon: e.f.lo }, fromTxt: e.f.n, to: { lat: e.t.la, lon: e.t.lo }, toTxt: e.t.n, vias: (e.vi || []).slice(0, RT_MAX_VIAS).map(q => ({ txt: q.n, ll: { lat: q.la, lon: q.lo } })), res: null });
+}
+function rtRecentUse(i) { const e = store.get(RT_RECENT_KEY, [])[i]; if (!e || rt.busy) return; rtRecentApply(e); renderRoute(); rtGo(); }
+function rtRecentHtml() {
+  const l = store.get(RT_RECENT_KEY, []), short = s => esc((s || '').split(',')[0]);
+  return l.length ? `<div class="rt-recent"><label>${t('rtRecent')}</label><div class="tchips">${l.map((e, i) => `<button type="button" onclick="rtRecentUse(${i})">${short(e.f.n)} → ${short(e.t.n)}</button>`).join('')}</div></div>` : '';
+}
 function rtUseMe() {
   if (myLat != null) { rt.from = { lat:myLat, lon:myLon }; rt.fromTxt = t('rtMyLoc'); renderRoute(); return; }
   if (!navigator.geolocation) return;
@@ -7924,18 +7982,29 @@ function rtUseMe() {
 }
 function rtPickOnMap(side) {
   rt.pick = side;
-  toast(t('rtTapMap', { w: t(side === 'from' ? 'rtStart' : 'rtEnd') }), 5000);
+  toast(t('rtTapMap', { w: side.startsWith('via') ? t('rtStopN', { n: +side.slice(3) + 1 }) : t(side === 'from' ? 'rtStart' : 'rtEnd') }), 5000);
   setSheet('peek');
 }
 map.on('click', e => {
   if (!rt.pick) return;
   const side = rt.pick; rt.pick = null;
-  rt[side] = { lat:e.latlng.lat, lon:e.latlng.lng };
-  rt[side + 'Txt'] = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+  const txt = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`, vm = /^via(\d)$/.exec(side);
+  if (vm) rt.vias[+vm[1]] = { txt, ll: { lat:e.latlng.lat, lon:e.latlng.lng } };
+  else { rt[side] = { lat:e.latlng.lat, lon:e.latlng.lng }; rt[side + 'Txt'] = txt; }
   goTab('route');
 });
 
-async function rtGeocode(q) {
+let _nomAt = 0;
+async function rtGeocode(q) {                            // -> { lat, lon, label } or null; Photon (same source as the suggestions) first, Nominatim only when that fails
+  try {
+    const c = map.getCenter(), pl = ['de', 'fr', 'it'].includes(lang) ? lang : 'en', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=${pl}&lat=${c.lat.toFixed(1)}&lon=${c.lng.toFixed(1)}`, { signal: ctl.signal });
+      const f = r.ok ? acPhoton((await r.json()).features?.[0]) : null;
+      if (f) return { lat: f.lat, lon: f.lon, label: acLabel(f) };
+    } finally { clearTimeout(to); }
+  } catch (_) {}
+  _nomAt = Math.max(Date.now(), _nomAt + 1100); await _sleep(_nomAt - Date.now());   // Nominatim: max 1 request/second, also when several lookups run at once
   const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&countrycodes=${NOM_CC}&accept-language=${lang}`);
   const j = await r.json();
   return j[0] ? { lat:+j[0].lat, lon:+j[0].lon } : null;
@@ -7983,21 +8052,12 @@ async function rtGo(fromShare) {
   rt.busy = true; rt.res = null; document.getElementById('rt-go')?.setAttribute('disabled', '');
   try {
     rtSetStatus(t('rtSearching'));
-    for (const side of ['from', 'to']) {
-      if (rt[side]) continue;
-      const q = rt[side + 'Txt'].trim();
-      const g = await rtGeocode(q);
-      if (!g) { rt.busy = false; renderRoute(); document.getElementById('rt-out').innerHTML = `<p class="empty">${t('rtNoPlace', { q: esc(q) })}</p>`; return; }
-      rt[side] = g;
-      if (side === 'from') await _sleep(1100);               // Nominatim: max 1 request/second
-    }
-    for (const v of rt.vias) {
-      if (v.ll) continue;
-      await _sleep(1100);                                    // Nominatim: max 1 request/second
-      const g = await rtGeocode(v.txt.trim());
-      if (!g) { rt.busy = false; renderRoute(); document.getElementById('rt-out').innerHTML = `<p class="empty">${t('rtNoPlace', { q: esc(v.txt.trim()) })}</p>`; return; }
-      v.ll = g;
-    }
+    const jobs = [...['from', 'to'].filter(k => !rt[k]).map(k => ({ q: rt[k + 'Txt'].trim(), set: g => { rt[k] = g; rt[k + 'Txt'] = g.label || rt[k + 'Txt']; } })),
+      ...rt.vias.filter(v => !v.ll).map(v => ({ q: v.txt.trim(), set: g => { v.ll = g; v.txt = g.label || v.txt; } }))];
+    const found = await Promise.all(jobs.map(j => rtGeocode(j.q).catch(() => null)));   // all places at once; the field then shows the place that was understood
+    const bad = jobs.findIndex((j, i) => !found[i]);
+    if (bad >= 0) { rt.busy = false; renderRoute(); document.getElementById('rt-out').innerHTML = `<p class="empty">${t('rtNoPlace', { q: esc(jobs[bad].q) })}</p>`; return; }
+    jobs.forEach((j, i) => j.set(found[i]));
     rtSetStatus(t('rtRouting'));
     const a = rt.from, b = rt.to;
     const rte = await rtRoute(a, b, rt.vias.map(v => v.ll));
@@ -8015,7 +8075,7 @@ async function rtGo(fromShare) {
     await Promise.all([rtFaresLoad(), rtCyclesLoad()]);    // neither throws: null when a file cannot be loaded
     rtCorridor();
     rtRank();
-    rtDraw(true);
+    rtDraw(true); rtRecentSave();
   } catch (e) {
     console.warn('route', e);
     rt.res = { error: true };
@@ -8138,6 +8198,7 @@ function uncFromAcc(acc, cc, fuel) {          // EUR/L: the worse stratum's 90th
 const rtUnc = (cc, fuel) => uncFromAcc(rtAccData, cc, fuel);
 function rtRank() {
   const R = rt.res; if (!R || R.error) return;
+  rt.edit = null;                                          // a new ranking is a new plan: any hand edit is gone
   if (!rtAccTried && R.countries.includes('DE')) { rtAccTried = true; rtAccLoad().then(ok => { if (ok && rt.res === R) { rtRank(); renderRoute(); } }); }
   const o = rtInputs(); o.km = R.km; R.o = o;
   const rates = {}, stale = new Set(R.countries.filter(cc => metaOf[cc]?.status === 'stale'));
@@ -8178,7 +8239,7 @@ function rtRank() {
   rtRenderOut(); rtDraw(false);
 }
 // Plan card. Waves 2 and 3 fill the containers #rt-x-strip, -cost, -alts, -tank, -dep, -nav, -ac by setting rtExtras.<name> = (R, plan) => html
-const rtX = ['nav', 'cost', 'costd', 'navd', 'tank', 'dep', 'alts', 'strip', 'ac', 'chg'], rtXMore = 2, rtExtras = {};   // the first two (trip total, navigation buttons) stay in view; the rest sit in the one Details fold
+const rtX = ['nav', 'cost', 'costd', 'navd', 'night', 'tank', 'dep', 'day', 'alts', 'strip', 'cty', 'ac', 'chg'], rtXMore = 2, rtExtras = {};   // the first two (trip total, navigation buttons) stay in view; the rest sit in the one Details fold
 const rtLet = i => 'ABC'[i] || String(i + 1);
 const rtL0 = v => Math.max(0, Math.round(v));
 const rtHm = m => { const h = Math.floor(Math.round(m) / 60), r = Math.round(m) % 60; return (h ? h + ' h ' : '') + r + ' min'; };
@@ -8335,10 +8396,17 @@ function rtNavHtml(R, P, detail) {   // detail=false: heading + buttons; true: h
   const lnk = (u, x, c) => `<a${c ? ` class="${c}"` : ''} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${x}</a>`;
   const legs = [...items.map(x => t('rtNavLeg', { l: x.via ? '→' : rtLet(x.i), n: esc(x.name) })), t('rtNavFinal', { n: esc(dest) })].map((x, i) => `<li>${lnk(L.waze[i], x)}</li>`).join('');
   if (!detail) return `<div class="rt-xc"><h4 class="rt-xh">${t('rtNavH')}</h4>
-    <div class="rt-navb">${order.map((k, i) => lnk(A[k][1], esc(A[k][0]), i ? '' : 'pri')).join('')}<button type="button" onclick="rtNavCopy()">${t('rtNavCopy')}</button></div></div>`;
+    <div class="rt-navb">${order.map((k, i) => lnk(A[k][1], esc(A[k][0]), i ? '' : 'pri')).join('')}<button type="button" onclick="rtNavCopy()">${t('rtNavCopy')}</button><button type="button" onclick="rtGpx()">${t('rtGpx')}</button></div></div>`;
   return `<div class="rt-xc">
     <p class="mc-hint">${t('rtNavWazeNote')}${L.google ? '' : ' ' + t('rtNavMax', { n: RT_NAV_MAX })}</p>
     <ol class="rt-legs" aria-label="${esc(t('rtNavLegs'))}">${legs}</ol><p class="mc-hint">${t('rtNavPriv')}</p></div>`;
+}
+function rtGpx() {                                       // the whole route as a track, the stops and the destination as waypoints; opens in any navigation app
+  const R = rt.res, P = R && R.plan; if (!P) return;
+  const e = R.pts[R.pts.length - 1], x = v => esc(String(v)), wpt = (la, lo, n) => `<wpt lat="${la}" lon="${lo}"><name>${x(n)}</name></wpt>`;
+  const w = [...rtNavItems(R, P).map(i => wpt(i.lat, i.lon, (i.via ? '→ ' : rtLet(i.i) + ' ') + i.name)), wpt(e[0], e[1], rtNavDest(R))].join('');
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="EuroFuelPrices" xmlns="http://www.topografix.com/GPX/1/1">${w}<trk><name>${x(rt.fromTxt + ' → ' + rt.toTxt)}</name><trkseg>${R.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk></gpx>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' })); a.download = 'route.gpx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function rtNavCopy() {
   const R = rt.res, P = R && R.plan; if (!P || (!P.stops.length && !rt.vias.length)) return;
@@ -8369,7 +8437,7 @@ function rtDepHtml(R, P) {
   const hh = x => String(x % 24).padStart(2, '0') + ':00', day = new Date(2024, 0, 1 + h.wd).toLocaleDateString(lang, { weekday: 'long' });
   return `<div class="rt-xc"><p class="rt-tip">${t('rtDep', { d: day + ' ' + hh(h.hr) + '–' + hh(h.hr + h.width), c: CNAMES[cc] || cc, f: t(R.fuel === 'DIESEL' ? 'rtFuelDiesel' : 'rtFuelPetrol'), p: dec(Math.abs(h.lvl).toFixed(1)) })}</p></div>`;
 }
-Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, false), navd: (R, P) => rtNavHtml(R, P, true), ac: rtAcHtml, dep: rtDepHtml });
+Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, false), navd: (R, P) => rtNavHtml(R, P, true), ac: rtAcHtml, dep: rtDepHtml, day: rtDayHtml, cty: rtCtyHtml, night: rtNightHtml });
 // ── Charging posts (Type 2): map layer, sheet, list near the destination. Posts: data/ev_<cc>.json (src/chargers.py, docs/CHARGERS_PIPELINE.md). Prices: web/ac_tariffs.json (docs/AC_TARIFFS.md), never from the post data. ──
 const CHG_CC = ['SE', 'NO', 'DK', 'DE', 'NL', 'BE', 'IE', 'IS', 'FR', 'GB'];                 // countries that have a data file: add one here when src/chargers.py gains it
 const CHG_ZOOM = 11, CHG_MAX_MARKERS = 400;
@@ -8542,8 +8610,8 @@ function rtPlanHtml(R, extra) {   // extra: html that joins the one Details fold
     const nm = rtDedupe(s.s.name || s.s.brand || '—'), why = s.age == null ? t('rtWhyUndated') : s.reason === 'cheap' ? t('rtWhyCheap', { d: Math.round(s.refDelta * 100), m: rtPL(R.median) }) : t('rtWhyNeed');
     return `<div class="rt-stop" onclick="rtPlanFocus(${i})"><div class="rt-n">${rtLet(i)}</div>
       <div><div class="nm">${FLAGS[s.s.country] || ''} ${esc(nm)}</div>
-        <div class="sub">${esc(s.s.city || '')} · ${t('rtAlong', { k: Math.round(s.along), n: Math.round(R.km) })} · ${t('rtDetour', { k: s.detourKm < 1 ? '<1' : s.detourKm.toFixed(1) })}<br><b>${t('rtBuy', { l: rtL0(s.litres), c: rtRng(s.cost.lo, s.cost.hi) })}</b><br>${t('rtTankLine', { a: rtL0(s.fuelArrive), b: rtL0(s.fuelAfter) })}<br>${esc(why)}</div>
-        <details class="rt-sd" onclick="event.stopPropagation()"><summary>${t('rtStopMore')}</summary><div class="sub">${esc(srcName(s.p.source || s.s.source || ''))}${s.p.source || s.s.source ? ' · ' : ''}${ageTxt(s.p.updated_at)}${s.age == null ? ' · ' + t('rtUndated') : ''}${rtNoonHtml(s)}</div>${rtBackupHtml(R, s)}</details><div class="acts"><button onclick="event.stopPropagation();doNav('${escId(s.s.id)}')">${ico('go', 'sm')} ${t('go')}</button></div></div>
+        <div class="sub">${esc(s.s.city || '')} · ${t('rtAlong', { k: Math.round(s.along), n: Math.round(R.km) })} · ${t('rtDetour', { k: s.detourKm < 1 ? '<1' : s.detourKm.toFixed(1) })}<br><b>${t('rtBuy', { l: rtL0(s.litres), c: rtRng(s.cost.lo, s.cost.hi) })}</b>${rtLitHtml(I, s, i)}${t('rtTankLine', { a: rtL0(s.fuelArrive), b: rtL0(s.fuelAfter) })}<br>${esc(why)}</div>
+        <details class="rt-sd" onclick="event.stopPropagation()"><summary>${t('rtStopMore')}</summary><div class="sub">${esc(srcName(s.p.source || s.s.source || ''))}${s.p.source || s.s.source ? ' · ' : ''}${ageTxt(s.p.updated_at)}${s.age == null ? ' · ' + t('rtUndated') : ''}${rtNoonHtml(s)}</div>${rtBackupHtml(R, s)}</details><div class="acts"><button onclick="event.stopPropagation();doNav('${escId(s.s.id)}')">${ico('go', 'sm')} ${t('go')}</button><button onclick="event.stopPropagation();rtEdit(${i})">${t('rtChange')}</button></div>${rt.edit === i ? rtAltHtml(R, P, i) : ''}</div>
       <div class="pr">${cTxtH(s.p.price, s.p.currency)}<small>±${Math.round(s.band * 100)} ¢/L</small></div></div>`;
   }).join('');
   const F = n ? P.fresh : P.areaFresh, hrs = F.minH == null ? '' : Math.round(F.minH) === Math.round(F.maxH) ? t('rtFrOne', { a: Math.max(1, Math.round(F.minH)) }) : t('rtFrRange', { a: Math.round(F.minH), b: Math.round(F.maxH) });
@@ -8553,6 +8621,7 @@ function rtPlanHtml(R, extra) {   // extra: html that joins the one Details fold
   return `<section class="tcard rt-plan" id="rt-plan" aria-label="${esc(t('rtPlanH'))}">
     <h3>${ico('pump')} ${t('rtPlanH')}</h3>
     <div class="tverdict ${cls}" id="rt-plan-head" aria-live="polite">${head}<small>${sub}</small></div>
+    ${rtSumHtml(R, P)}
     <p class="rt-assume">${t('rtAssume', { t: Math.round(I.tank), c: dec((Math.round(I.cons * 10) / 10).toFixed(1)), s: rt.fuelPct === 100 ? t('rtStartFull') : t('rtStartPct', { p: rt.fuelPct }), r: rtL0(I.reserveL) })} ${P.nStops ? t(P.filled ? 'rtFillAll' : rt.fill === 'full' ? 'rtFillFallback' : 'rtFillPart') : ''} <button type="button" class="rt-lnk" onclick="rtOpenAsm()">${t('rtAssumeEdit')}</button></p>
     ${rtDestLine(R, P)}
     <div id="rt-plan-stops">${stops}</div>
@@ -8586,6 +8655,144 @@ function rtSpeedLine(R) {
   const eur = v => rtM(v), slow = c.dMin > 0, v = rt.vot || 0;
   const pays = v > 0 ? ' ' + t(slow ? (c.perHour >= v ? 'rtSpVotYes' : 'rtSpVotNo') : (v >= c.perHour ? 'rtSpVotYesF' : 'rtSpVotNoF'), { v: eur(v), s: rt.cruise }) : '';
   return `<p class="mc-hint rt-spd">${esc(t(slow ? 'rtSpSlow' : 'rtSpFast', { s: rt.cruise, m: Math.round(Math.abs(c.dMin)), e: eur(Math.abs(c.dEur)), h: eur(c.perHour) }) + pays)}</p>`;
+}
+// ── Route extras: summary line, litres slider, change a stop, country price strip, weekday table, day by day ──
+function rtSumHtml(R, P) {
+  if (P.status !== 'ok') return '';
+  const n = P.nStops, L = P.stops.reduce((a, x) => a + x.litres, 0), save = P.stops.reduce((a, x) => a + (x.refDelta != null && x.age != null ? x.litres * x.refDelta : 0), 0);
+  const bits = [n ? t(n === 1 ? 'rtSumStops1' : 'rtSumStopsN', { n }) : t('rtSum0'), ...(n ? [rtL0(L) + ' L', rtRng(P.fuelCost.lo, P.fuelCost.hi)] : []), ...(save >= 1 ? [t('rtSumSave', { s: rtM(save) })] : []), rtHm(P.time.totalMin)];
+  const low = P.adj && ((P.arrive && P.arrive.mid < R.o.reserveL - 0.5) || P.stops.some(x => x.fuelArrive < R.o.reserveL - 0.5));
+  let prev = '';
+  if (R.prev && n && !P.adj) { const d = P.fuelCost.mid - R.prev.c, a = fmtAgo(R.prev.ts); prev = `<p class="rt-fresh" id="rt-prev">${Math.abs(d) < 0.5 ? t('rtPrevSame', { a, n: rtM(P.fuelCost.mid) }) : t('rtPrev', { a, o: rtM(R.prev.c), n: rtM(P.fuelCost.mid), d: (d > 0 ? '+' : '−') + rtM(Math.abs(d)) })}</p>`; }
+  return `<p class="rt-sumline" id="rt-sum"><b>${bits.map(esc).join(' · ')}</b></p>${prev}`
+    + (P.adj ? `<p class="rt-fresh" id="rt-adj">${t('rtAdjNote')}${low ? ' <b>' + t('rtAdjLow') + '</b>' : ''} <button type="button" class="rt-lnk" onclick="rtReset()">${t('rtAdjReset')}</button></p>` : '');
+}
+function rtReset() { rtRank(); }
+// re-walk the stops with the litres they hold now (after a slider move or a swapped pump): arrival fuel, costs, track and time all follow
+function rtWalk(R, P) {
+  if (P.status !== 'ok' || !P.segs) return;
+  const o = R.o, sg = P.segs.map(x => ({ km: x.km, min: x.min, f: x.f })), mk = sc => rtProfile(sg, o, sc), mid = mk(1), hi = mk(1 + RT_MARGIN), lo = mk(1 - RT_MARGIN);
+  P.stops.forEach(x => { x.detourL = mid.Lat(x.along).L < mid.e ? 0 : x.detourKm * o.cons / 100; });
+  const walk = (prof, fix) => {
+    let leave = o.fuelL, pf = 0; const a = [];
+    P.stops.forEach((x, i) => { const pc = prof.P(prof.Lat(x.along).L), ar = leave - (pc - pf) - x.detourL / 2, q = fix ? fix[i] : Math.max(0, Math.min(x.litres, o.tank - ar)); a.push([ar, q]); leave = Math.min(o.tank, ar + q) - x.detourL / 2; pf = pc; });
+    return { a, end: leave - (prof.P(prof.total.L) - pf) };
+  };
+  const m = walk(mid), q = m.a.map(x => x[1]);
+  P.stops.forEach((x, i) => { x.litres = q[i]; x.fuelArrive = m.a[i][0]; x.fuelAfter = m.a[i][0] + q[i]; x.cost = { mid: q[i] * x.eur, lo: q[i] * (x.eur - x.band), hi: q[i] * (x.eur + x.band) }; });
+  P.arrive = { mid: m.end, lo: walk(hi, q).end, hi: walk(lo, q).end };
+  P.fuelCost = P.stops.reduce((a, x) => ({ mid: a.mid + x.cost.mid, lo: a.lo + x.cost.lo, hi: a.hi + x.cost.hi }), { mid: 0, lo: 0, hi: 0 });
+  P.fresh = rtFresh(P.stops); P.undated = P.stops.some(x => x.age == null); P.nUndated = P.stops.filter(x => x.age == null).length;
+  const dm = P.stops.reduce((a, x) => a + x.detourKm, 0), n = P.stops.length;
+  P.time = { ...P.time, stopMin: n * RT_STOP_MIN, detourMin: dm, totalMin: P.time.driveMin + n * RT_STOP_MIN + dm };
+  const track = []; let bought = 0, si = 0;
+  const batt = x => mid.e > 0 ? Math.max(0, 1 - x / mid.e) : 0, fuelAt = km => o.fuelL - mid.P(mid.Lat(km).L) + bought;
+  for (const pt of mid.pts) {
+    while (si < n && P.stops[si].along <= pt.km) { const a = P.stops[si].along, b = batt(mid.Lat(a).L); track.push({ km: a, fuelL: fuelAt(a), batt: b }); bought += P.stops[si].litres; track.push({ km: a, fuelL: fuelAt(a), batt: b }); si++; }
+    track.push({ km: pt.km, fuelL: fuelAt(pt.km), batt: batt(pt.L) });
+  }
+  P.track = track;
+}
+function rtLitHtml(I, s, i) {
+  const max = Math.max(Math.ceil(s.litres), Math.floor(I.tank - s.fuelArrive));
+  return `<div class="rt-lit" onclick="event.stopPropagation()"><input type="range" min="0" max="${max}" step="1" value="${Math.round(s.litres)}" aria-label="${esc(t('rtLitresLbl'))}" oninput="this.nextElementSibling.textContent=this.value+' L'" onchange="rtLitres(${i},this.value)"><output>${Math.round(s.litres)} L</output></div>`;
+}
+function rtLitres(i, v) {
+  const R = rt.res, P = R && R.plan, s = P && P.stops[i]; if (!s) return;
+  s.litres = Math.max(0, Math.min(+v || 0, R.o.tank - s.fuelArrive)); P.adj = true; rtWalk(R, P); rtRenderOut();
+}
+function rtEdit(i) { rt.edit = rt.edit === i ? null : i; rtRenderOut(); }
+function rtAltFor(R, P, i) {                              // other priced pumps within 40 km of this stop, between the stops before and after it
+  const s = P.stops[i], lo = i ? P.stops[i - 1].along + 1 : -1, hi = i < P.stops.length - 1 ? P.stops[i + 1].along - 1 : R.km + 1, out = [];
+  for (const c of R.cands) {
+    if (c.s.id === s.s.id || Math.abs(c.along - s.along) > 40 || c.along <= lo || c.along >= hi) continue;
+    const rate = rtRate(c.s.country); if (!rate || !c.p.price) continue;
+    const ts = c.p.updated_at || c.p.checked_at, age = ts ? (Date.now() - tsDate(ts)) / 3600000 : null;
+    const tier = rtTier({ age, ps: c.s.ps, sus: suspectLow(c.s.country, c.p), stale: R.stale.includes(c.s.country) }); if (tier > 1) continue;
+    out.push({ id: c.s.id, s: c.s, p: c.p, along: c.along, eur: c.p.price * rate, age, tier, detourKm: 2 * c.off * ROAD_FACTOR, unc: age == null ? rtUnc(c.s.country, R.fuel) : null });
+  }
+  return out.sort((a, b) => (a.eur + a.detourKm * 0.02) - (b.eur + b.detourKm * 0.02)).slice(0, 6);
+}
+function rtAltHtml(R, P, i) {
+  const l = rt.editList = rtAltFor(R, P, i), s = P.stops[i];
+  return `<div class="rt-alt" onclick="event.stopPropagation()"><div class="sub"><b>${t('rtChangeH')}</b></div>${l.length ? l.map((c, k) => { const d = Math.round(c.along - s.along);
+    return `<button type="button" class="rt-alt-r" onclick="rtStopSwap(${k})"><span>${FLAGS[c.s.country] || ''} ${esc(rtPumpName(c))}<small>${t('rtDetour', { k: c.detourKm < 1 ? '<1' : c.detourKm.toFixed(1) })} · ${d > 0 ? '+' : ''}${d} km${c.age == null ? ' · ' + esc(t('rtUndated')) : ''}</small></span><b>${cTxtH(c.p.price, c.p.currency)}</b></button>`; }).join('') : `<p class="sub">${t('rtChangeNone')}</p>`}</div>`;
+}
+function rtStopSwap(k) {
+  const R = rt.res, P = R && R.plan, i = rt.edit, c = rt.editList && rt.editList[k]; if (!P || i == null || !c) return;
+  const rd = R.median != null ? R.median - c.eur : null;
+  Object.assign(P.stops[i], c, { band: rtBand(c.age, c.unc), refDelta: rd, reason: rd != null && c.age != null && rd >= 0.02 ? 'cheap' : 'need' });
+  rt.edit = null; P.adj = true; rtWalk(R, P); rtDraw(false); rtRenderOut();
+}
+// country price strip: the route cut by country (nearest loaded pump within 12 km, a sample every ~15 km), coloured by the median price near the route against the route median
+function rtCtySegs(R) {
+  if (R.ctyS) return R.ctyS;
+  const pts = R.pts, cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+  const sc = R.km / (cum[cum.length - 1] || 1), raw = []; let acc = 1e9, last = null;
+  for (let i = 0; i < pts.length; i++) {
+    if (i) acc += hKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+    if (acc < 15 && i < pts.length - 1) continue; acc = 0;
+    const la = pts[i][0], lo = pts[i][1], cx = 111.32 * Math.cos(la * Math.PI / 180); let best = 144, bc = null;
+    for (const cc of R.countries) for (const x of (data[cc] || [])) { const dy = (x.lat - la) * 110.574; if (!x.lat || dy > 12 || dy < -12) continue; const d = dy * dy + ((x.lon - lo) * cx) ** 2; if (d < best) { best = d; bc = cc; } }
+    bc = bc || last; if (!bc) continue; last = bc;
+    if (!raw.length || raw[raw.length - 1].cc !== bc) raw.push({ cc: bc, from: cum[i] * sc });
+  }
+  raw.forEach((x, i) => { x.to = i < raw.length - 1 ? raw[i + 1].from : R.km; });
+  const out = []; for (const x of raw) { if (x.to - x.from < 20 && out.length) out[out.length - 1].to = x.to; else out.push({ ...x }); }   // a sliver of a border is not a country
+  return R.ctyS = out;
+}
+function rtCtyHtml(R, P) {
+  if (P.status !== 'ok' || !R.cands || !R.median) return '';
+  const segs = rtCtySegs(R); if (new Set(segs.map(x => x.cc)).size < 2) return '';
+  const by = {}; for (const c of R.cands) { const r = rtRate(c.s.country); if (r && c.p.price) (by[c.s.country] ??= []).push(c.p.price * r); }
+  const med = {}; for (const cc in by) if (by[cc].length >= 3) med[cc] = rtMedian(by[cc]);
+  const col = cc => { const v = med[cc] / R.median; return v < 0.97 ? 'g' : v < 1.01 ? 'y' : v < 1.04 ? 'o' : 'r'; };
+  const have = Object.keys(med).filter(cc => segs.some(x => x.cc === cc)); if (have.length < 2) return '';
+  const cheap = have.reduce((a, b) => med[b] < med[a] ? b : a);
+  const cap = have.map(cc => `${CNAMES[cc] || cc} ${rtPL(med[cc])}`).join(' · ') + '. ' + t('rtCtyCheap', { c: CNAMES[cheap] || cheap });
+  return `<div class="rt-xc"><h4 class="rt-xh">${t('rtCtyH')}</h4><div class="rt-cty" role="img" aria-label="${esc(cap)}">${segs.map(x => `<div style="flex:${Math.max(1, Math.round(x.to - x.from))};background:${med[x.cc] ? `var(--b-${col(x.cc)})` : 'var(--line)'}"><span>${FLAGS[x.cc] || x.cc}${med[x.cc] ? ' ' + rtPL(med[x.cc]) : ''}</span></div>`).join('')}${P.stops.map((x, i) => `<i class="rt-cty-m" style="left:clamp(10px,${(x.along / R.km * 100).toFixed(1)}%,calc(100% - 10px))">${rtLet(i)}</i>`).join('')}</div><p class="rt-fresh">${esc(cap)}</p></div>`;
+}
+// weekday table: average daytime (07-20) price level per weekday from the same price_cycles.json as the departure hint; the planned fuel cost is moved by that level, stop by stop
+function rtDayLvl(file, cc, fuel, wd) {
+  const st = file && file.schema === 1 && file.series && file.series[cc] && file.series[cc][fuel], c = st && st.c;
+  if (typeof c !== 'string' || c.length !== 504 || /[^A-Za-z0-9_-]/.test(c)) return null;
+  let sum = 0, n = 0; for (let hr = 7; hr <= 20; hr++) { const x = rtCycCell(c, wd * 24 + hr); if (x.n >= RT_CYC_MIN_N) { sum += x.lvl; n++; } }
+  return n >= 10 ? sum / n : null;
+}
+function rtDayHtml(R, P) {
+  if (!rtCycData || P.status !== 'ok' || !P.nStops) return '';
+  const fuel = R.fuel === 'DIESEL' ? 'diesel' : 'p95', w = [0, 0, 0, 0, 0, 0, 0], used = new Set(); let skipped = 0;
+  for (const s of P.stops) {
+    const lv = [0, 1, 2, 3, 4, 5, 6].map(d => rtDayLvl(rtCycData, s.s.country, fuel, d));
+    if (lv.some(x => x == null)) { skipped++; continue; }
+    used.add(s.s.country); lv.forEach((x, d) => { w[d] += s.cost.mid * x / 100; });
+  }
+  if (!used.size) return '';
+  const avg = w.reduce((a, b) => a + b, 0) / 7, rel = w.map(x => x - avg), bi = rel.indexOf(Math.min(...rel)), wi = rel.indexOf(Math.max(...rel)), spread = rel[wi] - rel[bi];
+  const day = (d, f) => new Date(2024, 0, 1 + d).toLocaleDateString(lang, { weekday: f });
+  const note = skipped ? ' ' + t('rtDayNote', { c: [...used].map(c => CNAMES[c] || c).join(', ') }) : '';
+  if (spread < 0.5) return `<div class="rt-xc"><h4 class="rt-xh">${t('rtDayH')}</h4><p class="rt-fresh">${t('rtDayFlat', { e: rtM(0.5) })}${esc(note)}</p></div>`;
+  return `<div class="rt-xc"><h4 class="rt-xh">${t('rtDayH')}</h4><div class="rt-days">${rel.map((x, d) => `<span class="rt-day${d === bi ? ' best' : ''}"><b>${esc(day(d, 'short'))}</b>${x >= 0 ? '+' : '−'}${rtM(Math.abs(x))}</span>`).join('')}</div><p class="rt-fresh">${t('rtDayLine', { a: esc(day(bi, 'long')), b: esc(day(wi, 'long')), e: rtM(spread) })}${esc(note)}</p></div>`;
+}
+// day by day: cut the trip where the day's driving (plus ~10 min per fuel stop) reaches the limit chosen under Tank and settings
+function rtNightHtml(R, P) {
+  const H = rt.dayH; if (!H || P.status !== 'ok' || !P.segs || P.time.totalMin <= H * 60) return '';
+  const pts = [[0, 0]]; let k = 0, m = 0; for (const x of P.segs) { k += x.km; m += x.min; pts.push([k, m]); }
+  const drive = km => { for (let i = 1; i < pts.length; i++) if (km <= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (b[0] > a[0] ? (km - a[0]) / (b[0] - a[0]) : 0); } return pts[pts.length - 1][1]; };
+  const minAt = km => drive(km) + RT_STOP_MIN * P.stops.filter(x => x.along <= km).length;
+  const cuts = []; let base = 0;
+  for (let km = 1; km < R.km; km++) if (minAt(km) - base >= H * 60) { cuts.push(km); base = minAt(km); }
+  while (cuts.length && minAt(R.km) - minAt(cuts[cuts.length - 1]) < 45) cuts.pop();   // a last day of under 45 min is part of the day before
+  if (!cuts.length) return '';
+  const near = km => { let b = null, bd = 25; for (const c of R.cands || []) { const d = Math.abs(c.along - km); if (d < bd && c.s.city) { bd = d; b = c; } } return b ? t('rtNightNear', { c: esc(b.s.city) }) + ' ' + (FLAGS[b.s.country] || '') : t('rtNightKmAt', { k: Math.round(km) }); };
+  const ends = [...cuts, R.km], nm = km => km >= R.km ? esc((rt.toTxt || '').split(',')[0]) : near(km);
+  let st = 0, from = esc((rt.fromTxt || '').split(',')[0]);
+  const rows = ends.map((en, i) => {
+    const fs = P.stops.filter(x => x.along > st && x.along <= en), fc = fs.reduce((a, x) => a + x.cost.mid, 0), to = nm(en);
+    const row = `<li>${t('rtNightDay', { n: i + 1, a: from, b: to, k: Math.round(en - st), t: rtHm(minAt(en) - minAt(st)) })}${fs.length ? ' · ' + t('rtNightFuel', { c: rtM(fc) }) : ''}</li>`;
+    st = en; from = to; return row;
+  });
+  return `<div class="rt-xc"><h4 class="rt-xh">${t('rtNightH')}</h4><ol class="rt-legs">${rows.join('')}</ol><p class="rt-fresh">${t('rtNightNote', { m: RT_STOP_MIN })}</p></div>`;
 }
 function rtRenderOut() {
   const o = document.getElementById('rt-out'); if (!o || (rt.busy && !rt.res)) return;
