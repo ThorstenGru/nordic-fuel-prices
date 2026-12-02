@@ -6946,10 +6946,12 @@ function acBuildCities(byCc) {
   for (const cc of Object.keys(byCc || {})) for (const s of byCc[cc] || []) {
     const name = String(s.city || '').trim(); if (!name || !s.lat || !s.lon) continue;
     const k = cc + '|' + acNorm(name); let e = m.get(k);
-    if (!e) m.set(k, e = { name, cc, k: acNorm(name), n: 0, la: 0, lo: 0 });
-    e.n++; e.la += s.lat; e.lo += s.lon;
+    if (!e) m.set(k, e = { name, cc, k: acNorm(name), n: 0, la: [], lo: [] });
+    e.n++; e.la.push(s.lat); e.lo.push(s.lon);
   }
-  return [...m.values()].map(e => ({ kind: 'city', name: e.name, cc: e.cc, k: e.k, n: e.n, lat: e.la / e.n, lon: e.lo / e.n }));
+  // median, not mean: many towns share a name ("Lund" in Skåne and a dozen hamlets), and the mean of scattered points lands in the middle of nowhere
+  const med = a => { a.sort((x, y) => x - y); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
+  return [...m.values()].map(e => ({ kind: 'city', name: e.name, cc: e.cc, k: e.k, n: e.n, lat: med(e.la), lon: med(e.lo) }));
 }
 function acBuildStations(byCc) {
   const out = [];
