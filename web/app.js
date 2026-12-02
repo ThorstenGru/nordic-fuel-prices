@@ -5118,6 +5118,7 @@ function setLang(l) {
   if (typeof vehBuild === 'function') vehBuild();
   if (typeof rebuildList === 'function') rebuildList();
   if (activeTab === 'stations' && myLat != null) showNearby();
+  try { pollRender(); } catch (_) {}   // the survey/follow card is built once; rebuild it in the new language
 }
 
 
@@ -7090,6 +7091,7 @@ function goTab(tab) {
   if (tab === 'map' && DESK.matches) tab = 'stations';   // desktop has no separate map tab
   activeTab = tab;
   clearStationUi(); stPrev = null;
+  if (tab !== 'map' && tab !== 'stations') map.closePopup();   // a pump popup must not hang over the route or other tabs
   document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('.tb').forEach(b => b.removeAttribute('aria-current'));
   const tbEl = document.getElementById(`tb-${tab}`) || document.getElementById('tb-map');     // filter + search belong to the Map tab
@@ -7246,7 +7248,7 @@ function ctyNote(cc) {
   let h = '';
   const when = String(m.newest_price_at || m.fetched_at || '').slice(0, 10);
   if (m.status === 'stale' && when) h += `<div class="stale">${esc(t('staleCty', { c: CNAMES[cc] || cc, d: when }))}</div>`;
-  if (m.station_count >= 50 && m.priced_count > 0 && m.priced_count / m.station_count < 0.7) h += `<div>${esc(t('covLow', { p: Math.round(100 * m.priced_count / m.station_count), n: m.station_count }))}</div>`;   // locations-only countries (0 priced) have their own wording
+  if (m.station_count >= 50 && m.priced_count > 0 && m.priced_count / m.station_count < 0.7) h += `<div><b>${esc(CNAMES[cc] || cc)}</b>: ${esc(t('covLow', { p: Math.round(100 * m.priced_count / m.station_count), n: m.station_count }))}</div>`;   // locations-only countries (0 priced) have their own wording
   if (Array.isArray(m.source_gap)) for (const g of m.source_gap) {
     if (!g || (g.fuel !== 'p95' && g.fuel !== 'diesel') || typeof g.median_pct !== 'number' || !isFinite(g.median_pct) || !(g.n > 0) || !g.primary || !g.other) continue;
     h += `<div>${esc(t('gapLine', { f: t(g.fuel === 'p95' ? 'gapP95' : 'gapDiesel'), n: g.n, o: g.other, p: g.primary, x: (g.median_pct > 0 ? '+' : '') + (+g.median_pct).toFixed(1) + '%' }))}</div>`;
@@ -9172,10 +9174,15 @@ function rtRouteCountries(pts, ccs) {
 
 async function rtGo(fromShare) {
   if (rt.busy) return;
-  if (fromShare !== true) { rt.shMsg = null; track('route_planned'); }
+  if (fromShare !== true) rt.shMsg = null;
   rt.fromTxt = document.getElementById('rt-from')?.value ?? rt.fromTxt;
   rt.toTxt = document.getElementById('rt-to')?.value ?? rt.toTxt;
-  if (!rt.fromTxt.trim() || !rt.toTxt.trim()) return;
+  if (!rt.fromTxt.trim() || !rt.toTxt.trim()) {   // say what is missing instead of doing nothing
+    const miss = document.getElementById(rt.fromTxt.trim() ? 'rt-to' : 'rt-from');
+    const o = document.getElementById('rt-out'); if (o) o.innerHTML = `<p class="empty" role="alert">${esc(t('rtPh'))}</p>`;
+    miss?.focus(); return;
+  }
+  if (fromShare !== true) track('route_planned');
   rt.vias.forEach((v, i) => { const el = document.getElementById('rt-via' + i); if (el) v.txt = el.value; });
   rt.vias = rt.vias.filter(v => v.txt.trim());             // an empty via field is simply not a via stop
   rt.busy = true; rt.res = null; document.getElementById('rt-go')?.setAttribute('disabled', '');
@@ -10103,6 +10110,7 @@ function rtRenderOut() {
 }
 function rtDraw(fit) {
   const R = rt.res; if (!R || R.error) return;
+  map.closePopup();
   if (rt.layer) map.removeLayer(rt.layer);
   const g = rt.layer = L.layerGroup().addTo(map);
   (R.alts || []).forEach((a, i) => L.polyline(a.pts, { color:'#7A8794', weight:4, opacity:.8, dashArray:'6 8' }).bindTooltip(t('rtAltName', { n: i + 2 }) + ' · ' + Math.round(a.km) + ' km').addTo(g));

@@ -302,9 +302,9 @@ body.hint-handle .panel.open .drag-handle::after { animation:handleNudge 1.1s ea
 .phead { padding:2px 16px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .phead h2 { font-size:1.05rem; font-weight:800; letter-spacing:-.01em; }
 .upd-row { padding:0 16px 6px; }
-.upd-line { background:none; border:none; font-size:.72rem; color:var(--sub); cursor:pointer; padding:6px 0; display:inline-flex; align-items:center; gap:5px; }
+.upd-line { background:none; border:none; font-size:.72rem; color:var(--sub); cursor:pointer; padding:12px 0; display:inline-flex; align-items:center; gap:5px; }
 .upd-line.old { color:var(--warn-t); }
-.sort-btn { background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--sub); font-size:.72rem; font-weight:600; min-height:32px; padding:0 10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+.sort-btn { background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--sub); font-size:.72rem; font-weight:600; min-height:40px; padding:0 10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
 #p-stations .panel-scroll, #p-search .panel-scroll { padding:0 12px 14px; }
 #p-compare .panel-scroll, #p-route .panel-scroll { padding:0 14px 16px; }
 #p-car .panel-scroll, #p-charge .panel-scroll, #p-filter .panel-scroll { padding:4px 14px 20px; }
@@ -366,7 +366,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .poll .po { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .poll .po button { background:var(--surf); border:1px solid var(--line); border-radius:999px; color:var(--ink); font-size:.82rem; font-weight:700; min-height:40px; padding:0 14px; cursor:pointer; }
 .poll .fbgo { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:999px; background:var(--acc-btn); color:var(--on-acc); font-size:.84rem; font-weight:800; text-decoration:none; }
-.poll .px { background:none; border:none; color:var(--sub); font-size:.8rem; font-weight:600; margin-top:6px; padding:0; min-height:32px; cursor:pointer; }
+.poll .px { background:none; border:none; color:var(--sub); font-size:.8rem; font-weight:600; margin-top:6px; padding:0 4px; min-height:40px; cursor:pointer; }
 .sec-h { font-size:.7rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--sub); padding:2px 4px 6px; }
 .nearby-summary { background:var(--acc-soft); border:1px solid var(--acc); border-radius:var(--r-m); padding:12px 14px; font-size:.8rem; display:flex; flex-direction:column; gap:3px; }
 .nearby-summary .ns-label { color:var(--acc-t); font-weight:800; font-size:.66rem; text-transform:uppercase; letter-spacing:.07em; }
@@ -520,7 +520,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .rt-xc { margin-top:12px; }
 .rt-xh { font-size:.86rem; font-weight:800; margin:0 0 2px; }
 .rt-fl { margin:8px 0 0; padding-left:18px; font-size:.76rem; color:var(--sub); line-height:1.5; }
-.rt-lnk { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-decoration:underline; cursor:pointer; min-height:24px; }
+.rt-lnk { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-decoration:underline; cursor:pointer; min-height:40px; }
 .rt-bk { margin-top:4px; }
 .rt-navb { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .rt-navb a, .rt-navb button { min-height:44px; padding:0 14px; border-radius:var(--r-s); border:1px solid var(--line); background:var(--surf2); color:var(--ink); font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; text-decoration:none; }
@@ -676,7 +676,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .tank-row { display:flex; gap:6px; }
 .tank-row button, .lang-btn, .theme-btn { flex:1; min-width:56px; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-s); min-height:44px; padding:0 6px; font-size:.84rem; font-weight:700; color:var(--sub); cursor:pointer; }
 .tank-row button.on, .lang-btn.on, .theme-btn.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
-.lang-row { display:flex; gap:6px; flex-wrap:wrap; }
+.lang-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:6px; }
 .brand-card { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-l); padding:14px 16px; margin:2px 0 6px; }
 .brand-card img { display:block; height:36px; width:auto; max-width:100%; }
 .brand-card p { margin-top:8px; font-size:.78rem; color:var(--sub); line-height:1.45; }
@@ -1199,6 +1199,6 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 <div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=926393b401"></script>
+<script src="app.js?v=38630bded5"></script>
 </body>
 </html>

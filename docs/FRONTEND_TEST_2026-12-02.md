@@ -1,0 +1,43 @@
+# Frontend test and usability list, 2026-12-02
+
+Live site https://eurofuelprices.com, in-app browser (Claude in Chrome was not connected), desktop 1024 px and phone 375x812. Code read: `web/app.js`. Nothing was changed in the repo except this file.
+Severity: H = user is blocked or misled, M = confusing or wrong, L = polish.
+
+## Issues, with the possible fix
+
+| ID | Sev | Finding (what I saw) | Possible fix |
+|---|---|---|---|
+| F1 | M | Route tab: "Plan my fuel stops" with empty From/To does nothing, no message (`rtGo`, `app.js:9178` returns silently). It also counts a `route_planned` event before the check (line 9175). | Show the existing "enter a place" style message and focus the empty field; move `track()` below the check. |
+| F2 | M | A station popup stays open after other actions. After planning Malmö to Hamburg the Costco popup was still on the map at y = -328 px (half off-screen). It also stays open when switching Route, Trip, Charge and My car. | Close the popup in `goTab()` and at the start of `rtDraw()`. |
+| F3 | M | Poll card "What do you mainly use this app for?" and its five answers are hard-coded English (`app.js:226`). It stays English in DE, SV, FR, ES, IT, NL. | Move the strings into the i18n table. |
+| F4 | M | "Cheapest in view" and the top list entry for Sweden is "Costco (medlemskap krävs)", a members-only store, 16.89 SEK, community-reported, 22 h old. A price most people cannot use is the headline. | Exclude members-only stations from the headline and "cheapest" ranking (or add a "members only" badge and rank them after open stations). Needs a flag in the data (name contains "medlemskap" today). |
+| F5 | M | Stale-looking freshness: "Updated 19 min ago" right after load, "Updated 3 h ago" a few minutes later in the same session. Two different timestamps (global meta vs the country file) are shown under one label. | Use one clock for the "Updated" line (oldest country file in view), or label it per country. |
+| F6 | L | List note "Only 53 % of the 4088 stations here have a price listed" says "here" but 4088 is the whole country while the list shows the 78 stations in view. | Say "in Sweden", or count the stations in view. |
+| F7 | L | Station name and subtitle repeat the place: "Costco ... · Arlöv: Vassvägen 27, Malmö" with "Malmö · bensinpriser.nu" below, and the popup shows "Malmö" twice. | De-duplicate city in the title builder when it is already in the address string. |
+| F8 | L | Browser Back leaves the site from any open tab or sheet (history length stays 1 and the hash never changes). Known open item from 2026-10-08. | `history.pushState` on sheet open, close the sheet on `popstate`. Needs a real-phone test. |
+| F9 | L | Language buttons: "NL" is 398 px wide, the other six are 61 px (it wraps to its own full-width row). | Use a grid with equal columns, or `flex: 0 0 auto` on the last item. |
+| F10 | L | Small tap targets on phone: "In view" sort 78x32, "Updated" 120x26, "Not now" 51x32, "Set your car in My car" link 24 px high. Rest are 40-46 px. | Add padding or `min-height: 40px`. |
+| F11 | L | Country view on phone: price labels overlap each other and the map controls (Sweden, Denmark) and some are clipped at the edge. | Collision-aware label hiding at low zoom, or show only the quintile dot below a zoom level. |
+| F12 | L | `about.html`, `privacy.html`, `embed.html` exist in English only while the app has 7 languages. Public footer "Sources" opens `admin.html` ("Data Health Dashboard", no description, no h1, `Disallow` in robots.txt). | Rename the link to "Data sources" or point it to a public page; translate privacy at least into SV and DE. |
+| F13 | L | `#ns-go` (the Go button in the near-me search) has no text and no `aria-label`, width 0 at the time of testing. | Add `aria-label`; confirm it is intentionally hidden. |
+| F14 | L | The route line is hard to see on the map because price tags cover it (Malmö to Hamburg, route path exists, colour #0B8F6E). | Hide tags that are more than ~1 km from the route while a route is shown, or draw the line with a white casing and put it above the tags. |
+| F15 | L | The 26 % of the screen to the right of the start screen on desktop is a blurred map, while the left list is already usable behind the overlay, so there are two competing entry points. | Decision, not a bug. |
+
+## What worked (no issue found)
+
+- Page load, 70 requests, all 200. Console: no JS error, no unhandled rejection in any tab. The single 404 in the console was my own probe URL.
+- All 10 links on the home page and every internal link on about, privacy, admin, embed and widget return 200. External links not fetched (CORS), only their form checked: all `target="_blank"` links have `noopener`.
+- `robots.txt`, `sitemap.xml`, `sitemap-seo.xml`, `manifest.json`, `sw.js`, `llms.txt`, icons, `og-image.png`: all 200. 404 page works.
+- Start screen, search autocomplete (Malmö: place, stations, address), tabs List, Route, Trip, Charge, My car, Filter all open. Station card to popup to "Go" gives the navigation chooser (Google, Waze, HERE, Copy address, remember choice, Cancel).
+- "Use my location" with permission denied shows a clear in-list message, no alert.
+- Route Malmö to Hamburg: 4 h 41 min, fuel plan, total with fares, details fold. No error.
+- Language switch EN, DE, SV, FR, ES, IT, NL: no error; only F3 is untranslated. No horizontal overflow at 375 px. Font size in inputs is 16 px (no iOS zoom).
+- Country list has 45 entries, each with data (IL 1,253, GL 43, TR 5,858).
+
+## Not tested (be aware)
+
+- Real phone, real GPS ("Use my location" granted), Apple Maps/geo link on iOS.
+- Favourites (Saved) persistence across reloads, share links `?s=`, report button, install helper, pull-to-refresh.
+- Start screen car-type picks (Petrol, Hybrid, Plug-in, Electric) and tank buttons, the My car form with a real model, Charge flow, Trip "Border run".
+- Dark theme visually, other 5 languages visually (only strings), tablet width, keyboard-only navigation and screen reader.
+- Route with stops, ferry routes, long routes through countries that load slowly.
