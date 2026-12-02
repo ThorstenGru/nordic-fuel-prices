@@ -322,6 +322,16 @@ Object.assign(I18N.sv, {rtSum0:'Inget bränslestopp behövs', rtSumStops1:'1 sto
 Object.assign(I18N.de, {rtSum0:'Kein Tankstopp nötig', rtSumStops1:'1 Stopp', rtSumStopsN:'{n} Stopps', rtSumSave:'ca. {s} sparen', rtLitresLbl:'Liter an diesem Stopp', rtAdjNote:'Du hast den Plan geändert, er ist nicht mehr der optimierte.', rtAdjLow:'Ankunft oder ein Stopp liegt unter deiner Reserve.', rtAdjReset:'Zurück zum optimierten Plan', rtChange:'Stopp ändern', rtChangeH:'Andere Tankstellen nahe diesem Stopp', rtChangeNone:'Keine andere Tankstelle mit Preis im Umkreis von 40 km auf dieser Strecke.', rtCtyH:'Spritpreis nach Land', rtCtyCheap:'Am günstigsten hier: {c}.', rtDayH:'An welchem Tag tanken?', rtDayLine:'Tanken am {a} statt am {b} ist für diesen Plan typischerweise etwa {e} günstiger (durchschnittliches Tagesmuster).', rtDayFlat:'Der Wochentag ändert den Preis auf dieser Route kaum (unter {e}).', rtDayNote:'Auf Basis früherer Preismuster in {c}; keine Daten für die übrigen Stopps.', rtDayHrs:'Längste Fahrt pro Tag', rtDayOff:'Keine Grenze', rtNightH:'Tag für Tag', rtNightDay:'Tag {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'Sprit {c}', rtNightNear:'bei {c}', rtNightKmAt:'bei km {k}', rtNightNote:'Fahrzeit plus ca. {m} Min. je Tankstopp. Übernachtungsorte sind nur ein Anhaltspunkt; keine Hotelpreise.', rtPrev:'Als du diese Route zuletzt geplant hast ({a}), kostete der Sprit ca. {o}; jetzt {n} ({d}).', rtPrevSame:'Als du diese Route zuletzt geplant hast ({a}), kostete der Sprit etwa so viel wie jetzt ({n}).',});
 Object.assign(I18N.fr, {rtSum0:'Aucun arrêt carburant nécessaire', rtSumStops1:'1 arrêt', rtSumStopsN:'{n} arrêts', rtSumSave:'économie d’environ {s}', rtLitresLbl:'Litres à cet arrêt', rtAdjNote:'Vous avez modifié ce plan : ce n’est plus le plan optimisé.', rtAdjLow:'L’arrivée ou un arrêt passe sous votre réserve.', rtAdjReset:'Revenir au plan optimisé', rtChange:'Changer d’arrêt', rtChangeH:'Autres stations près de cet arrêt', rtChangeNone:'Aucune autre station avec prix à moins de 40 km sur ce tronçon.', rtCtyH:'Prix du carburant par pays', rtCtyCheap:'Le moins cher ici : {c}.', rtDayH:'Quel jour faire le plein ?', rtDayLine:'Faire le plein le {a} plutôt que le {b} coûte en général environ {e} de moins pour ce plan (profil moyen en journée).', rtDayFlat:'Le jour de la semaine change à peine le prix sur cet itinéraire (moins de {e}).', rtDayNote:'D’après les profils de prix passés en {c} ; pas de données pour les autres arrêts.', rtDayHrs:'Conduite maximale par jour', rtDayOff:'Sans limite', rtNightH:'Jour par jour', rtNightDay:'Jour {n} : {a} → {b} · {k} km · {t}', rtNightFuel:'carburant {c}', rtNightNear:'près de {c}', rtNightKmAt:'au km {k}', rtNightNote:'Temps de conduite plus environ {m} min par arrêt carburant. Les étapes de nuit ne sont qu’indicatives ; pas de prix d’hôtel.', rtPrev:'La dernière fois que vous avez planifié cet itinéraire ({a}), le carburant coûtait environ {o} ; maintenant {n} ({d}).', rtPrevSame:'La dernière fois que vous avez planifié cet itinéraire ({a}), le carburant coûtait à peu près autant qu’aujourd’hui ({n}).',});
 Object.assign(I18N.es, {rtSum0:'No hace falta parar a repostar', rtSumStops1:'1 parada', rtSumStopsN:'{n} paradas', rtSumSave:'ahorro de unos {s}', rtLitresLbl:'Litros en esta parada', rtAdjNote:'Has cambiado el plan; ya no es el optimizado.', rtAdjLow:'La llegada o una parada queda por debajo de tu reserva.', rtAdjReset:'Volver al plan optimizado', rtChange:'Cambiar parada', rtChangeH:'Otras gasolineras cerca de esta parada', rtChangeNone:'No hay otra gasolinera con precio a menos de 40 km en este tramo.', rtCtyH:'Precio del combustible por país', rtCtyCheap:'Más barato aquí: {c}.', rtDayH:'¿Qué día repostar?', rtDayLine:'Repostar el {a} en lugar del {b} suele costar unos {e} menos con este plan (patrón medio diurno).', rtDayFlat:'El día de la semana apenas cambia el precio en esta ruta (menos de {e}).', rtDayNote:'Según patrones de precios pasados en {c}; sin datos para las demás paradas.', rtDayHrs:'Máximo de conducción al día', rtDayOff:'Sin límite', rtNightH:'Día a día', rtNightDay:'Día {n}: {a} → {b} · {k} km · {t}', rtNightFuel:'combustible {c}', rtNightNear:'cerca de {c}', rtNightKmAt:'en el km {k}', rtNightNote:'Tiempo de conducción más unos {m} min por parada de repostaje. Los lugares de pernocta son solo orientativos; sin precios de hotel.', rtPrev:'La última vez que planificaste esta ruta ({a}) el combustible costó unos {o}; ahora {n} ({d}).', rtPrevSame:'La última vez que planificaste esta ruta ({a}) el combustible costó más o menos lo mismo que ahora ({n}).',});
+Object.assign(I18N.en, {rtTerrSet:'Terrain and weather', rtTerrOnL:'On', rtTerrOffL:'Off', rtTerrHint:'Adds climbs, temperature and wind to the fuel use. Elevation from the OpenStreetMap routing server, weather from the MET Norway forecast. Needs a connection; if it fails, the plain model is used.', rtTerrNone:'Terrain and weather could not be loaded, so the plan uses the plain model.', rtTerrH:'Terrain and weather', rtTerrLine:'Fuel use changes by about {p} %:', rtTerrClimb:'climbs {a} m, descents {d} m', rtTerrHead:'headwind {k} km/h', rtTerrTail:'tailwind {k} km/h', rtTerrCalm:'little wind',});
+Object.assign(I18N.sv, {rtTerrSet:'Terräng och väder', rtTerrOnL:'På', rtTerrOffL:'Av', rtTerrHint:'Lägger till stigningar, temperatur och vind i bränsleförbrukningen. Höjddata från OpenStreetMaps ruttserver, väder från MET Norways prognos. Kräver uppkoppling; om det misslyckas används den enkla modellen.', rtTerrNone:'Terräng och väder kunde inte hämtas, så planen använder den enkla modellen.', rtTerrH:'Terräng och väder', rtTerrLine:'Bränsleförbrukningen ändras med ca {p} %:', rtTerrClimb:'stigning {a} m, nedförsbacke {d} m', rtTerrHead:'motvind {k} km/h', rtTerrTail:'medvind {k} km/h', rtTerrCalm:'lite vind',});
+Object.assign(I18N.de, {rtTerrSet:'Gelände und Wetter', rtTerrOnL:'An', rtTerrOffL:'Aus', rtTerrHint:'Berücksichtigt Steigungen, Temperatur und Wind beim Verbrauch. Höhen vom OpenStreetMap-Routingserver, Wetter von der MET-Norway-Vorhersage. Braucht eine Verbindung; sonst wird das einfache Modell verwendet.', rtTerrNone:'Gelände und Wetter konnten nicht geladen werden, der Plan nutzt das einfache Modell.', rtTerrH:'Gelände und Wetter', rtTerrLine:'Der Verbrauch ändert sich um etwa {p} %:', rtTerrClimb:'Anstiege {a} m, Gefälle {d} m', rtTerrHead:'Gegenwind {k} km/h', rtTerrTail:'Rückenwind {k} km/h', rtTerrCalm:'wenig Wind',});
+Object.assign(I18N.fr, {rtTerrSet:'Relief et météo', rtTerrOnL:'Oui', rtTerrOffL:'Non', rtTerrHint:'Ajoute les montées, la température et le vent à la consommation. Altitudes du serveur d’itinéraires OpenStreetMap, météo des prévisions MET Norway. Nécessite une connexion ; sinon le modèle simple est utilisé.', rtTerrNone:'Le relief et la météo n’ont pas pu être chargés ; le plan utilise le modèle simple.', rtTerrH:'Relief et météo', rtTerrLine:'La consommation change d’environ {p} % :', rtTerrClimb:'montées {a} m, descentes {d} m', rtTerrHead:'vent de face {k} km/h', rtTerrTail:'vent arrière {k} km/h', rtTerrCalm:'peu de vent',});
+Object.assign(I18N.es, {rtTerrSet:'Relieve y tiempo', rtTerrOnL:'Sí', rtTerrOffL:'No', rtTerrHint:'Añade subidas, temperatura y viento al consumo. Altitudes del servidor de rutas de OpenStreetMap, tiempo de la previsión de MET Norway. Necesita conexión; si falla, se usa el modelo simple.', rtTerrNone:'No se pudieron cargar el relieve y el tiempo; el plan usa el modelo simple.', rtTerrH:'Relieve y tiempo', rtTerrLine:'El consumo cambia en torno a un {p} %:', rtTerrClimb:'subidas {a} m, bajadas {d} m', rtTerrHead:'viento de frente {k} km/h', rtTerrTail:'viento a favor {k} km/h', rtTerrCalm:'poco viento',});
+Object.assign(I18N.en, {rtFiltH:'Station filters', rtFiltOnly:'Only these brands (comma-separated)', rtFiltSkip:'Skip these brands (comma-separated)', rtFiltDet:'Longest detour to a pump (there and back)', rtFiltOff:'No limit', rtFiltNote:'{n} pumps near the route are hidden by your filters.',});
+Object.assign(I18N.sv, {rtFiltH:'Stationsfilter', rtFiltOnly:'Bara dessa märken (kommaseparerat)', rtFiltSkip:'Hoppa över dessa märken (kommaseparerat)', rtFiltDet:'Längsta avstickare till en mack (tur och retur)', rtFiltOff:'Ingen gräns', rtFiltNote:'{n} mackar nära rutten är dolda av dina filter.',});
+Object.assign(I18N.de, {rtFiltH:'Tankstellenfilter', rtFiltOnly:'Nur diese Marken (durch Komma getrennt)', rtFiltSkip:'Diese Marken auslassen (durch Komma getrennt)', rtFiltDet:'Längster Umweg zu einer Tankstelle (hin und zurück)', rtFiltOff:'Keine Grenze', rtFiltNote:'{n} Tankstellen an der Route sind durch deine Filter ausgeblendet.',});
+Object.assign(I18N.fr, {rtFiltH:'Filtres de stations', rtFiltOnly:'Uniquement ces enseignes (séparées par des virgules)', rtFiltSkip:'Exclure ces enseignes (séparées par des virgules)', rtFiltDet:'Détour maximal vers une station (aller-retour)', rtFiltOff:'Sans limite', rtFiltNote:'{n} stations proches de l’itinéraire sont masquées par vos filtres.',});
+Object.assign(I18N.es, {rtFiltH:'Filtros de gasolineras', rtFiltOnly:'Solo estas marcas (separadas por comas)', rtFiltSkip:'Omitir estas marcas (separadas por comas)', rtFiltDet:'Desvío máximo a una gasolinera (ida y vuelta)', rtFiltOff:'Sin límite', rtFiltNote:'{n} gasolineras cercanas a la ruta están ocultas por tus filtros.',});
 Object.assign(I18N.en, {rtLoadH:'Extra load on the car', rtLoad_box:'Roof box', rtLoad_trailer:'Trailer', rtLoad_winter:'Winter conditions', rtLoad_ac:'Air-conditioning', rtLoadHint:'Rule-of-thumb additions to consumption; your real values may differ.', rtLoadOn:'Now +{p} % in total.', rtDiscH:'Your fuel cards', rtDiscBrand:'Brand (e.g. Circle K)', rtDiscAmt:'Off per litre', rtDiscAdd:'Add card', rtDiscDel:'Remove this card', rtDiscHint:'Discount per litre in hundredths of the pump currency (25 = 25 öre or 25 cents). The plan uses the price after the discount; prices shown at the pump stay as listed. Stored on this device only.', rtDiscTag:'your card −{c} per litre', rtVarH:'Other ways to plan this trip', rtVar_cheap:'Cheapest fuel', rtVar_fewest:'Fewest stops', rtVar_near:'Least detour', rtVarKm:'{k} km detour', rtVarUse:'Use this plan', rtVarOn:'In use', rtVarSame:'The other goals (fewest stops, least detour) give the same plan on this route.',});
 Object.assign(I18N.sv, {rtLoadH:'Extra last på bilen', rtLoad_box:'Takbox', rtLoad_trailer:'Släp', rtLoad_winter:'Vinterförhållanden', rtLoad_ac:'AC', rtLoadHint:'Tumregler för påslag på förbrukningen; dina verkliga värden kan avvika.', rtLoadOn:'Nu totalt +{p} %.', rtDiscH:'Dina bränslekort', rtDiscBrand:'Märke (t.ex. Circle K)', rtDiscAmt:'Rabatt per liter', rtDiscAdd:'Lägg till kort', rtDiscDel:'Ta bort kortet', rtDiscHint:'Rabatt per liter i hundradelar av pumpens valuta (25 = 25 öre eller 25 cent). Planen räknar med priset efter rabatt; priser vid pumpen visas som listade. Sparas bara på den här enheten.', rtDiscTag:'ditt kort −{c} per liter', rtVarH:'Andra sätt att planera resan', rtVar_cheap:'Billigast bränsle', rtVar_fewest:'Färst stopp', rtVar_near:'Minst avstickare', rtVarKm:'{k} km avstickare', rtVarUse:'Använd den här planen', rtVarOn:'Används', rtVarSame:'De andra målen (färst stopp, minst avstickare) ger samma plan på den här rutten.',});
 Object.assign(I18N.de, {rtLoadH:'Zusatzlast am Auto', rtLoad_box:'Dachbox', rtLoad_trailer:'Anhänger', rtLoad_winter:'Winterbedingungen', rtLoad_ac:'Klimaanlage', rtLoadHint:'Faustwerte als Aufschlag auf den Verbrauch; deine echten Werte können abweichen.', rtLoadOn:'Jetzt insgesamt +{p} %.', rtDiscH:'Deine Tankkarten', rtDiscBrand:'Marke (z. B. Circle K)', rtDiscAmt:'Rabatt pro Liter', rtDiscAdd:'Karte hinzufügen', rtDiscDel:'Diese Karte entfernen', rtDiscHint:'Rabatt pro Liter in Hundertsteln der Währung der Tankstelle (25 = 25 Öre oder 25 Cent). Der Plan rechnet mit dem Preis nach Rabatt; die Preise an der Säule bleiben wie gelistet. Nur auf diesem Gerät gespeichert.', rtDiscTag:'deine Karte −{c} pro Liter', rtVarH:'Andere Arten, die Fahrt zu planen', rtVar_cheap:'Günstigster Sprit', rtVar_fewest:'Wenigste Stopps', rtVar_near:'Kleinster Umweg', rtVarKm:'{k} km Umweg', rtVarUse:'Diesen Plan nutzen', rtVarOn:'In Benutzung', rtVarSame:'Die anderen Ziele (wenigste Stopps, kleinster Umweg) ergeben auf dieser Route denselben Plan.',});
@@ -6143,7 +6153,7 @@ async function cheapestInView() {
 // country files already in the browser. Ranking = price incl. estimated detour fuel; display = "below route median".
 // ════════════════════════════════════════════════════
 // acpOv: a public AC price taken from a shared plan link; it wins over My car's own price for this session only and is never saved
-const rt = { loads:[], dayH:0, edit:null, editList:null, acpOv:null, shMsg:null, from:null, to:null, fromTxt:'', toTxt:'', vias:[], w:3, hideUnknown:false, fill:'full', fuelPct:100, battPct:100, reserve:null, cruise:null, vot:0, destChg:false, asmOpen:false, detOpen:false, res:null, busy:false, status:'', pick:null, layer:null };
+const rt = { terrOn:1, maxDet:0, filt:store.get('efp_rt_filt', { only: '', skip: '' }), loads:[], dayH:0, edit:null, editList:null, acpOv:null, shMsg:null, from:null, to:null, fromTxt:'', toTxt:'', vias:[], w:3, hideUnknown:false, fill:'full', fuelPct:100, battPct:100, reserve:null, cruise:null, vot:0, destChg:false, asmOpen:false, detOpen:false, res:null, busy:false, status:'', pick:null, layer:null };
 const RT_MAX_VIAS = 4, RT_RECENT_KEY = 'efp_rt_recent', RT_DISC_KEY = 'efp_rt_disc';
 const RT_LOADS = { box: 0.10, trailer: 0.25, winter: 0.07, ac: 0.04 };   // rule-of-thumb additions to consumption (estimates, shown as such)
 const rtLoadF = () => 1 + rt.loads.reduce((a, k) => a + (RT_LOADS[k] || 0), 0);
@@ -6316,6 +6326,7 @@ function rtMakePlan(inp) {
   const o = inp.o, asm = inp.asm || {}, vot = asm.vot || 0, ref = inp.ref;
   const raw = inp.segs && inp.segs.length ? inp.segs : [{ km: o.km, min: inp.min || 0, flat: true }];
   const segs = rtSegs(raw, asm.cruise || null);
+  if (inp.terr) rtTerrApply(segs, inp.terr);
   const mid = rtProfile(segs, o, 1), hi = rtProfile(segs, o, 1 + RT_MARGIN), lo = rtProfile(segs, o, 1 - RT_MARGIN);
   const minFill = rtMinFill(o.tank), tot = mid.total;
   const stopX = (inp.stopEur ?? RT_STOP_EUR) + vot * RT_STOP_MIN / 60;
@@ -6766,7 +6777,7 @@ function renderRoute() {
           <p class="mc-hint">${t('rtSpeedH')}</p><div id="rt-spd-out">${rtSpeedLine(rt.res)}</div>
           <label>${t('rtVot')}</label><div class="tchips">${[0, 10, 20, 40].map(v => chip('vot', v, rt.vot === v, v ? rtM(v) + '/h' : t('rtVotOff'))).join('')}</div>
           <p class="mc-hint">${t('rtVotH')}</p>
-          <label>${t('rtDayHrs')}</label><div class="tchips">${[0, 6, 8, 10].map(v => chip('dayH', v, (rt.dayH || 0) === v, v ? v + ' h' : t('rtDayOff'))).join('')}</div>` + rtLoadHtml() + rtDiscHtml()
+          <label>${t('rtDayHrs')}</label><div class="tchips">${[0, 6, 8, 10].map(v => chip('dayH', v, (rt.dayH || 0) === v, v ? v + ' h' : t('rtDayOff'))).join('')}</div>` + rtLoadHtml() + rtDiscHtml() + rtFiltHtml() + rtTerrSetHtml()
           + (o.phev ? `<label class="nav-rem"><input type="checkbox" data-k="destChg" data-v="${rt.destChg}" ${rt.destChg ? 'checked' : ''} data-on-change="rtSet('destChg',this.checked)"> <span>${t('rtDestChg')}</span></label><p class="mc-hint">${t('rtDestChgH')}</p>` : '') + `</details>`; })()}
       <button class="rt-go" id="rt-go" data-on-click="rtGo()" ${rt.busy ? 'disabled' : ''}>${ico('search')} ${t('rtGo')}</button>
     </div>
@@ -6904,7 +6915,7 @@ async function rtGo(fromShare) {
     const missing = needAll.filter(cc => !loaded.has(cc));   // a data file that failed to load must not look like "no pump near the route"
     rt.res = { pts, km: rte.km, min: rte.min, segs: rte.segs || null, ferry: rte.ferry, toll: !!rte.toll, via: rte.via, fb: !!rte.fb, countries: need, fuel: rtFuelKey(), alts, missing, dataFail: !!needAll.length && missing.length === needAll.length };
     rt.res.cc = rtRouteCountries(pts, needAll); alts.forEach(x => { x.cc = rtRouteCountries(x.pts, needAll); });
-    await Promise.all([rtFaresLoad(), rtCyclesLoad()]);    // neither throws: null when a file cannot be loaded
+    await Promise.all([rtFaresLoad(), rtCyclesLoad(), rt.terrOn ? rtTerrLoad(rt.res).then(t => { rt.res.terr = t; rt.res.terrTried = true; }) : 0]);    // neither throws: null when a file cannot be loaded
     rtCorridor();
     rtRank();
     rtDraw(true); rtRecentSave();
@@ -7002,13 +7013,13 @@ function rtPlanNow(rows) {
   // "dated" counts REAL source timestamps only: German pumps read from the official feed carry checked_at (a read time) and must not
   // tip the whole country into "has dated pumps", which would stop the planner from using the undated ANWB pumps around them
   for (const r of rows) { const d = dated[r.s.country] ??= { n: 0, k: 0 }; d.n++; if (r.p.updated_at) d.k++; }
-  const cands = rows.map(r => ({ id: r.s.id, s: r.s, p: r.p, along: r.along, eur: r.eur, detourKm: r.detourKm, age: r.age,
+  const cands = rows.filter(r => !r.out).map(r => ({ id: r.s.id, s: r.s, p: r.p, along: r.along, eur: r.eur, detourKm: r.detourKm, age: r.age,
     unc: r.age == null ? rtUnc(r.s.country, R.fuel) : null,
     cu: dated[r.s.country].k / dated[r.s.country].n < 0.1,
     tier: rtTier({ age: r.age, ps: r.s.ps, sus: suspectLow(r.s.country, r.p), stale: R.stale.includes(r.s.country) }) }));
   // fuel left on arrival is worth the cheapest trusted pump at the destination (the car gets filled there anyway): so the plan buys on the route only when that is cheaper than at the destination
   R.dest = cands.filter(c => c.tier === 0 && c.along >= o.km - 10).sort((a, b) => a.eur - b.eur)[0] || null;
-  R.planArgs = { o, segs: R.segs, min: R.min, cands, ref, asm, endEur: R.dest ? R.dest.eur : 0 }; R.vars = null; R.varSel = 'cheap';
+  R.planArgs = { o, segs: R.segs, min: R.min, cands, ref, asm, endEur: R.dest ? R.dest.eur : 0, terr: rt.terrOn && R.terr ? R.terr : null }; R.vars = null; R.varSel = 'cheap';
   R.plan = rtMakePlan(R.planArgs);
   R.speed = ref != null ? rtSpeedCmp(R.segs, o, ref, rt.cruise) : null;
   R.priced = cands;                      // wave 2: every priced pump near the route (tier, along, eur, detourKm, s) for the border tip
@@ -7044,9 +7055,10 @@ function rtRank() {
     const cc = c.s.country;
     if (!(cc in rates)) rates[cc] = rtRate(cc);
     const rate = rates[cc]; if (!rate) continue;
-    rows.push({ ...c, eur: (c.p.price - rtDisc(c.s) / 100) * rate, age, detourKm: 2 * c.off * ROAD_FACTOR });
+    const dk = 2 * c.off * ROAD_FACTOR, out = !rtFiltOk(c.s) || (rt.maxDet > 0 && dk > rt.maxDet);
+    rows.push({ ...c, eur: (c.p.price - rtDisc(c.s) / 100) * rate, age, detourKm: dk, out });
   }
-  R.stale = [...stale]; R.best = null;
+  R.stale = [...stale]; R.best = null; R.nOut = rows.filter(r => r.out).length;
   if (!rows.length) { R.rows = []; R.median = null; R.nRows = 0; R.beyond = 0; rtPlanNow(rows); rtRenderOut(); rtDraw(false); return; }
   R.median = rtMedian(rows.map(r => r.eur));
   const refB = {}, ok = [];                                  // shortcut: reference price per 20 km bucket (not an exact +/-100 km window per pump)
@@ -7055,7 +7067,7 @@ function rtRank() {
     Object.assign(r, rtCand(o, r.along, r.detourKm, r.eur, refB[b]), { ref: refB[b] });
     r.tier = rtTier({ age: r.age, ps: r.s.ps, sus: suspectLow(r.s.country, r.p), stale: stale.has(r.s.country) });
     r.why = r.s.ps ? 'rtWhyPs' : suspectLow(r.s.country, r.p) ? 'rtWhySus' : stale.has(r.s.country) ? 'rtWhyCty' : r.age != null && r.age > 48 ? 'rtWhyAge' : '';
-    if (r.reachable) ok.push(r); else beyond++;
+    if (r.out) continue; if (r.reachable) ok.push(r); else beyond++;
   }
   R.beyond = beyond;
   // trusted and dated first, then unknown age, then not verified; within a tier the biggest net saving first (detour already netted off)
@@ -7072,7 +7084,7 @@ function rtRank() {
   rtRenderOut(); rtDraw(false);
 }
 // Plan card. Waves 2 and 3 fill the containers #rt-x-strip, -cost, -alts, -tank, -dep, -nav, -ac by setting rtExtras.<name> = (R, plan) => html
-const rtX = ['nav', 'cost', 'costd', 'navd', 'night', 'tank', 'dep', 'day', 'alts', 'var', 'strip', 'cty', 'ac', 'chg'], rtXMore = 2, rtExtras = {};   // the first two (trip total, navigation buttons) stay in view; the rest sit in the one Details fold
+const rtX = ['nav', 'cost', 'costd', 'navd', 'night', 'terr', 'tank', 'dep', 'day', 'alts', 'var', 'strip', 'cty', 'ac', 'chg'], rtXMore = 2, rtExtras = {};   // the first two (trip total, navigation buttons) stay in view; the rest sit in the one Details fold
 const rtLet = i => 'ABC'[i] || String(i + 1);
 const rtL0 = v => Math.max(0, Math.round(v));
 const rtHm = m => { const h = Math.floor(Math.round(m) / 60), r = Math.round(m) % 60; return (h ? h + ' h ' : '') + r + ' min'; };
@@ -7270,7 +7282,7 @@ function rtDepHtml(R, P) {
   const hh = x => String(x % 24).padStart(2, '0') + ':00', day = new Date(2024, 0, 1 + h.wd).toLocaleDateString(lang, { weekday: 'long' });
   return `<div class="rt-xc"><p class="rt-tip">${t('rtDep', { d: day + ' ' + hh(h.hr) + '–' + hh(h.hr + h.width), c: CNAMES[cc] || cc, f: t(R.fuel === 'DIESEL' ? 'rtFuelDiesel' : 'rtFuelPetrol'), p: dec(Math.abs(h.lvl).toFixed(1)) })}</p></div>`;
 }
-Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, false), navd: (R, P) => rtNavHtml(R, P, true), ac: rtAcHtml, dep: rtDepHtml, day: rtDayHtml, var: rtVarHtml, cty: rtCtyHtml, night: rtNightHtml });
+Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, false), navd: (R, P) => rtNavHtml(R, P, true), ac: rtAcHtml, dep: rtDepHtml, day: rtDayHtml, var: rtVarHtml, terr: rtTerrHtml, cty: rtCtyHtml, night: rtNightHtml });
 // ── Charging posts (Type 2): map layer, sheet, list near the destination. Posts: data/ev_<cc>.json (src/chargers.py, docs/CHARGERS_PIPELINE.md). Prices: web/ac_tariffs.json (docs/AC_TARIFFS.md), never from the post data. ──
 const CHG_CC = ['SE', 'NO', 'DK', 'DE', 'NL', 'BE', 'IE', 'IS', 'FR', 'GB'];                 // countries that have a data file: add one here when src/chargers.py gains it
 const CHG_ZOOM = 11, CHG_MAX_MARKERS = 400;
@@ -7682,6 +7694,94 @@ function rtVarHtml(R, P) {
     return `<div class="rt-var"><b>${t('rtVar_' + k)}</b><span>${[n ? t(n === 1 ? 'rtSumStops1' : 'rtSumStopsN', { n }) : t('rtSum0'), n ? rtRng(p.fuelCost.lo, p.fuelCost.hi) : '', t('rtVarKm', { k: km < 1 ? '<1' : Math.round(km * 10) / 10 }), rtHm(p.time.totalMin)].filter(Boolean).map(esc).join(' · ')}</span>${on ? `<em>${t('rtVarOn')}</em>` : `<button type="button" class="rt-lnk" data-on-click="rtUseVar('${k}')">${t('rtVarUse')}</button>`}</div>`; };
   return `<div class="rt-xc"><h4 class="rt-xh">${t('rtVarH')}</h4>${ks.map(row).join('')}</div>`;
 }
+// ── Route: station filters (brand and detour). Hidden pumps still count for the route's median price; they are only not offered. ──
+const rtBrandList = v => String(v || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+function rtFiltOk(st) {
+  const nm = ((st.brand || '') + ' ' + (st.name || '')).toLowerCase(), only = rtBrandList(rt.filt.only), skip = rtBrandList(rt.filt.skip);
+  return (!only.length || only.some(b => nm.includes(b))) && !skip.some(b => nm.includes(b));
+}
+function rtFilt(k, v) {
+  rt.filt = { ...rt.filt, [k]: String(v || '').slice(0, 120) }; store.set('efp_rt_filt', rt.filt);
+  if (rt.res && rt.res.cands) rtRank();
+}
+function rtFiltHtml() {
+  return `<label>${t('rtFiltH')}</label>
+    <div class="rt-field"><input autocomplete="off" maxlength="120" value="${esc(rt.filt.only)}" placeholder="${esc(t('rtFiltOnly'))}" aria-label="${esc(t('rtFiltOnly'))}" data-on-change="rtFilt('only',this.value)"></div>
+    <div class="rt-field"><input autocomplete="off" maxlength="120" value="${esc(rt.filt.skip)}" placeholder="${esc(t('rtFiltSkip'))}" aria-label="${esc(t('rtFiltSkip'))}" data-on-change="rtFilt('skip',this.value)"></div>
+    <label>${t('rtFiltDet')}</label><div class="tchips">${[0, 2, 4, 8].map(v => `<button class="${(rt.maxDet || 0) === v ? 'on' : ''}" data-k="maxDet" data-v="${v}" aria-pressed="${(rt.maxDet || 0) === v}" data-on-click="rtSet('maxDet',${v})">${v ? v + ' km' : t('rtFiltOff')}</button>`).join('')}</div>`;
+}
+// ── Route: terrain and weather. Climbs, temperature and wind change the fuel use; the planner gets the changed energy per segment. ──
+// Elevation: Valhalla /height (OpenStreetMap routing server, one request). Weather: MET Norway Locationforecast (free, also commercial, CORS open), a handful of points, forecast for the hour you pass. All estimates; any failure = the plain model.
+const RT_CLIMB_L_PER_M = 0.002, RT_DESC_BACK = 0.3;          // litres of petrol per metre climbed at 7 L/100 km (a 1.6 t car: m*g*h / (32 MJ/L * ~25 %)), 30 % of it comes back on the way down
+const RT_HILL_BASE = 3;                                        // m of climb (and of descent) per km that a normal consumption figure already includes
+const rtTerrCache = new Map();
+function rtBearing(a, b) { const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+async function rtTerrLoad(R) {
+  try {
+    const pts = R.pts, cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+    const tot = cum[cum.length - 1] || 1, sc = R.km / tot, at = km => { let i = 1; while (i < cum.length - 1 && cum[i] < km / sc) i++; return i; };
+    const ne = Math.min(290, Math.max(2, Math.ceil(R.km / 10))), el = [];
+    for (let k = 0; k <= ne; k++) { const i = at(k / ne * R.km); el.push({ km: k / ne * R.km, ll: pts[Math.min(i, pts.length - 1)] }); }
+    const nw = Math.min(16, Math.max(1, Math.ceil(R.km / 120))), wx = [];
+    for (let k = 0; k < nw; k++) { const km = (k + 0.5) / nw * R.km, i = at(km); wx.push({ km, ll: pts[i], br: rtBearing(pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]) }); }
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+    const hP = fetch(VALHALLA.replace(/route$/, 'height'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ range: false, shape: el.map(x => ({ lat: +x.ll[0].toFixed(5), lon: +x.ll[1].toFixed(5) })) }), signal: ctl.signal })
+      .then(r => r.ok ? r.json() : null).then(j => j && Array.isArray(j.height) && j.height.length === el.length ? j.height : null).catch(() => null);
+    const wP = wx.map(x => { const key = x.ll[0].toFixed(1) + ',' + x.ll[1].toFixed(1), hit = rtTerrCache.get(key);
+      const f = hit && Date.now() - hit.t < 6e5 ? Promise.resolve(hit.j) : fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${x.ll[0].toFixed(2)}&lon=${x.ll[1].toFixed(2)}`, { signal: ctl.signal }).then(r => r.ok ? r.json() : null).then(j => { if (j) rtTerrCache.set(key, { t: Date.now(), j }); return j; }).catch(() => null);
+      return f; });
+    const [h, ws] = await Promise.all([hP, Promise.all(wP)]); clearTimeout(to);
+    const eta = km => Date.now() + (R.min || 0) * 60000 * (km / R.km);
+    const elev = h ? el.map((x, i) => ({ km: x.km, h: Number.isFinite(h[i]) ? h[i] : (i ? h[i - 1] : 0) })) : null;
+    const wxo = wx.map((x, i) => { const ts = ws[i] && ws[i].properties && ws[i].properties.timeseries; if (!ts || !ts.length) return null; const want = eta(x.km); let b = ts[0];
+      for (const e of ts) if (Math.abs(Date.parse(e.time) - want) < Math.abs(Date.parse(b.time) - want)) b = e;
+      const d = b.data && b.data.instant && b.data.instant.details; if (!d || !Number.isFinite(d.air_temperature)) return null;
+      return { km: x.km, T: d.air_temperature, ws: Number.isFinite(d.wind_speed) ? d.wind_speed : 0, wd: Number.isFinite(d.wind_from_direction) ? d.wind_from_direction : 0, br: x.br }; }).filter(Boolean);
+    return elev || wxo.length ? { elev, wx: wxo, eff: null } : null;
+  } catch (_) { return null; }
+}
+// segs = [{ km, min, f, ferry }] from rtSegs, changed in place; terr.eff gets the summary the card shows
+function rtTerrApply(segs, terr) {
+  const cold = T => 1 + 0.004 * Math.max(0, Math.min(25, 15 - T)), wx = terr.wx || [], el = terr.elev;
+  const near = km => { let b = null; for (const w of wx) if (!b || Math.abs(w.km - km) < Math.abs(b.km - km)) b = w; return b; };
+  let k0 = 0, before = 0, after = 0, asc = 0, desc = 0, gA = 0, gD = 0, tS = 0, tN = 0, hwS = 0, hwN = 0;
+  for (const x of segs) {
+    const k1 = k0 + x.km; before += x.km * x.f;
+    if (!x.ferry) {
+      let f = x.f; const mid = (k0 + k1) / 2, w = near(mid);
+      if (w) {
+        f *= cold(w.T); tS += w.T * x.km; tN += x.km;
+        const v = x.min > 0 ? x.km / x.min * 60 : 100, u = Math.max(-40, Math.min(40, w.ws * 3.6 * Math.cos((w.wd - w.br) * Math.PI / 180)));   // headwind > 0 in km/h
+        f += RT_AERO * (((v + u) * Math.abs(v + u)) - v * v) / (RT_V_REF * RT_V_REF); hwS += u * x.km; hwN += x.km;
+      }
+      if (el && x.km > 0) {
+        let a = 0, d = 0;
+        for (let i = 1; i < el.length; i++) { if (el[i].km <= k0 || el[i - 1].km >= k1) continue; const dh = el[i].h - el[i - 1].h; if (dh > 0) a += dh; else d -= dh; }
+        gA += a; gD += d; a = Math.max(0, a - RT_HILL_BASE * x.km); d = Math.max(0, d - RT_HILL_BASE * x.km);   // the base consumption already contains ordinary hills
+        asc += a; desc += d; f += (RT_CLIMB_L_PER_M * a - RT_CLIMB_L_PER_M * RT_DESC_BACK * d) * 100 / 7 / x.km;
+      }
+      x.f = Math.max(0.4, f);
+    }
+    after += x.km * x.f; k0 = k1;
+  }
+  terr.eff = { pct: before > 0 ? (after / before - 1) * 100 : 0, asc: gA, desc: gD, T: tN ? tS / tN : null, hw: hwN ? hwS / hwN : null };
+}
+function rtTerrOn(v) {
+  rt.terrOn = v ? 1 : 0; const R = rt.res;
+  if (R && R.cands && rt.terrOn && !R.terrTried) { R.terrTried = true; rtTerrLoad(R).then(t => { R.terr = t; if (rt.res === R) { rtRank(); renderRoute(); } }); }
+  else if (R && R.cands) rtRank();
+  renderRoute();
+}
+function rtTerrSetHtml() {
+  return `<label>${t('rtTerrSet')}</label><div class="tchips">${[[1, t('rtTerrOnL')], [0, t('rtTerrOffL')]].map(([v, x]) => `<button class="${rt.terrOn === v ? 'on' : ''}" aria-pressed="${rt.terrOn === v}" data-on-click="rtTerrOn(${v})">${x}</button>`).join('')}</div><p class="mc-hint">${t('rtTerrHint')}</p>`;
+}
+function rtTerrHtml(R, P) {
+  if (!rt.terrOn || P.status !== 'ok') return '';
+  const e = R.terr && R.terr.eff; if (!e) return R.terrTried ? `<div class="rt-xc"><p class="rt-fresh">${t('rtTerrNone')}</p></div>` : '';
+  const hw = e.hw == null ? '' : Math.abs(e.hw) < 4 ? t('rtTerrCalm') : t(e.hw > 0 ? 'rtTerrHead' : 'rtTerrTail', { k: Math.round(Math.abs(e.hw)) });
+  const bits = [e.asc || e.desc ? t('rtTerrClimb', { a: Math.round(e.asc).toLocaleString(), d: Math.round(e.desc).toLocaleString() }) : '', e.T != null ? Math.round(e.T) + ' °C' : '', hw].filter(Boolean).join(' · ');
+  return `<div class="rt-xc"><h4 class="rt-xh">${t('rtTerrH')}</h4><p class="rt-fresh">${t('rtTerrLine', { p: (e.pct >= 0 ? '+' : '−') + dec(Math.abs(e.pct).toFixed(1)) })} ${esc(bits)}</p></div>`;
+}
 function rtRenderOut() {
   const o = document.getElementById('rt-out'); if (!o || (rt.busy && !rt.res)) return;
   const R = rt.res;
@@ -7693,7 +7793,7 @@ function rtRenderOut() {
   const used = `<br>${t(R.fb ? 'rtUsedFb' : 'rtUsed', { r: t(R.via === 'valhalla' ? 'rtProvVal' : 'rtProvOsrm') })}${R.ferry ? ' ' + t('rtFerryNote') : ''}`;
   const clr = `<button class="upd-line" style="margin-left:6px" data-on-click="rtClear()">${ico('close', 'sm')} ${t('rtClear')}</button>`;
   const best = R.best ? t('rtBest', { s: eur(R.best.saving) }) : t('rtNoBest', { s: eur(RT_MIN_SAVE) });
-  const notes = [used.slice(4), R.missing.length ? t('rtMissing', { c: R.missing.map(c => CNAMES[c] || c).join(', ') }) : '', R.stale.length ? t('rtStaleCty', { c: R.stale.map(c => CNAMES[c] || c).join(', ') }) : '', R.beyond ? t('rtBeyond', { n: R.beyond }) : '',
+  const notes = [used.slice(4), R.missing.length ? t('rtMissing', { c: R.missing.map(c => CNAMES[c] || c).join(', ') }) : '', R.nOut ? t('rtFiltNote', { n: R.nOut }) : '', R.stale.length ? t('rtStaleCty', { c: R.stale.map(c => CNAMES[c] || c).join(', ') }) : '', R.beyond ? t('rtBeyond', { n: R.beyond }) : '',
     R.segs ? '' : t('rtNoSegs'), I.withCar ? '' : t('rtNoCar', { c: trip.cons })].filter(Boolean).map(x => `<br>${x}`).join('');
   const fares = '<div id="rt-fares"></div>';
   if (!R.rows?.length) { o.innerHTML = rtPlanHtml(R, `<p class="rt-sum">${sum}${notes}${clr}</p><p class="empty">${t('rtNone', { w: rt.w })}</p>${fares}`); rtRenderFares(); return; }
@@ -8236,7 +8336,7 @@ const ACT = {
   carCur, carSet, cardSet, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
   cycleSort, doNav, evFcSel, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
   loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData, reportPrice,
-  resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
+  resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
   runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
   setWorthKey, shareStation, showFavs, spZone, startGo, startSearch, tankPick, tfReset, tfSet, tfUse, tmpAllow, tmpMode, tmpPosUpdate, tmpSetT,
