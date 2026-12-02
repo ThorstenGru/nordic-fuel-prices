@@ -5895,7 +5895,7 @@ function renderMarkers() {
       if (!la || !lo || la > n || la < so || lo < w || lo > e) continue;
       if (fFuel && !s.prices?.some(p => inFuel(p, fFuel))) { if (z >= 12) muted.push(lvl(s)); continue; }   // no price for the chosen fuel: not ranked or clustered, but findable as a muted dot when zoomed in
       lvl(s);
-      if (s._cp && !s._sus && la <= vn && la >= vs && lo >= vw && lo <= ve) { const o = pk[s._cp.currency] || (pk[s._cp.currency] = { n:0, s:null, p:Infinity }); o.n++; if (s._cp.price < o.p) { o.p = s._cp.price; o.s = s; } }
+      if (s._cp && !s._sus && !memberOnly(s) && la <= vn && la >= vs && lo >= vw && lo <= ve) { const o = pk[s._cp.currency] || (pk[s._cp.currency] = { n:0, s:null, p:Infinity }); o.n++; if (s._cp.price < o.p) { o.p = s._cp.price; o.s = s; } }
       if (!cell) { singles.push(s); continue; }
       const key = Math.floor(s._x * world / cell) * 10000000 + Math.floor(s._y * world / cell);
       let c = cells.get(key);
@@ -5969,6 +5969,8 @@ function declutter() {
 // ════════════════════════════════════════════════════
 const $id = id => document.getElementById(id);
 // cheapest trusted price in the viewport, in the currency of the country under the map centre (else the currency with most priced stations)
+// Members-only shops (Costco: the source writes "medlemskap krävs" into the brand) stay on the map and in the list but never win a "cheapest" headline: most drivers cannot use that price.
+const memberOnly = s => /medlemskap|members?\s*only|membership|mitgliedschaft|abonnement requis/i.test(s.brand || s.name || '');
 function pickBest(pk) {
   const cc = map.getZoom() >= 5 ? centerCountry() : null;
   const cur = cc && (metaOf[cc]?.currency || metaCountries.find(c => c.country === cc)?.currency);
@@ -6826,7 +6828,7 @@ function showNearby() {
   for (const {s,km} of cands) {
     const cp = cheapest(s);
     if (!cp) continue;
-    if (suspectLow(s.country, cp)) { skipped++; continue; }      // see "Headline claims": stays in the list, can't win the headline
+    if (suspectLow(s.country, cp) || memberOnly(s)) { skipped++; continue; }      // see "Headline claims": stays in the list, can't win the headline
     seen.push(cp);
     if (!bestGlobal || cp.price < bestGlobal.price) { bestGlobal = cp; bestGlobalKm = km; bestSt = s; }
   }
@@ -8420,7 +8422,7 @@ async function cheapestInView() {
       const p = cheapest(s);
       if (!p || p.price <= 0) continue;
       n++;
-      if (suspectLow(cc, p)) { skipped++; continue; }          // see "Headline claims"
+      if (suspectLow(cc, p) || memberOnly(s)) { skipped++; continue; }          // see "Headline claims"
       if (!best || p.price < best.p.price) best = { s, p };
     }
     if (!best) { toast(t('cheapNone')); return; }
