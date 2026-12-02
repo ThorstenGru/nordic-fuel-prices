@@ -112,6 +112,7 @@ def validate_cap(parsed: Dict[str, Any], today=None) -> Optional[str]:
 class NorthMacedoniaScraper(ANWBScraper):
     COUNTRY    = "MK"
     ISO3       = "MKD"
+    OSM_ISO    = "MK"
     CURRENCY   = "MKD"
     BBOX       = (40.85, 20.44, 42.37, 23.04)
     SOURCE     = "anwb.nl (ANWB POI API)"
