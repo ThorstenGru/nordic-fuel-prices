@@ -7,7 +7,7 @@ const ph = s => (String(s).match(/\{[a-zA-Z0-9_]+\}/g) || []).sort().join(',');
 const tg = s => (String(s).match(/<\/?[a-zA-Z][^>]*>/g) || []).map(t => t.replace(/\s.*$/, '').replace('>', '')).sort().join(',');
 const ent = s => (String(s).match(/&[a-z#0-9]+;/g) || []).sort().join(',');
 let bad = 0, n = 0;
-for (const l of ['sv', 'de', 'fr', 'es']) {
+for (const l of ['sv', 'de', 'fr', 'es', 'it', 'nl']) {
   for (const [k, v] of Object.entries(I[l] || {})) {
     n++;
     if (!(k in en)) { console.error(`${l}.${k}: key not in English`); bad++; continue; }
