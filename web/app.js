@@ -6082,7 +6082,7 @@ function openStationSheet(s, zoomTo, custom) {   // custom = { head, body } html
   // remember the sheet that was open underneath (list / near me / search at some height) so ✕ brings it back untouched
   if (curPanel && curPanel.id !== 'p-station') stPrev = { panel:curPanel, state:sheetState };
   Object.values(PANEL_MAP).forEach(pid => { if (pid !== 'p-station') document.getElementById(pid)?.classList.remove('open'); });
-  p.classList.add('open'); document.body.classList.add('sheet'); curPanel = p;
+  p.classList.add('open'); document.body.classList.add('sheet'); curPanel = p; histPush();
   setSheet('half');
   setSelRing(s);
   // one move only: a zoom animation and a separate reveal-pan fight each other (the pump ended up hidden behind the sheet)
@@ -7106,7 +7106,7 @@ function goTab(tab) {
 
   Object.values(PANEL_MAP).forEach(pid => document.getElementById(pid)?.classList.remove('open'));
   const pid = PANEL_MAP[tab];
-  if (pid) { document.getElementById(pid)?.classList.add('open'); document.body.classList.add('sheet'); curPanel = document.getElementById(pid); setSheet(SHEET_DEFAULT[tab] || 'full'); }
+  if (pid) { document.getElementById(pid)?.classList.add('open'); document.body.classList.add('sheet'); curPanel = document.getElementById(pid); histPush(); setSheet(SHEET_DEFAULT[tab] || 'full'); }
 
   if (tab === 'route') renderRoute();
   if (tab === 'car') { track('mycar_opened'); vehLoad(); evAll(); }
@@ -7130,8 +7130,17 @@ const DESK = window.matchMedia('(min-width:1000px)');
 // Phones/tablets: a sheet covers the map, so selecting something closes it. Desktop: the sidebar stays.
 function autoClose() { if (!DESK.matches && curPanel) setSheet('peek'); }
 
+// Phones: the Back button closes an open sheet instead of leaving the site. One history entry marks "a sheet is open"; closing a sheet by hand removes it again.
+let _histQuiet = false;
+function histPush() { if (DESK.matches) return; try { if (!history.state || !history.state.efp) history.pushState({ efp: 1 }, ''); } catch (_) {} }
+function histPop() { try { if (history.state && history.state.efp) { _histQuiet = true; history.back(); } } catch (_) {} }
+addEventListener('popstate', () => {
+  if (_histQuiet) { _histQuiet = false; return; }
+  if (DESK.matches) return;
+  if (stOpen()) closeStation(true); else if (curPanel) closePanel();
+});
 function closePanel() {
-  clearStationUi(); stPrev = null;
+  clearStationUi(); stPrev = null; histPop();
   document.body.classList.remove('sheet', 'sheet-peek');
   curPanel = null;
   Object.values(PANEL_MAP).forEach(pid => document.getElementById(pid)?.classList.remove('open'));
