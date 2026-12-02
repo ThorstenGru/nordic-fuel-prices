@@ -6173,7 +6173,7 @@ function actRow(s) {
   return `<div class="acts4">
     <button type="button" data-on-click="reportPrice('${id}')">${ico('flag')}<span>${t('actReport')}</span></button>
     <button type="button" data-on-click="shareStation('${id}')">${ico('share')}<span>${t('share')}</span></button>
-    <button type="button" class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" data-on-click="toggleFav('${id}')">${ico('star')}<span>${t('saved')}</span></button>
+    <button type="button" class="fav-btn${favs[s.id] ? ' on' : ''}" aria-pressed="${!!favs[s.id]}" data-fav="${esc(s.id)}" data-on-click="toggleFav('${id}')">${ico('star')}<span>${t('saved')}</span></button>
     ${(s.lat && s.lon) ? `<button type="button" class="go" data-on-click="doNav('${id}')">${ico('go')}<span>${t('go')}</span></button>` : '<span></span>'}
   </div>`;
 }
@@ -6334,7 +6334,7 @@ function mkCard(s, km) {
   const noPin = (!s.lat||!s.lon) ? ` <span class="nogps" title="${t('noGpsTitle')}">${ico('pin', 'sm')}</span>` : '';
   const goBtn = (s.lat && s.lon)
     ? `<button class="go-btn" data-on-click="event.stopPropagation();doNav('${escId(s.id)}')">${ico('go', 'sm')} ${t('go')}</button>` : '';
-  const favBtn = `<button class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" aria-label="${t('saved')}" data-on-click="event.stopPropagation();toggleFav('${escId(s.id)}')">${ico('star')}</button>`;
+  const favBtn = `<button class="fav-btn${favs[s.id] ? ' on' : ''}" aria-pressed="${!!favs[s.id]}" data-fav="${esc(s.id)}" aria-label="${t('saved')}" data-on-click="event.stopPropagation();toggleFav('${escId(s.id)}')">${ico('star')}</button>`;
   const distHtml = km != null
     ? `<span class="dist-badge">${ico('ruler', 'sm')} ${fmtDist(km)}</span>` : '';
   const nameTxt = [s.name || s.brand || '—', s.city].filter(Boolean).join(', ');
@@ -6692,7 +6692,7 @@ function renderPage(all, offset, reset) {
   if (offset + PAGE < all.length) {
     const rem = all.length - offset - PAGE;
     list.insertAdjacentHTML('beforeend',
-      `<div class="load-more" data-on-click="loadMore()">${t('loadMore', { n: Math.min(PAGE,rem), rem: rem.toLocaleString() })}</div>`);
+      `<div class="load-more" role="button" tabindex="0" data-on-click="loadMore()">${t('loadMore', { n: Math.min(PAGE,rem), rem: rem.toLocaleString() })}</div>`);
   }
 }
 
@@ -7116,6 +7116,7 @@ function goTab(tab) {
 
 function openTrust() { document.getElementById('trust-overlay')?.classList.add('on'); document.querySelector('#trust-overlay .trust-dismiss')?.focus(); }
 const stOpen = () => !!document.getElementById('p-station')?.classList.contains('open');   // the sheet is open for a pump or a charging post; stId only knows pumps
+document.addEventListener('keydown', e => { const rb = e.target.closest?.('div[role=button][data-on-click]'); if (rb && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); rb.click(); } });   // div rows are real buttons for the keyboard too
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeStart(); closeTrust(); closeNav(); if (stOpen() && !DESK.matches) closeStation(true); } });
 function closeTrust() {
   document.getElementById('trust-overlay')?.classList.remove('on');
@@ -8246,7 +8247,7 @@ function toggleFav(id) {
   if (favs[id]) delete favs[id];
   else { const s = findStation(id); favs[id] = { cc: String(id).slice(0, 2).toUpperCase(), name: s ? (s.name || s.brand || '') : '' }; buzz(); }
   store.set('efp_favs', favs);
-  document.querySelectorAll('[data-fav]').forEach(b => { if (b.dataset.fav === id) b.classList.toggle('on', !!favs[id]); });
+  document.querySelectorAll('[data-fav]').forEach(b => { if (b.dataset.fav === id) b.classList.toggle('on', !!favs[id]); b.setAttribute('aria-pressed', !!favs[id]); });
   updFavCount();
   if (favOnly) rebuildList();
 }
@@ -10286,7 +10287,7 @@ function renderCompare() {
     <div class="cmp-axis"><span></span><div class="ax">${ticks.map(v => `<span style="left:${pos(v)}%">${v.toFixed(2).replace(/0$/,'')}</span>`).join('')}</div><span></span></div>
     ${rows.map((r, i) => {
       const col = RAMP_U[Math.min(4, Math.floor(i / rows.length * 5))];
-      return `<div class="cmp-row${cls(r)}" data-on-click="pickCountry('${r.cc}')" title="${esc(t('cmpStations', { n: r.st.n.toLocaleString() }))}">
+      return `<div class="cmp-row${cls(r)}" role="button" tabindex="0" data-on-click="pickCountry('${r.cc}')" title="${esc(t('cmpStations', { n: r.st.n.toLocaleString() }))}">
         <div class="cmp-name">${nm(r)}</div>
         <div class="cmp-track">${ticks.map(v => `<span class="gl" style="left:${pos(v)}%"></span>`).join('')}
           <span class="rng" style="left:${pos(r.st.p10)}%;width:${(pos(r.st.p90) - pos(r.st.p10)).toFixed(2)}%"></span>
