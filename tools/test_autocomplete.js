@@ -21,6 +21,8 @@ const data = {
 const cities = acBuildCities(data), stations = acBuildStations(data);
 assert.strictEqual(cities.length, 3); const mal = cities.find(c => c.cc === 'SE' && c.name === 'Malmö');
 assert.strictEqual(mal.n, 2); assert(Math.abs(mal.lat - 55.65) < 1e-9 && Math.abs(mal.lon - 13.05) < 1e-9);
+// a name shared by many towns: the median stays in the big town, the mean would land in between
+const lund = acBuildCities({ SE: [55.7,55.71,55.69,55.7,63.0,64.0,62.0].map((la, i) => ({ city: 'Lund', lat: la, lon: i < 4 ? 13.2 : 17 })) }).find(c => c.name === 'Lund'); assert(lund.lat < 56 && lund.lon < 14, 'median, not mean');
 assert.strictEqual(stations.length, 5);                       // only the station without coordinates is skipped; one without a name uses its brand
 
 // local suggestions: towns first, bigger town first on equal prefix, stations after (3+ chars)
