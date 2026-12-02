@@ -6928,8 +6928,9 @@ function opRender() {
   el.innerHTML = h;
 }
 
-// ── Spot prices outside Sweden (ENTSO-E day-ahead, DK / NO / FI / DE): elpris_eu.json, EUR/kWh ex VAT, no tariff model (no VAT, grid fee or tax) ──
-const SP_Z = { SE: ['SE1', 'SE2', 'SE3', 'SE4'], DK: ['DK1', 'DK2'], NO: ['NO1', 'NO2', 'NO3', 'NO4', 'NO5'], FI: ['FI'], DE: ['DE-LU'] };
+// ── Spot prices (ENTSO-E day-ahead, 26 countries, SE with the tariff model for electric cars): elpris_eu.json, EUR/kWh ex VAT, no tariff model (no VAT, grid fee or tax) ──
+const SP_Z = { SE: ['SE1', 'SE2', 'SE3', 'SE4'], DK: ['DK1', 'DK2'], NO: ['NO1', 'NO2', 'NO3', 'NO4', 'NO5'], FI: ['FI'], DE: ['DE-LU'],
+  AT: ['AT'], BE: ['BE'], BG: ['BG'], CH: ['CH'], CZ: ['CZ'], EE: ['EE'], ES: ['ES'], FR: ['FR'], GR: ['GR'], HR: ['HR'], HU: ['HU'], IE: ['IE'], IT: ['IT-North'], LT: ['LT'], LV: ['LV'], NL: ['NL'], PL: ['PL'], PT: ['PT'], RO: ['RO'], SI: ['SI'], SK: ['SK'] };   // every zone elpris_eu.json carries; Italy only the northern zone
 const SP_DEF = { SE: 'SE4', DK: 'DK2', NO: 'NO1', FI: 'FI', DE: 'DE-LU' };
 const sp = { st: 'idle', j: null, at: 0, z: (z => z && typeof z === 'object' ? z : {})(store.get('efp_spz', {})) };
 function spLoad() {
@@ -6945,7 +6946,7 @@ function spRender() {
   const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden too, from the same ENTSO-E file; electric cars already get the full tariff section above (it still reads elpris.json, SEK, checked against a real invoice)
   if (!zs || !carPanelOpen() || (se && isEl(car.type))) { el.hidden = true; return; }
   el.hidden = false; spLoad();
-  const S = sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : SP_DEF[cc]), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
+  const S = sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : (SP_DEF[cc] || zs[0])), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
   const m = v => money(rt ? v * rt : v, rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
   let h = `<h3 class="mc-h" id="sp-h">${esc(t('spTitle', { c: cn }))}</h3><p class="ev-note">${esc(t(se ? 'spIntroSe' : 'spIntro'))}</p>`;
   if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" onchange="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;

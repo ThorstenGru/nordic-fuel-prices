@@ -174,11 +174,15 @@ async def run(token: str) -> int:
                 skipped.add(z)                               # already current: no request, the last block stays
                 return None
             got = await fetch_range(session, sem, token, z, month_start, today + timedelta(days=1))
-            td, tm = got.get(today.isoformat()), got.get((today + timedelta(days=1)).isoformat())
-            if not td:
-                return None                                  # keep the last good block
-            days = {k: [round(v["mean"], 5), v["n"]] for k, v in got.items() if k <= today.isoformat()}
-            return build_area(pareas.get(z) or {}, seed.get(z, {}), today, td, tm, days)
+            td, tm, eff = got.get(today.isoformat()), got.get((today + timedelta(days=1)).isoformat()), today
+            if not td:                                       # some zones publish a day late (Estonia 2026-12): their newest day, if at most 3 days old
+                old = [k for k in got if (today - date.fromisoformat(k)).days in (1, 2, 3)]
+                if not old:
+                    return None                              # keep the last good block
+                eff = date.fromisoformat(max(old))
+                td, tm = got[eff.isoformat()], None
+            days = {k: [round(v["mean"], 5), v["n"]] for k, v in got.items() if k <= eff.isoformat()}
+            return build_area(pareas.get(z) or {}, seed.get(z, {}), eff, td, tm, days)
 
         fresh = await asyncio.gather(*(one(z) for z in ZONES))
     areas = {z: (f or pareas.get(z)) for z, f in zip(ZONES, fresh)}
