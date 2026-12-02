@@ -14,7 +14,7 @@ const num = (v, [lo, hi]) => typeof v === 'number' && isFinite(v) && v >= lo && 
 export function normalise(raw) {
   let j; try { j = JSON.parse(raw); } catch (_) { return null; }
   const L = j && j.locations;
-  if (!Array.isArray(L) || L.length < 2 || L.length > 4) return null;            // start, up to 2 via stops, destination
+  if (!Array.isArray(L) || L.length < 2 || L.length > 6) return null;            // start, up to 4 via stops (the Route tab's RT_MAX_VIAS), destination
   for (const p of L) if (!p || !num(p.lat, EUROPE.la) || !num(p.lon, EUROPE.lo)) return null;
   return {
     locations: L.map(p => ({ lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3) })),

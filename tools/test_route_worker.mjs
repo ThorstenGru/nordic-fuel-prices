@@ -11,7 +11,9 @@ assert.equal(normalise('not json'), null);
 assert.equal(normalise(JSON.stringify({ locations: [ok.locations[0]] })), null);              // needs at least two points
 const mid = { lat: 54.3, lon: 11.0 }, v3 = normalise(JSON.stringify({ locations: [ok.locations[0], mid, ok.locations[1]], alternates: 2 }));
 assert.equal(v3.locations.length, 3); assert.equal(v3.alternates, 0);                          // one via stop: allowed, no alternatives
-assert.equal(normalise(JSON.stringify({ locations: [ok.locations[0], mid, mid, mid, ok.locations[1]] })), null);   // more than two via stops: refused
+const v6 = normalise(JSON.stringify({ locations: [ok.locations[0], mid, mid, mid, mid, ok.locations[1]], alternates: 2 }));
+assert.equal(v6.locations.length, 6); assert.equal(v6.alternates, 0);                          // four via stops (the Route tab's maximum): allowed
+assert.equal(normalise(JSON.stringify({ locations: [ok.locations[0], mid, mid, mid, mid, mid, ok.locations[1]] })), null);   // more than four via stops: refused
 assert.equal(normalise(JSON.stringify({ locations: [ok.locations[0], { lat: 40.7, lon: -74 }, ok.locations[1]] })), null);   // a via stop outside Europe: refused
 assert.equal(normalise(JSON.stringify({ locations: [{ lat: 40.7, lon: -74 }, ok.locations[1]] })), null);   // outside Europe
 assert.equal(normalise(JSON.stringify({ locations: [{ lat: '55', lon: '13' }, ok.locations[1]] })), null); // strings refused
