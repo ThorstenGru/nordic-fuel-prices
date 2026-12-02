@@ -143,7 +143,7 @@ Cost: none (GitHub Actions free tier, no new services).
 
 ### ROADMAP (owner, 2026-12-02) - Frontend performance and security (from docs/FRONTEND_REPORT_2026-12-02.md)
 
-Status: the quick wins are done. Mobile Lighthouse performance was 46 (blocking time 3.0 s, time to interactive 8.3 s); desktop 85. Open items, each with an ID in the report: P1 (start-up JavaScript profile and deferral, the real mobile fix), S1/P4 (CSP and cache headers via Cloudflare), P3 (Leaflet plus MapLibre), P5 (split index.html), P6 (tile or lazy-load large country files), S2 (remove inline onclick, then drop `'unsafe-inline'`).
+Status (2026-12-02 evening): P3 (low-end raster map), P5 (main script in `app.js?v=<hash>`, cache-first in the service worker) and S2 (no inline handlers; `script-src` without `'unsafe-inline'` in the `index.html` meta policy) are done; P6 was measured and skipped (see below). The quick wins are done. Mobile Lighthouse performance was 46 (blocking time 3.0 s, time to interactive 8.3 s); desktop 85. Open items, each with an ID in the report: P1 (start-up JavaScript profile and deferral, the real mobile fix), S1/P4 (CSP and cache headers via Cloudflare), P3 (Leaflet plus MapLibre), P5 (split index.html), P6 (tile or lazy-load large country files), S2 (remove inline onclick, then drop `'unsafe-inline'`).
 
 ### LATER - Phase 2: Premium consumer tier (Jul-Dec 2027)
 - Price alerts (web push/email): 3 free, paid unlimited, thresholds, weekly digest.

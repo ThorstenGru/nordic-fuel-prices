@@ -25,12 +25,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- Defense-in-depth only (GitHub Pages can't set real HTTP headers, so this is weaker than a
      Content-Security-Policy header would be — framing is blocked by the Cloudflare response-header rule,
-     see docs/SECURITY_SETTINGS.md; a meta tag cannot carry frame-ancestors). The app script (app.js) and
-     onclick="" handlers mean script-src/style-src still need 'unsafe-inline'; what this actually
-     buys us is blocking any OTHER script origin and any exfiltration to an unlisted endpoint. -->
+     see docs/SECURITY_SETTINGS.md; a meta tag cannot carry frame-ancestors). The app script (app.js) and every handler (data-on-click and friends, run by the ACT interpreter in app.js) are external or allowlisted, so
+     script-src has no 'unsafe-inline': only app.js, the vendor scripts, the Cloudflare beacon and the one theme bootstrap script (by hash) run.
+     If you edit that bootstrap script on line 6, recompute its hash here and test it (tools/test_actions.js checks it). style-src still needs 'unsafe-inline'. -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;
+  script-src 'self' 'sha256-WuDLcaByyKw7SvdLYD4+PmOrrGH8Cl3ClPTDh6CCP6c=' https://static.cloudflareinsights.com;
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com https://tile.openstreetmap.org;
   worker-src 'self' blob:;
@@ -848,25 +848,25 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 
   <!-- Top row: search + fuel chips. Search expands over the chips. -->
   <div id="topbar">
-    <button class="rb" id="sbtn" type="button" onclick="openSearch()" data-i18n-aria="tabSearch" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button>
+    <button class="rb" id="sbtn" type="button" data-on-click="openSearch()" data-i18n-aria="tabSearch" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button>
     <div id="chips" role="group" data-i18n-aria="labelFuelType" aria-label="Fuel type">
-      <button class="chip" data-f="P95" type="button" onclick="chipTap(this,'P95')">95</button>
-      <button class="chip" data-f="P98" type="button" onclick="chipTap(this,'P98')">98+</button>
-      <button class="chip" data-f="DIESEL" type="button" onclick="chipTap(this,'DIESEL')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
-      <button class="chip" id="chip-more" type="button" aria-expanded="false" aria-controls="chips-more" onclick="toggleMore()"><span data-i18n="moreFuels">More</span><svg class="ic sm"><use href="#i-chev-d"/></svg></button>
+      <button class="chip" data-f="P95" type="button" data-on-click="chipTap(this,'P95')">95</button>
+      <button class="chip" data-f="P98" type="button" data-on-click="chipTap(this,'P98')">98+</button>
+      <button class="chip" data-f="DIESEL" type="button" data-on-click="chipTap(this,'DIESEL')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+      <button class="chip" id="chip-more" type="button" aria-expanded="false" aria-controls="chips-more" data-on-click="toggleMore()"><span data-i18n="moreFuels">More</span><svg class="ic sm"><use href="#i-chev-d"/></svg></button>
     <div id="chips-more" hidden>
-      <button class="chip" data-f="" type="button" onclick="chipTap(this,'');toggleMore(false)"><span data-i18n="fuelAll">All fuels</span></button>
-      <button class="chip" data-f="HVO100" type="button" onclick="chipTap(this,'HVO100');toggleMore(false)"><svg class="ic sm"><use href="#i-leaf"/></svg> HVO</button>
-      <button class="chip" data-f="E85" type="button" onclick="chipTap(this,'E85');toggleMore(false)">E85</button>
-      <button class="chip" data-f="LPG" type="button" onclick="chipTap(this,'LPG');toggleMore(false)">LPG</button>
-      <button class="chip" data-f="CNG" type="button" onclick="chipTap(this,'CNG');toggleMore(false)">CNG</button>
-      <button class="chip" id="chip-chg" type="button" aria-pressed="false" onclick="chgToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgChip">Charging posts (Type 2)</span></button>
+      <button class="chip" data-f="" type="button" data-on-click="chipTap(this,'');toggleMore(false)"><span data-i18n="fuelAll">All fuels</span></button>
+      <button class="chip" data-f="HVO100" type="button" data-on-click="chipTap(this,'HVO100');toggleMore(false)"><svg class="ic sm"><use href="#i-leaf"/></svg> HVO</button>
+      <button class="chip" data-f="E85" type="button" data-on-click="chipTap(this,'E85');toggleMore(false)">E85</button>
+      <button class="chip" data-f="LPG" type="button" data-on-click="chipTap(this,'LPG');toggleMore(false)">LPG</button>
+      <button class="chip" data-f="CNG" type="button" data-on-click="chipTap(this,'CNG');toggleMore(false)">CNG</button>
+      <button class="chip" id="chip-chg" type="button" aria-pressed="false" data-on-click="chgToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgChip">Charging posts (Type 2)</span></button>
     </div>
     </div>
-    <form id="sform" role="search" onsubmit="runSearch(true);return false;">
+    <form id="sform" role="search" data-on-submit="runSearch(true);return false;">
       <svg class="ic" style="color:var(--sub)"><use href="#i-search"/></svg>
       <input type="search" id="mobSearch" data-ac="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" placeholder="City, address, or station…" data-i18n-ph="searchPhAddr" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-      <button class="rb" type="button" onclick="closeSearch()" data-i18n-aria="close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+      <button class="rb" type="button" data-on-click="closeSearch()" data-i18n-aria="close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
     </form>
   </div>
 
@@ -875,21 +875,21 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 
   <!-- ONE column of round buttons -->
   <div id="rcol">
-    <button class="rb" type="button" id="b-filter" onclick="goTab('filter')" data-i18n-aria="tabFilter" aria-label="Filter"><svg class="ic"><use href="#i-filter"/></svg></button>
-    <button class="rb" type="button" id="fab" onclick="goNearby()" data-i18n-aria="locateMe" aria-label="Use my location"><svg class="ic"><use href="#i-locate"/></svg></button>
-    <button class="rb" type="button" id="b-fav" onclick="showFavs()" data-i18n-aria="saved" aria-label="Saved"><svg class="ic"><use href="#i-star"/></svg></button>
-    <button class="rb zoomonly" type="button" onclick="map.zoomIn()" data-i18n-aria="zoomIn" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
-    <button class="rb zoomonly" type="button" onclick="map.zoomOut()" data-i18n-aria="zoomOut" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
+    <button class="rb" type="button" id="b-filter" data-on-click="goTab('filter')" data-i18n-aria="tabFilter" aria-label="Filter"><svg class="ic"><use href="#i-filter"/></svg></button>
+    <button class="rb" type="button" id="fab" data-on-click="goNearby()" data-i18n-aria="locateMe" aria-label="Use my location"><svg class="ic"><use href="#i-locate"/></svg></button>
+    <button class="rb" type="button" id="b-fav" data-on-click="showFavs()" data-i18n-aria="saved" aria-label="Saved"><svg class="ic"><use href="#i-star"/></svg></button>
+    <button class="rb zoomonly" type="button" data-on-click="map.zoomIn()" data-i18n-aria="zoomIn" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="rb zoomonly" type="button" data-on-click="map.zoomOut()" data-i18n-aria="zoomOut" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
   </div>
 
   <!-- ONE peek card: cheapest in view (filled by updPeek) -->
-  <button id="peek" type="button" onclick="peekTap()" hidden>
+  <button id="peek" type="button" data-on-click="peekTap()" hidden>
     <span class="pk-l"><span class="pk-k" data-i18n="cheapView">Cheapest in view</span><span class="pk-n" id="pk-n"></span></span>
     <span class="pk-p" id="pk-p"><b id="pk-v"></b><small id="pk-u"></small></span>
   </button>
 
   <!-- Load failure / offline -->
-  <div id="net-banner" role="status" aria-live="polite"><span></span><button type="button" onclick="retryFailed()" data-i18n="retry">Retry</button></div>
+  <div id="net-banner" role="status" aria-live="polite"><span></span><button type="button" data-on-click="retryFailed()" data-i18n="retry">Retry</button></div>
 </main>
 
 <!-- ══ SHEETS ══ -->
@@ -900,12 +900,12 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <div class="ptr"><svg class="ic"><use href="#i-refresh"/></svg></div>
   <div class="phead">
     <h2><span data-i18n="stationsHeader">Stations</span> <span id="mobCount">—</span></h2>
-    <button class="sort-btn" type="button" onclick="cycleSort()"><svg class="ic sm"><use href="#i-sort"/></svg><span id="mob-sort-lbl" data-i18n="sortView">In view</span></button>
+    <button class="sort-btn" type="button" data-on-click="cycleSort()"><svg class="ic sm"><use href="#i-sort"/></svg><span id="mob-sort-lbl" data-i18n="sortView">In view</span></button>
   </div>
-  <div class="upd-row"><button class="upd-line" id="upd-line" type="button" onclick="refreshData(true)"><svg class="ic sm"><use href="#i-refresh"/></svg><span id="upd-lbl"></span></button><div class="cty-note" id="cty-note"></div></div>
+  <div class="upd-row"><button class="upd-line" id="upd-line" type="button" data-on-click="refreshData(true)"><svg class="ic sm"><use href="#i-refresh"/></svg><span id="upd-lbl"></span></button><div class="cty-note" id="cty-note"></div></div>
   <div class="seg" id="list-seg">
-    <button class="on" type="button" data-m="all" onclick="setListMode('all')"><span data-i18n="allSt">All</span></button>
-    <button type="button" data-m="saved" onclick="setListMode('saved')"><svg class="ic sm"><use href="#i-star"/></svg> <span data-i18n="saved">Saved</span> <span id="fav-n"></span></button>
+    <button class="on" type="button" data-m="all" data-on-click="setListMode('all')"><span data-i18n="allSt">All</span></button>
+    <button type="button" data-m="saved" data-on-click="setListMode('saved')"><svg class="ic sm"><use href="#i-star"/></svg> <span data-i18n="saved">Saved</span> <span id="fav-n"></span></button>
   </div>
   <div class="poll" id="poll-card" hidden></div>
   <div class="panel-scroll" id="list-scroll">
@@ -916,9 +916,9 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
         <div class="ns-price" id="ns-price">—</div>
         <div class="ns-detail" id="ns-detail"></div>
         <div class="ns-save" id="ns-save"></div>
-        <button class="ns-go" id="ns-go" type="button" onclick="nearGo()"></button>
+        <button class="ns-go" id="ns-go" type="button" data-on-click="nearGo()"></button>
       </div>
-      <div id="nearby-note"><button class="btn-line" type="button" onclick="goNearby()"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="locateMe">Use my location</span></button></div>
+      <div id="nearby-note"><button class="btn-line" type="button" data-on-click="goNearby()"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="locateMe">Use my location</span></button></div>
     </section>
     <div id="mobList"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
   </div>
@@ -928,8 +928,8 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 <div class="panel" id="p-search" role="region" data-i18n-aria="tabSearch">
   <div class="drag-handle"></div>
   <div class="stabs">
-    <button class="stab on" type="button" onclick="setSMode(this,'addr')"><svg class="ic sm"><use href="#i-pin"/></svg> <span data-i18n="tabAddress">Address</span></button>
-    <button class="stab" type="button" onclick="setSMode(this,'name')"><svg class="ic sm"><use href="#i-pump"/></svg> <span data-i18n="tabStationName">Station name</span></button>
+    <button class="stab on" type="button" data-on-click="setSMode(this,'addr')"><svg class="ic sm"><use href="#i-pin"/></svg> <span data-i18n="tabAddress">Address</span></button>
+    <button class="stab" type="button" data-on-click="setSMode(this,'name')"><svg class="ic sm"><use href="#i-pump"/></svg> <span data-i18n="tabStationName">Station name</span></button>
   </div>
   <div class="panel-scroll" id="search-results">
     <p class="empty" style="padding:18px 0" data-i18n="enterLocationOrStation">Enter a location or station name</p>
@@ -941,8 +941,8 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <div class="drag-handle"></div>
   <div class="phead"><h2 data-i18n="routeTab">Route</h2></div>
   <div class="seg" id="route-fuel">
-    <button class="on" type="button" data-k="p95" onclick="setCmpKey('p95')">95</button>
-    <button type="button" data-k="diesel" onclick="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+    <button class="on" type="button" data-k="p95" data-on-click="setCmpKey('p95')">95</button>
+    <button type="button" data-k="diesel" data-on-click="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
   </div>
   <div class="panel-scroll" id="route-body"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
 </div>
@@ -952,12 +952,12 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <div class="drag-handle"></div>
   <div class="phead"><h2 data-i18n="tabTrip">Trip</h2></div>
   <div class="view-seg" id="cmp-views">
-    <button class="on" type="button" data-v="countries" onclick="setCmpView('countries')"><span data-i18n="segPrices">Prices</span></button>
-    <button type="button" data-v="trip" onclick="setCmpView('trip')"><span data-i18n="segBorder">Border run</span></button>
+    <button class="on" type="button" data-v="countries" data-on-click="setCmpView('countries')"><span data-i18n="segPrices">Prices</span></button>
+    <button type="button" data-v="trip" data-on-click="setCmpView('trip')"><span data-i18n="segBorder">Border run</span></button>
   </div>
   <div class="seg">
-    <button class="on" type="button" data-k="p95" onclick="setCmpKey('p95')">95</button>
-    <button type="button" data-k="diesel" onclick="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+    <button class="on" type="button" data-k="p95" data-on-click="setCmpKey('p95')">95</button>
+    <button type="button" data-k="diesel" data-on-click="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
   </div>
   <div class="panel-scroll" id="cmp-body"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
 </div>
@@ -975,30 +975,30 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
       <p class="ev-note" id="mc-s1i" data-i18n="mcS1i">Pick your model and we fill in the details. Or type your own.</p>
       <div id="veh" hidden>
         <label for="veh-q" data-i18n="vehFind">Pick your car model</label>
-        <input id="veh-q" class="veh-q" type="search" aria-describedby="mc-s1i" autocomplete="off" data-i18n-ph="vehSearch" placeholder="Type a make or model, e.g. Santa Fe" oninput="vehBuild()">
-        <select id="veh-sel" aria-describedby="veh-note" data-i18n-aria="vehFind" aria-label="Pick your car model" onchange="vehPick(this.value)"></select>
+        <input id="veh-q" class="veh-q" type="search" aria-describedby="mc-s1i" autocomplete="off" data-i18n-ph="vehSearch" placeholder="Type a make or model, e.g. Santa Fe" data-on-input="vehBuild()">
+        <select id="veh-sel" aria-describedby="veh-note" data-i18n-aria="vehFind" aria-label="Pick your car model" data-on-change="vehPick(this.value)"></select>
         <div class="veh-note" id="veh-note" aria-live="polite"></div>
       </div>
       <label for="car-type" data-i18n="carType">What does your car run on?</label>
-      <select id="car-type" aria-describedby="h-type" onchange="carSet('type',this.value)"><option value="" data-i18n="carNone">Choose...</option><option value="petrol" data-i18n="carPetrol">Petrol</option><option value="diesel" data-i18n="fuelOptDiesel">Diesel</option><option value="hev" data-i18n="carHev">Hybrid (no plug)</option><option value="phev" data-i18n="carPhev">Plug-in hybrid</option><option value="ev" data-i18n="carEv">Electric car</option></select>
+      <select id="car-type" aria-describedby="h-type" data-on-change="carSet('type',this.value)"><option value="" data-i18n="carNone">Choose...</option><option value="petrol" data-i18n="carPetrol">Petrol</option><option value="diesel" data-i18n="fuelOptDiesel">Diesel</option><option value="hev" data-i18n="carHev">Hybrid (no plug)</option><option value="phev" data-i18n="carPhev">Plug-in hybrid</option><option value="ev" data-i18n="carEv">Electric car</option></select>
       <p class="mc-hint" id="h-type" data-i18n="mcTypeH">Only plug-in hybrids can be compared with electricity.</p>
-      <label for="car-tank" data-i18n="carTank">Fuel tank size (litres)</label><input id="car-tank" aria-describedby="h-tank" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" onchange="carSet('tank',this.value)">
+      <label for="car-tank" data-i18n="carTank">Fuel tank size (litres)</label><input id="car-tank" aria-describedby="h-tank" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" data-on-change="carSet('tank',this.value)">
       <p class="mc-hint" id="h-tank" data-i18n="mcTankH">Most cars: 40 to 60 litres. Or tap a quick pick:</p>
       <div class="tank-row" id="tank-row" role="group" data-i18n-aria="carTank" aria-label="Fuel tank size">
-        <button type="button" data-l="20" onclick="tankPick(20)">20 L</button><button type="button" data-l="30" onclick="tankPick(30)">30 L</button><button type="button" data-l="40" onclick="tankPick(40)">40 L</button><button type="button" data-l="50" onclick="tankPick(50)">50 L</button><button type="button" data-l="70" onclick="tankPick(70)">70 L</button>
+        <button type="button" data-l="20" data-on-click="tankPick(20)">20 L</button><button type="button" data-l="30" data-on-click="tankPick(30)">30 L</button><button type="button" data-l="40" data-on-click="tankPick(40)">40 L</button><button type="button" data-l="50" data-on-click="tankPick(50)">50 L</button><button type="button" data-l="70" data-on-click="tankPick(70)">70 L</button>
       </div>
-      <label for="car-cons" data-i18n="carCons">Petrol use (litres per 100 km)</label><input id="car-cons" aria-describedby="h-cons" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" onchange="carSet('cons',this.value)">
+      <label for="car-cons" data-i18n="carCons">Petrol use (litres per 100 km)</label><input id="car-cons" aria-describedby="h-cons" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('cons',this.value)">
       <p class="mc-hint" id="h-cons" data-i18n="mcConsH">Example: 7 means the car uses 7 litres of petrol to drive 100 km. For a plug-in hybrid, use the figure for when the battery is empty.</p>
       <div id="car-phev" style="display:none">
-        <label for="car-batt" data-i18n="carBatt">Battery size (kWh)</label><input id="car-batt" aria-describedby="h-batt" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" onchange="carSet('batt',this.value)">
+        <label for="car-batt" data-i18n="carBatt">Battery size (kWh)</label><input id="car-batt" aria-describedby="h-batt" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('batt',this.value)">
         <p class="mc-hint" id="h-batt" data-i18n="mcBattH">kWh is a unit of energy, like litres for fuel. Plug-in hybrids have about 10 to 25 kWh.</p>
         <div data-hq="kwh"></div>
-        <label for="car-range" data-i18n="carRange">Range on a full battery (km)</label><input id="car-range" aria-describedby="h-range" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" onchange="carSet('range',this.value)">
+        <label for="car-range" data-i18n="carRange">Range on a full battery (km)</label><input id="car-range" aria-describedby="h-range" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" data-on-change="carSet('range',this.value)">
         <p class="mc-hint" id="h-range" data-i18n="mcRangeH">The official figure. In daily driving you get less, and in winter much less; the results below take that into account.</p>
         <div data-hq="range"></div>
       </div>
-      <div id="mc-gochg" hidden><p class="ev-note"><button type="button" class="rt-lnk" onclick="goTab('charge')" data-i18n="mcGoCharge">Charging, the electricity price and the results are in the Charge tab</button></p></div>
-      <label for="car-cardpct" data-i18n="cardLbl">Card currency fee (%)</label><input id="car-cardpct" aria-describedby="h-card" type="text" inputmode="decimal" autocomplete="off" min="0" max="10" step="0.1" placeholder="0" onchange="cardSet(this.value)">
+      <div id="mc-gochg" hidden><p class="ev-note"><button type="button" class="rt-lnk" data-on-click="goTab('charge')" data-i18n="mcGoCharge">Charging, the electricity price and the results are in the Charge tab</button></p></div>
+      <label for="car-cardpct" data-i18n="cardLbl">Card currency fee (%)</label><input id="car-cardpct" aria-describedby="h-card" type="text" inputmode="decimal" autocomplete="off" min="0" max="10" step="0.1" placeholder="0" data-on-change="cardSet(this.value)">
       <p class="mc-hint" id="h-card" data-i18n="cardHint">Only matters when you buy abroad. Check your bank; 0 to 3 percent is common. Stored on this device only.</p><p class="cmp-note fx-src" style="margin:2px 0 0"></p>
     </section>
 
@@ -1006,30 +1006,30 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
     <details class="car-box ev-box mc-step mc-fold" id="mc-app">
       <summary><span data-i18n="mcApp">App settings</span><small data-i18n="mcAppS">Language, appearance, currency, navigation app</small></summary>
       <label for="navPref" data-i18n="navPrefLabel">Navigation app</label>
-      <select id="navPref" class="nav-sel" onchange="setNavPref(this.value)"></select>
+      <select id="navPref" class="nav-sel" data-on-change="setNavPref(this.value)"></select>
       <span class="mc-lbl" data-i18n="labelLanguage">Language</span>
       <div class="lang-row">
-        <button class="lang-btn" type="button" data-lang="en" onclick="setLang('en')"><img class="flg" src="flags/gb.png" alt=""> EN</button>
-        <button class="lang-btn" type="button" data-lang="sv" onclick="setLang('sv')"><img class="flg" src="flags/se.png" alt=""> SV</button>
-        <button class="lang-btn" type="button" data-lang="de" onclick="setLang('de')"><img class="flg" src="flags/de.png" alt=""> DE</button>
-        <button class="lang-btn" type="button" data-lang="fr" onclick="setLang('fr')"><img class="flg" src="flags/fr.png" alt=""> FR</button>
-        <button class="lang-btn" type="button" data-lang="es" onclick="setLang('es')"><img class="flg" src="flags/es.png" alt=""> ES</button>
+        <button class="lang-btn" type="button" data-lang="en" data-on-click="setLang('en')"><img class="flg" src="flags/gb.png" alt=""> EN</button>
+        <button class="lang-btn" type="button" data-lang="sv" data-on-click="setLang('sv')"><img class="flg" src="flags/se.png" alt=""> SV</button>
+        <button class="lang-btn" type="button" data-lang="de" data-on-click="setLang('de')"><img class="flg" src="flags/de.png" alt=""> DE</button>
+        <button class="lang-btn" type="button" data-lang="fr" data-on-click="setLang('fr')"><img class="flg" src="flags/fr.png" alt=""> FR</button>
+        <button class="lang-btn" type="button" data-lang="es" data-on-click="setLang('es')"><img class="flg" src="flags/es.png" alt=""> ES</button>
       </div>
       <span class="mc-lbl" data-i18n="labelTheme">Appearance</span>
       <div class="lang-row">
-        <button class="theme-btn" type="button" data-theme="auto" onclick="setTheme('auto')" data-i18n="themeAuto">Auto</button>
-        <button class="theme-btn" type="button" data-theme="light" onclick="setTheme('light')" data-i18n="themeLight">Light</button>
-        <button class="theme-btn" type="button" data-theme="dark" onclick="setTheme('dark')" data-i18n="themeDark">Dark</button>
+        <button class="theme-btn" type="button" data-theme="auto" data-on-click="setTheme('auto')" data-i18n="themeAuto">Auto</button>
+        <button class="theme-btn" type="button" data-theme="light" data-on-click="setTheme('light')" data-i18n="themeLight">Light</button>
+        <button class="theme-btn" type="button" data-theme="dark" data-on-click="setTheme('dark')" data-i18n="themeDark">Dark</button>
       </div>
       <span class="mc-lbl" data-i18n="curSwitch">Show prices in</span>
-      <div class="lang-row" role="group" data-i18n-aria="curSwitch" aria-label="Show prices in"><button class="theme-btn cur-btn" type="button" data-m="local" onclick="setCurMode('local')" data-i18n="curLocal">Local</button><button class="theme-btn cur-btn" type="button" data-m="eur" onclick="setCurMode('eur')">EUR</button></div>
+      <div class="lang-row" role="group" data-i18n-aria="curSwitch" aria-label="Show prices in"><button class="theme-btn cur-btn" type="button" data-m="local" data-on-click="setCurMode('local')" data-i18n="curLocal">Local</button><button class="theme-btn cur-btn" type="button" data-m="eur" data-on-click="setCurMode('eur')">EUR</button></div>
       <span class="mc-lbl" data-i18n="acSet">Address suggestions from an online service</span>
-      <div class="lang-row" role="group" data-i18n-aria="acSet" aria-label="Address suggestions"><button class="theme-btn ac-btn" type="button" data-on="1" onclick="setAcNet(true)" data-i18n="acOn">On</button><button class="theme-btn ac-btn" type="button" data-on="0" onclick="setAcNet(false)" data-i18n="acOff">Off</button></div>
+      <div class="lang-row" role="group" data-i18n-aria="acSet" aria-label="Address suggestions"><button class="theme-btn ac-btn" type="button" data-on="1" data-on-click="setAcNet(true)" data-i18n="acOn">On</button><button class="theme-btn ac-btn" type="button" data-on="0" data-on-click="setAcNet(false)" data-i18n="acOff">Off</button></div>
       <p class="mc-hint" data-i18n="acPriv">Suggestions for places in your own data work without any service. For addresses, what you type and your rounded map position are sent to photon.komoot.io (OpenStreetMap data). Switch off to keep everything on your device.</p>
       <p class="cmp-note fx-src" style="margin-top:6px"></p>
-      <button class="btn-acc install-row" id="install-row" type="button" onclick="installApp()" style="display:none"><svg class="ic"><use href="#i-down"/></svg><span data-i18n="installApp2">Add to Home Screen</span></button>
-      <button class="btn-line link trust-link" type="button" onclick="openTrust()"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="trustLinkLabel">How we grade sources</span></button>
-      <button class="btn-line link" id="factory-btn" type="button" onclick="factoryReset()"><svg class="ic"><use href="#i-refresh"/></svg><span id="factory-lbl" data-i18n="factoryReset">Reset everything to factory settings</span></button>
+      <button class="btn-acc install-row" id="install-row" type="button" data-on-click="installApp()" style="display:none"><svg class="ic"><use href="#i-down"/></svg><span data-i18n="installApp2">Add to Home Screen</span></button>
+      <button class="btn-line link trust-link" type="button" data-on-click="openTrust()"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="trustLinkLabel">How we grade sources</span></button>
+      <button class="btn-line link" id="factory-btn" type="button" data-on-click="factoryReset()"><svg class="ic"><use href="#i-refresh"/></svg><span id="factory-lbl" data-i18n="factoryReset">Reset everything to factory settings</span></button>
       <p class="mc-hint" data-i18n="factoryHint">Deletes your car, prices, favourites, language, appearance and all other settings saved on this device. Nothing is stored on a server.</p>
     </details>
     <div class="brand-card" style="margin-top:14px"><img src="logo.svg" alt="EuroFuelPrices" width="220" height="36"><p data-i18n="brandTag">Live fuel prices at every station across Europe.</p></div>
@@ -1044,12 +1044,12 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
     <p class="mc-intro" data-i18n="chIntro">Where to charge today: at home, on the road, or drive on petrol?</p>
     <section class="car-box" id="wtc-import" hidden></section>
     <section class="mc-sum" id="mc-summary" aria-live="polite" data-i18n-aria="mcSumAria" aria-label="Summary"></section>
-    <p class="ev-note"><button type="button" class="rt-lnk" onclick="goTab('car')" data-i18n="chSetup">Set your car in My car</button></p>
+    <p class="ev-note"><button type="button" class="rt-lnk" data-on-click="goTab('car')" data-i18n="chSetup">Set your car in My car</button></p>
 
     <section class="car-box mc-step" id="mc-s2" aria-labelledby="mc-h2" hidden>
       <h3 class="mc-h" id="mc-h2"><span class="mc-n" aria-hidden="true">2</span><span data-i18n="mcS2">Your electricity price</span><span class="mc-st" id="mc-st2"></span></h3>
       <p class="ev-note" data-i18n="mcS2i">This is the number that decides the result. Find it on your bill.</p>
-      <label for="car-elec"><span data-i18n="carElec">What you pay for electricity at home (per kWh, including VAT)</span> <select id="car-cur" class="cur-sel" aria-label="Currency" onchange="carCur('elec', this.value)"></select></label><input id="car-elec" aria-describedby="h-elec" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" onchange="carSet('elec',this.value)">
+      <label for="car-elec"><span data-i18n="carElec">What you pay for electricity at home (per kWh, including VAT)</span> <select id="car-cur" class="cur-sel" aria-label="Currency" data-on-change="carCur('elec', this.value)"></select></label><input id="car-elec" aria-describedby="h-elec" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" data-on-change="carSet('elec',this.value)">
       <p class="mc-hint" id="h-elec-w" hidden data-i18n="mcElecW">That looks high for euro. If you enter kronor, change the currency next to the field.</p>
       <p class="mc-hint" id="h-elec" data-i18n="mcElecH">Find it on your electricity bill. Sweden is roughly 1.50 to 3.50 kr per kWh including grid fees and tax. Not sure? Work it out below.</p>
       <div data-hq="price"></div>
@@ -1079,13 +1079,13 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
       </details>
     <section class="car-box mc-step" id="mc-adv" aria-labelledby="mc-h5">
       <h3 class="mc-h" id="mc-h5" data-i18n="mcAdv">Advanced settings</h3><p class="ev-note" id="mc-adv-sum"></p>
-      <label for="car-eff" data-i18n="carEff">Charging efficiency (%)</label><input id="car-eff" aria-describedby="h-eff" type="text" inputmode="decimal" autocomplete="off" min="1" max="100" step="1" placeholder="87" onchange="carSet('eff',this.value)">
+      <label for="car-eff" data-i18n="carEff">Charging efficiency (%)</label><input id="car-eff" aria-describedby="h-eff" type="text" inputmode="decimal" autocomplete="off" min="1" max="100" step="1" placeholder="87" data-on-change="carSet('eff',this.value)">
       <p class="mc-hint" id="h-eff" data-i18n="mcEffH">Default: 90. Some electricity is lost as heat when charging, so 90 means 10 percent is lost.</p>
       <div data-hq="loss"></div>
       <div id="car-phev2" style="display:none">
-        <label for="car-chg" data-i18n="carChg">Charger rating on the road, kW</label><input id="car-chg" aria-describedby="h-chg" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" onchange="carSet('chg',this.value)">
+        <label for="car-chg" data-i18n="carChg">Charger rating on the road, kW</label><input id="car-chg" aria-describedby="h-chg" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('chg',this.value)">
         <p class="mc-hint" id="h-chg" data-i18n="mcChgH">Only used for the public charging verdict on the Route tab. Leave empty if unsure.</p>
-        <label for="car-acp"><span data-i18n="carAcp">Public AC charging price (per kWh, including VAT)</span> <select id="car-cur2" class="cur-sel" aria-label="Currency" onchange="carCur('acp', this.value)"></select></label><input id="car-acp" aria-describedby="h-acp" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" onchange="carSet('acp',this.value)">
+        <label for="car-acp"><span data-i18n="carAcp">Public AC charging price (per kWh, including VAT)</span> <select id="car-cur2" class="cur-sel" aria-label="Currency" data-on-change="carCur('acp', this.value)"></select></label><input id="car-acp" aria-describedby="h-acp" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" data-on-change="carSet('acp',this.value)">
         <p class="mc-hint" id="h-acp" data-i18n="mcAcpH">Only used for the public charging verdict. In Sweden 3.50 kr per kWh is assumed until you enter your own.</p>
       </div>
     </section>
@@ -1100,7 +1100,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <div class="phead"><h2 data-i18n="tabFilter">Filter</h2></div>
   <div class="panel-scroll">
     <label for="mobFuel" data-i18n="labelFuelType" style="margin-top:4px">Fuel Type</label>
-    <select id="mobFuel" onchange="setFuel(null,this.value)">
+    <select id="mobFuel" data-on-change="setFuel(null,this.value)">
       <option value="" data-i18n="fuelAll">All fuels</option>
       <option value="P95" data-i18n="fuelOpt95">95 Octane</option>
       <option value="P98" data-i18n="fuelOpt98">98+ Octane</option>
@@ -1111,10 +1111,10 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
       <option value="CNG" data-i18n="fuelOptCNG">CNG</option>
     </select>
     <label for="mobCountry" data-i18n="labelCountry">Country</label>
-    <select id="mobCountry" onchange="setCountry(this.value)"></select>
+    <select id="mobCountry" data-on-change="setCountry(this.value)"></select>
     <label data-i18n="lgBands">Price bands on the map</label>
     <div id="legend"></div>
-    <button class="btn-line" type="button" style="margin-top:18px" onclick="resetAll()"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="resetFilters">Reset all filters</span></button>
+    <button class="btn-line" type="button" style="margin-top:18px" data-on-click="resetAll()"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="resetFilters">Reset all filters</span></button>
   </div>
 </div>
 
@@ -1130,22 +1130,22 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
   <div class="st-card">
     <img class="st-logo" src="logo.svg" alt="EuroFuelPrices" width="133" height="40">
     <h2 id="start-h" data-i18n="startPromise">Find the cheapest fuel near you.</h2>
-    <form class="st-search" role="search" onsubmit="startSearch();return false;">
+    <form class="st-search" role="search" data-on-submit="startSearch();return false;">
       <svg class="ic" style="color:var(--sub)"><use href="#i-search"/></svg>
       <input type="search" id="startQ" data-ac="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" placeholder="City, address, or station…" data-i18n-ph="searchPhAddr" data-i18n-aria="tabSearch" aria-label="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     </form>
     <p class="st-typeq" data-i18n="typeQ">What drives your car?</p><div id="st-type" class="type-cards small"></div>
     <div class="st-big">
-      <button type="button" onclick="startGo('nearby')"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="startNearby">Nearby</span></button>
-      <button type="button" onclick="startGo('route')"><svg class="ic"><use href="#i-route"/></svg><span data-i18n="routeTab">Route</span></button>
-      <button type="button" onclick="startGo('favs')"><svg class="ic"><use href="#i-star"/></svg><span data-i18n="saved">Saved</span></button>
+      <button type="button" data-on-click="startGo('nearby')"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="startNearby">Nearby</span></button>
+      <button type="button" data-on-click="startGo('route')"><svg class="ic"><use href="#i-route"/></svg><span data-i18n="routeTab">Route</span></button>
+      <button type="button" data-on-click="startGo('favs')"><svg class="ic"><use href="#i-star"/></svg><span data-i18n="saved">Saved</span></button>
     </div>
-    <button class="st-skip" type="button" onclick="closeStart()" data-i18n="startSkip">Skip</button>
+    <button class="st-skip" type="button" data-on-click="closeStart()" data-i18n="startSkip">Skip</button>
   </div>
 </div>
 
 <!-- Trust / source-grade explainer (reopenable from My car and the legend) -->
-<div id="trust-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="trust-title" onclick="if(event.target===this)closeTrust()">
+<div id="trust-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="trust-title" data-on-click="if(event.target===this)closeTrust()">
   <div class="trust-card">
     <img class="trust-logo" src="logo.svg" alt="EuroFuelPrices" height="34">
     <div class="trust-title" id="trust-title" data-i18n="trustTitle">How we grade sources</div>
@@ -1157,7 +1157,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
     <div class="trust-row"><span class="gb gL">L</span><span data-i18n="grade_L">Location only</span></div>
     <p class="trust-intro fx-src"></p>
     <a class="trust-more" href="about.html"><span data-i18n="fullMethod">Full methodology</span> <svg class="ic sm"><use href="#i-chev-r"/></svg></a>
-    <button class="trust-dismiss" type="button" onclick="closeTrust()"><span data-i18n="trustDismiss">Got it</span></button>
+    <button class="trust-dismiss" type="button" data-on-click="closeTrust()"><span data-i18n="trustDismiss">Got it</span></button>
   </div>
 </div>
 
@@ -1169,31 +1169,31 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 
 <!-- Tab bar: Map | List | Route | Trip | My car -->
 <nav id="tabbar" aria-label="Main">
-  <button class="tb on" id="tb-map" type="button" onclick="goTab('map')"><svg class="ic"><use href="#i-map"/></svg><span class="tb-lbl" data-i18n="tabMap">Map</span></button>
-  <button class="tb" id="tb-stations" type="button" onclick="goTab('stations')"><svg class="ic"><use href="#i-list"/></svg><span class="tb-lbl" id="tb-list-lbl" data-i18n="tabList">List</span></button>
-  <button class="tb" id="tb-route" type="button" onclick="goTab('route')"><svg class="ic"><use href="#i-route"/></svg><span class="tb-lbl" data-i18n="routeTab">Route</span></button>
-  <button class="tb" id="tb-compare" type="button" onclick="goTab('compare')"><svg class="ic"><use href="#i-calc"/></svg><span class="tb-lbl" data-i18n="tabTrip">Trip</span></button>
-  <button class="tb" id="tb-charge" type="button" onclick="goTab('charge')"><svg class="ic"><use href="#i-plug"/></svg><span class="tb-lbl" data-i18n="tabCharge">Charge</span></button>
-  <button class="tb" id="tb-car" type="button" onclick="goTab('car')"><svg class="ic"><use href="#i-car"/></svg><span class="tb-lbl" data-i18n="tabCar">My car</span></button>
+  <button class="tb on" id="tb-map" type="button" data-on-click="goTab('map')"><svg class="ic"><use href="#i-map"/></svg><span class="tb-lbl" data-i18n="tabMap">Map</span></button>
+  <button class="tb" id="tb-stations" type="button" data-on-click="goTab('stations')"><svg class="ic"><use href="#i-list"/></svg><span class="tb-lbl" id="tb-list-lbl" data-i18n="tabList">List</span></button>
+  <button class="tb" id="tb-route" type="button" data-on-click="goTab('route')"><svg class="ic"><use href="#i-route"/></svg><span class="tb-lbl" data-i18n="routeTab">Route</span></button>
+  <button class="tb" id="tb-compare" type="button" data-on-click="goTab('compare')"><svg class="ic"><use href="#i-calc"/></svg><span class="tb-lbl" data-i18n="tabTrip">Trip</span></button>
+  <button class="tb" id="tb-charge" type="button" data-on-click="goTab('charge')"><svg class="ic"><use href="#i-plug"/></svg><span class="tb-lbl" data-i18n="tabCharge">Charge</span></button>
+  <button class="tb" id="tb-car" type="button" data-on-click="goTab('car')"><svg class="ic"><use href="#i-car"/></svg><span class="tb-lbl" data-i18n="tabCar">My car</span></button>
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
 <!-- Navigation app chooser -->
-<div id="nav-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="nav-title" onclick="if(event.target===this)closeNav()">
+<div id="nav-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="nav-title" data-on-click="if(event.target===this)closeNav()">
   <div class="trust-card">
     <div class="trust-title" id="nav-title" data-i18n="navTitle">Navigate with</div>
     <div class="nav-sub" id="nav-sub"></div>
     <div id="nav-list"></div>
     <label class="nav-rem"><input type="checkbox" id="nav-rem"> <span data-i18n="navRemember">Use this app next time</span></label>
-    <button class="btn-line" type="button" style="margin-top:14px" onclick="closeNav()"><span data-i18n="cancel">Cancel</span></button>
+    <button class="btn-line" type="button" style="margin-top:14px" data-on-click="closeNav()"><span data-i18n="cancel">Cancel</span></button>
   </div>
 </div>
 
 <!-- Backdrop -->
-<div id="bd" onclick="closePanel()"></div>
+<div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=302b9217fb"></script>
+<script src="app.js?v=0c520509fd"></script>
 </body>
 </html>

@@ -2986,8 +2986,8 @@ function esc(v) {
   _escDiv.textContent = v ?? '';
   return _escDiv.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // quotes too: esc() is also used inside value="..." attributes
 }
-// For an id interpolated inside onclick="fn('${id}')" (a single-quoted JS string literal that
-// itself sits inside a double-quoted HTML attribute) — needs escaping for BOTH contexts.
+// For an id interpolated inside a handler attribute, as in data-on-click, goTab with a single-quoted string argument: it sits in a
+// single-quoted string literal that itself sits inside a double-quoted HTML attribute, so it needs escaping for BOTH contexts.
 function escId(v) {
   return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }
@@ -3292,7 +3292,7 @@ function ageHtml(s) {
     : t('priceSetAt', { t: fmtAgo(new Date(Date.now() - h*3600000).toISOString()) });
   const stale = m.status === 'stale'
     ? `<div class="stale-note">${t('staleNote', { t: fmtAgo(m.fetched_at) })}</div>` : '';
-  return `<div class="age-line"><button type="button" class="gb g${g}" aria-label="${esc(t('gradeInfo'))}" onclick="event.stopPropagation();openTrust()">${g} ${ico('info', 'sm')}</button> ${gradeTxt(g)}<br>${ico('clock', 'sm')} ${when}</div>${s.uncertain ? `<div class="unc-note">${esc(t('brandUncertain'))}</div>` : ''}${s.chain_price ? `<div class="unc-note">${esc(t('chainPrice'))}</div>` : ''}${stale}`;
+  return `<div class="age-line"><button type="button" class="gb g${g}" aria-label="${esc(t('gradeInfo'))}" data-on-click="event.stopPropagation();openTrust()">${g} ${ico('info', 'sm')}</button> ${gradeTxt(g)}<br>${ico('clock', 'sm')} ${when}</div>${s.uncertain ? `<div class="unc-note">${esc(t('brandUncertain'))}</div>` : ''}${s.chain_price ? `<div class="unc-note">${esc(t('chainPrice'))}</div>` : ''}${stale}`;
 }
 
 function fmtDate(iso) {
@@ -3342,8 +3342,8 @@ function navTo(st) {                                     // st = { lat, lon, nam
   document.getElementById('nav-sub').textContent = [st.name || st.brand, st.address, st.city].filter(Boolean).join(' · ');
   const apps = NAV_APPS.filter(x => x.show());
   document.getElementById('nav-list').innerHTML = apps.map(a =>
-    `<button class="nav-row" onclick="pickNav('${a.id}')"><span class="nav-ico" style="background:${a.col}">${a.id === 'apple' ? '' : a.ltr}</span>${esc(navName(a))}</button>`).join('') +
-    `<button class="nav-row" onclick="copyAddr()"><span class="nav-ico" style="background:#9AA1AC">⧉</span>${t('navCopy')}</button>`;
+    `<button class="nav-row" data-on-click="pickNav('${a.id}')"><span class="nav-ico" style="background:${a.col}">${a.id === 'apple' ? '' : a.ltr}</span>${esc(navName(a))}</button>`).join('') +
+    `<button class="nav-row" data-on-click="copyAddr()"><span class="nav-ico" style="background:#9AA1AC">⧉</span>${t('navCopy')}</button>`;
   document.getElementById('nav-rem').checked = false;
   document.getElementById('nav-overlay').classList.add('on');
   buzz(8);
@@ -3852,7 +3852,7 @@ function fxFootHtml(s) { const f = fxFoot(metaOf[s.country]?.currency || (s.pric
 
 // vehicle strip: what the headline fuel costs for the profile in My car, or a quiet link to set one up
 function vehStrip(s) {
-  if (!CAR_FUEL[car.type]) return `<div class="veh-strip"><button type="button" onclick="goTab('car')">${t('vehSet')}</button></div>`;
+  if (!CAR_FUEL[car.type]) return `<div class="veh-strip"><button type="button" data-on-click="goTab('car')">${t('vehSet')}</button></div>`;
   const p = minOf(s, CAR_FUEL[car.type]);
   if (!p || (p.unit && p.unit !== 'L')) return `<div class="veh-strip">${esc(t('vehNoPrice'))}</div>`;
   const L = [];
@@ -3861,7 +3861,7 @@ function vehStrip(s) {
     const eC = car.elecCur || homeDefaultCur(), a = rateOf(eC), b = rateOf(p.currency), price = eC === p.currency ? car.elec : (a > 0 && b > 0 ? car.elec / a * b : null);   // your price is in your currency; the station may be in another
     if (price != null) L.push(t('vehElec', { v: '<b>' + money(carKwh100(100 / (car.eff || 90)) * price, p.currency) + '</b>' }));
   }
-  if (!L.length) L.push(`<button type="button" onclick="goTab('car')">${t('vehMore')}</button>`);
+  if (!L.length) L.push(`<button type="button" data-on-click="goTab('car')">${t('vehMore')}</button>`);
   return `<div class="veh-strip">${L.join('<br>')}</div>`;
 }
 
@@ -3869,10 +3869,10 @@ function vehStrip(s) {
 function actRow(s) {
   const id = escId(s.id);
   return `<div class="acts4">
-    <button type="button" onclick="reportPrice('${id}')">${ico('flag')}<span>${t('actReport')}</span></button>
-    <button type="button" onclick="shareStation('${id}')">${ico('share')}<span>${t('share')}</span></button>
-    <button type="button" class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" onclick="toggleFav('${id}')">${ico('star')}<span>${t('saved')}</span></button>
-    ${(s.lat && s.lon) ? `<button type="button" class="go" onclick="doNav('${id}')">${ico('go')}<span>${t('go')}</span></button>` : '<span></span>'}
+    <button type="button" data-on-click="reportPrice('${id}')">${ico('flag')}<span>${t('actReport')}</span></button>
+    <button type="button" data-on-click="shareStation('${id}')">${ico('share')}<span>${t('share')}</span></button>
+    <button type="button" class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" data-on-click="toggleFav('${id}')">${ico('star')}<span>${t('saved')}</span></button>
+    ${(s.lat && s.lon) ? `<button type="button" class="go" data-on-click="doNav('${id}')">${ico('go')}<span>${t('go')}</span></button>` : '<span></span>'}
   </div>`;
 }
 function reportPrice(id) {
@@ -3903,7 +3903,7 @@ function nearOpts(s, key) {
       const df = q.price - base.price;
       if (Math.abs(df) < 0.0005) d = t('nbSame'); else { d = (df < 0 ? '-' : '+') + cTxtH(Math.abs(df), q.currency); cls = df < 0 ? ' less' : ''; }
     } else d = cTxtH(q.price, q.currency);
-    return `<button type="button" class="nb-row" onclick="openStation(findStation('${escId(o.id)}'), false)"><span>${esc(o.brand || o.name || '—')} · ${fmtDist(km)}</span><span class="d${cls}">${d}</span></button>`;
+    return `<button type="button" class="nb-row" data-on-click="openStation(findStation('${escId(o.id)}'), false)"><span>${esc(o.brand || o.name || '—')} · ${fmtDist(km)}</span><span class="d${cls}">${d}</span></button>`;
   }).join('');
   return `<div class="nb-h">${t('nbTitle')}</div>${rows}`;
 }
@@ -3913,7 +3913,7 @@ const _fac = new Map();
 const ATTR_OSM = '<div class="at">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>';
 function facHtml(s) {
   if (!s.lat || !s.lon) return '';
-  return `<button type="button" class="fac-b" aria-expanded="false" onclick="toggleFac(this,'${escId(s.id)}')"><span>${t('facTitle')}</span>${ico('chev-d', 'sm')}</button><div class="fac-body" hidden></div>`;
+  return `<button type="button" class="fac-b" aria-expanded="false" data-on-click="toggleFac(this,'${escId(s.id)}')"><span>${t('facTitle')}</span>${ico('chev-d', 'sm')}</button><div class="fac-body" hidden></div>`;
 }
 function toggleFac(btn, id) {
   const body = btn.nextElementSibling, open = body.hidden;
@@ -3950,7 +3950,7 @@ async function loadFac(s, body) {
         return la == null ? null : { n: tg.name || '', k: tg.amenity || tg.shop, d: dist(s.lat, s.lon, la, lo) };
       }).filter(Boolean).sort((a, b) => a.d - b.d));
       facCacheSet(s.id, _fac.get(s.id));
-    } catch (_) { body.innerHTML = `<p class="empty">${esc(t('facErr'))}</p><button type="button" class="st-go" style="width:100%" onclick="loadFac(findStation('${escId(s.id)}'), this.parentNode)">${esc(t('facRetry'))}</button>${ATTR_OSM}`; return; }
+    } catch (_) { body.innerHTML = `<p class="empty">${esc(t('facErr'))}</p><button type="button" class="st-go" style="width:100%" data-on-click="loadFac(findStation('${escId(s.id)}'), this.parentNode)">${esc(t('facRetry'))}</button>${ATTR_OSM}`; return; }
     finally { delete body.dataset.busy; }
   }
   const items = _fac.get(s.id);
@@ -3969,7 +3969,7 @@ function pollRender() {
   const st = store.get('efp_poll', {}) || {};
   const q = !st.use ? 'use' : !st.next ? 'next' : null;
   if (!q || !TRACK_ON() || (st.snooze && Date.now() < st.snooze)) { fbRender(el); return; }
-  el.innerHTML = `<b>${esc(t('poll_' + q))}</b><div class="po">${POLL_Q[q].map(a => `<button type="button" onclick="pollAns('${q}','${a}')">${esc(t('poll_' + q + '_' + a))}</button>`).join('')}</div><button type="button" class="px" onclick="pollSnooze()">${esc(t('poll_later'))}</button>`;
+  el.innerHTML = `<b>${esc(t('poll_' + q))}</b><div class="po">${POLL_Q[q].map(a => `<button type="button" data-on-click="pollAns('${q}','${a}')">${esc(t('poll_' + q + '_' + a))}</button>`).join('')}</div><button type="button" class="px" data-on-click="pollSnooze()">${esc(t('poll_later'))}</button>`;
   el.hidden = false;
 }
 // Follow card: from the 2nd visit, when no survey question is showing. "Not now" waits 30 days, a tap on the button is the end of it.
@@ -3977,7 +3977,7 @@ const FB_PAGE = 'https://www.facebook.com/eurofuelprices';
 function fbRender(el) {
   const st = store.get('efp_fb', {}) || {};
   if (st.done || (st.snooze && Date.now() < st.snooze) || (store.get('efp_visits', 0) | 0) < 2) { el.hidden = true; return; }
-  el.innerHTML = `<b>${esc(t('fb_h'))}</b>${esc(t('fb_sub'))}<div class="po"><a class="fbgo" href="${FB_PAGE}" target="_blank" rel="noopener" onclick="fbClick()">${esc(t('fb_btn'))}</a></div><button type="button" class="px" onclick="fbSnooze()">${esc(t('fb_later'))}</button>`;
+  el.innerHTML = `<b>${esc(t('fb_h'))}</b>${esc(t('fb_sub'))}<div class="po"><a class="fbgo" href="${FB_PAGE}" target="_blank" rel="noopener" data-on-click="fbClick()">${esc(t('fb_btn'))}</a></div><button type="button" class="px" data-on-click="fbSnooze()">${esc(t('fb_later'))}</button>`;
   el.hidden = false; track('fb_follow_shown');
 }
 function fbClick() { store.set('efp_fb', { done: 1 }); track('fb_follow_click'); const el = document.getElementById('poll-card'); if (el) setTimeout(() => { el.hidden = true; }, 400); }
@@ -4005,7 +4005,7 @@ function stHead(s, popup) {
   const sub = [s.brand && s.brand !== s.name ? s.brand : '', s.address, s.city, km != null && km < 500 ? fmtDist(km) : '', cleanSrc(s.source)].filter(Boolean).join(' · ');
   return `<div class="st-top">
       <div class="st-id"><div class="st-name"${popup ? '' : ' id="st-name"'} tabindex="-1">${flag} ${esc(s.name||s.brand||'—')}</div>${sub ? `<div class="st-sub">${esc(sub)}</div>` : ''}</div>
-      ${popup ? '' : `<button class="st-x" aria-label="${esc(t('close'))}" onclick="closeStation()">${ico('close')}</button>`}
+      ${popup ? '' : `<button class="st-x" aria-label="${esc(t('close'))}" data-on-click="closeStation()">${ico('close')}</button>`}
     </div>`;
 }
 
@@ -4031,12 +4031,12 @@ function mkCard(s, km) {
   }).join('');
   const noPin = (!s.lat||!s.lon) ? ` <span class="nogps" title="${t('noGpsTitle')}">${ico('pin', 'sm')}</span>` : '';
   const goBtn = (s.lat && s.lon)
-    ? `<button class="go-btn" onclick="event.stopPropagation();doNav('${escId(s.id)}')">${ico('go', 'sm')} ${t('go')}</button>` : '';
-  const favBtn = `<button class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" aria-label="${t('saved')}" onclick="event.stopPropagation();toggleFav('${escId(s.id)}')">${ico('star')}</button>`;
+    ? `<button class="go-btn" data-on-click="event.stopPropagation();doNav('${escId(s.id)}')">${ico('go', 'sm')} ${t('go')}</button>` : '';
+  const favBtn = `<button class="fav-btn${favs[s.id] ? ' on' : ''}" data-fav="${esc(s.id)}" aria-label="${t('saved')}" data-on-click="event.stopPropagation();toggleFav('${escId(s.id)}')">${ico('star')}</button>`;
   const distHtml = km != null
     ? `<span class="dist-badge">${ico('ruler', 'sm')} ${fmtDist(km)}</span>` : '';
   const nameTxt = [s.name || s.brand || '—', s.city].filter(Boolean).join(', ');
-  return `<div class="scard ${fc}${isSel}" id="c-${esc(s.id)}" role="button" tabindex="0" aria-label="${esc(nameTxt)}" onclick="selectStation('${escId(s.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectStation('${escId(s.id)}')}">
+  return `<div class="scard ${fc}${isSel}" id="c-${esc(s.id)}" role="button" tabindex="0" aria-label="${esc(nameTxt)}" data-on-click="selectStation('${escId(s.id)}')" data-on-keydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectStation('${escId(s.id)}')}">
     <div class="scard-top">
       <div class="scard-name">${flag} ${esc(s.name||s.brand||'—')}${noPin}</div>
       ${favBtn}${goBtn}
@@ -4390,7 +4390,7 @@ function renderPage(all, offset, reset) {
   if (offset + PAGE < all.length) {
     const rem = all.length - offset - PAGE;
     list.insertAdjacentHTML('beforeend',
-      `<div class="load-more" onclick="loadMore()">${t('loadMore', { n: Math.min(PAGE,rem), rem: rem.toLocaleString() })}</div>`);
+      `<div class="load-more" data-on-click="loadMore()">${t('loadMore', { n: Math.min(PAGE,rem), rem: rem.toLocaleString() })}</div>`);
   }
 }
 
@@ -4451,7 +4451,7 @@ function nearbyNote(html) {
   const el = document.getElementById('nearby-note'); if (el) el.innerHTML = html;
   const s = document.getElementById('nearby-summary'); if (s) s.style.display = 'none';
 }
-const nearBtn = () => `<button class="btn-line" type="button" onclick="goNearby()">${ico('locate')}<span>${t('locateMe')}</span></button>`;
+const nearBtn = () => `<button class="btn-line" type="button" data-on-click="goNearby()">${ico('locate')}<span>${t('locateMe')}</span></button>`;
 
 function goNearby() {
   if (!navigator.geolocation) { toast(t('geoNotSupported')); return; }
@@ -5033,7 +5033,7 @@ function typePick(k) { if (k === 'ice') carSet('type', car.type === 'diesel' ? '
 function typeSync() {
   for (const id of ['mc-type', 'st-type']) {
     const el = $id(id); if (!el) continue;
-    el.innerHTML = TYPE_CARDS.map(([k, l, d, ts]) => `<button type="button" class="${ts.includes(car.type) ? 'on' : ''}" aria-pressed="${ts.includes(car.type)}" onclick="typePick('${k}')"><b>${esc(t(l))}</b><span>${esc(t(d))}</span></button>`).join('');
+    el.innerHTML = TYPE_CARDS.map(([k, l, d, ts]) => `<button type="button" class="${ts.includes(car.type) ? 'on' : ''}" aria-pressed="${ts.includes(car.type)}" data-on-click="typePick('${k}')"><b>${esc(t(l))}</b><span>${esc(t(d))}</span></button>`).join('');
   }
   const charges = !car.type || isEl(car.type), tb = $id('tb-charge'); if (tb) tb.style.display = charges ? '' : 'none';
   const g = $id('mc-gochg'); if (g) g.hidden = !isEl(car.type);
@@ -5369,7 +5369,7 @@ function mcSummary() {
   if (_vehNo && s !== 'nocar') h = P(t('mcBev', { m: vehName(_vehNo) })) + h;
   if (nx && nx < 4 && s !== 'notphev' && !(_vehNo && s === 'nocar')) fine = t('mcProg', { n: nx, x: t('mcProgX' + nx) });
   el.className = 'mc-sum' + (res ? '' : ' wait');
-  el.innerHTML = h + (btn ? `<button type="button" class="mc-btn" onclick="mcGo('${btn[0]}')">${esc(t(btn[1]))}</button>` : '') + (fine ? `<p class="mc-fine">${esc(fine)}</p>` : '');
+  el.innerHTML = h + (btn ? `<button type="button" class="mc-btn" data-on-click="mcGo('${btn[0]}')">${esc(t(btn[1]))}</button>` : '') + (fine ? `<p class="mc-fine">${esc(fine)}</p>` : '');
   const stt = (id, cls, key) => { const e = $id(id); if (e) { e.className = 'mc-st ' + cls; e.textContent = key ? t(key) : ''; } };
   const car1 = !!car.type && !o.missCar.length;
   stt('mc-st1', car1 ? 'done' : 'todo', car1 ? 'mcSt_done' : 'mcSt_todo');
@@ -5449,17 +5449,17 @@ function evRender0() {
   const missCar = []; if (!car.batt) missCar.push('Batt'); if (!car.range) missCar.push('Range'); if (!car.cons) missCar.push('Cons');
   const miss = missCar.map(k => t('mcMiss' + k)); if (elec == null) miss.push(t(mode === 'home' ? 'mcMissElec' : mode === 'pub' ? 'mcMissPub' : 'mcMissFc')); if (st.avg == null) miss.push(t('mcMissPet'));
   _mcAns = { cur, r, elec, missCar, missElec: elec == null, T: tn.T, mode, assumed, ref: st.ref, full, year, plan, kwAc, perWeek: ev.wk > 0 ? ev.wk : bev ? 2 : 5, kwh100: kwh100 * px.mEl };
-  const chips = ['home', 'pub', ...(fcOk ? ['fc'] : [])].map(m => `<button type="button" id="ev-m-${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}" onclick="evSetMode('${m}')">${esc(t(m === 'home' ? 'evHome' : m === 'pub' ? 'evPub' : 'evFc'))}</button>`).join('');
-  const inH = `<div class="tchips">${chips}</div>` + (mode === 'fc' ? `<label for="ev-fcm">${esc(t('evFcMonth'))}</label><select id="ev-fcm" onchange="evFcSel(this.value)">${(epRows() || []).map((x, i) => `<option value="${i}"${i === fcSel() ? ' selected' : ''}${x.p ? '' : ' disabled'}>${esc(monLabel(x.ym, true))}</option>`).join('')}</select><div id="ev-hint"></div>`
-    : mode === 'pub' ? `<label for="ev-price">${esc(t('evPricePub', { c: curLbl(cur) }))}</label><input id="ev-price" aria-describedby="ev-hint" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" value="${dec(String(price))}" onchange="evSet('pub',this.value)"><div id="ev-hint"></div>`
+  const chips = ['home', 'pub', ...(fcOk ? ['fc'] : [])].map(m => `<button type="button" id="ev-m-${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}" data-on-click="evSetMode('${m}')">${esc(t(m === 'home' ? 'evHome' : m === 'pub' ? 'evPub' : 'evFc'))}</button>`).join('');
+  const inH = `<div class="tchips">${chips}</div>` + (mode === 'fc' ? `<label for="ev-fcm">${esc(t('evFcMonth'))}</label><select id="ev-fcm" data-on-change="evFcSel(this.value)">${(epRows() || []).map((x, i) => `<option value="${i}"${i === fcSel() ? ' selected' : ''}${x.p ? '' : ' disabled'}>${esc(monLabel(x.ym, true))}</option>`).join('')}</select><div id="ev-hint"></div>`
+    : mode === 'pub' ? `<label for="ev-price">${esc(t('evPricePub', { c: curLbl(cur) }))}</label><input id="ev-price" aria-describedby="ev-hint" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" value="${dec(String(price))}" data-on-change="evSet('pub',this.value)"><div id="ev-hint"></div>`
     : `<p class="mc-hint">${esc(elec != null ? t('mcHomeUse', { p: money(elec, cur) }) : t('mcHomeNone'))}</p>`);
-  const inH2 = `<label for="ev-km">${esc(t('evDist'))}</label><input id="ev-km" aria-describedby="ev-km-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${km}" onchange="evSet('km',this.value)"><div class="mc-def" id="ev-km-d">${esc(t('mcDefKm'))}${ev.km ? ` <button type="button" id="ev-km-r" class="ev-link" onclick="evReset('km')">${esc(t('mcReset'))}</button>` : ''}</div>`
-    + `<label for="ev-soc">${esc(t('evSoc'))}</label><input id="ev-soc" aria-describedby="ev-soc-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="0" value="${ev.soc || ''}" onchange="evSet('soc',this.value)"><div class="mc-def" id="ev-soc-d">${esc(t('mcSocH'))}</div>`
-    + `<label for="ev-hold">${esc(t('evHold'))}</label><input id="ev-hold" aria-describedby="ev-hold-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="${MC_HOLD_DEF}" value="${ev.hold || ''}" onchange="evSet('hold',this.value)"><div class="mc-def" id="ev-hold-d">${esc(t('mcHoldH'))}</div>`
-    + `<label for="ev-wk">${esc(t('evWk'))}</label><input id="ev-wk" aria-describedby="ev-wk-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="21" step="1" placeholder="${bev ? 2 : 5}" value="${ev.wk || ''}" onchange="evSet('wk',this.value)"><div class="mc-def" id="ev-wk-d">${esc(t('mcWkH'))}</div>`
-    + `<label for="ev-tom">${esc(t('evTom'))}</label><input id="ev-tom" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.tom || ''}" onchange="evSet('tom',this.value)">`
-    + `<label for="ev-trip">${esc(t('evTrip'))}</label><input id="ev-trip" aria-describedby="ev-trip-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.trip || ''}" onchange="evSet('trip',this.value)"><div class="mc-def" id="ev-trip-d">${esc(t('mcTripH'))}</div>`
-    + `<label for="ev-stop">${esc(t('evStop'))}</label><input id="ev-stop" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.5" placeholder="1" value="${ev.stop || ''}" onchange="evSet('stop',this.value)">`;
+  const inH2 = `<label for="ev-km">${esc(t('evDist'))}</label><input id="ev-km" aria-describedby="ev-km-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${km}" data-on-change="evSet('km',this.value)"><div class="mc-def" id="ev-km-d">${esc(t('mcDefKm'))}${ev.km ? ` <button type="button" id="ev-km-r" class="ev-link" data-on-click="evReset('km')">${esc(t('mcReset'))}</button>` : ''}</div>`
+    + `<label for="ev-soc">${esc(t('evSoc'))}</label><input id="ev-soc" aria-describedby="ev-soc-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="0" value="${ev.soc || ''}" data-on-change="evSet('soc',this.value)"><div class="mc-def" id="ev-soc-d">${esc(t('mcSocH'))}</div>`
+    + `<label for="ev-hold">${esc(t('evHold'))}</label><input id="ev-hold" aria-describedby="ev-hold-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="99" step="5" placeholder="${MC_HOLD_DEF}" value="${ev.hold || ''}" data-on-change="evSet('hold',this.value)"><div class="mc-def" id="ev-hold-d">${esc(t('mcHoldH'))}</div>`
+    + `<label for="ev-wk">${esc(t('evWk'))}</label><input id="ev-wk" aria-describedby="ev-wk-d" type="text" inputmode="decimal" autocomplete="off" min="1" max="21" step="1" placeholder="${bev ? 2 : 5}" value="${ev.wk || ''}" data-on-change="evSet('wk',this.value)"><div class="mc-def" id="ev-wk-d">${esc(t('mcWkH'))}</div>`
+    + `<label for="ev-tom">${esc(t('evTom'))}</label><input id="ev-tom" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.tom || ''}" data-on-change="evSet('tom',this.value)">`
+    + `<label for="ev-trip">${esc(t('evTrip'))}</label><input id="ev-trip" aria-describedby="ev-trip-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="10" value="${ev.trip || ''}" data-on-change="evSet('trip',this.value)"><div class="mc-def" id="ev-trip-d">${esc(t('mcTripH'))}</div>`
+    + `<label for="ev-stop">${esc(t('evStop'))}</label><input id="ev-stop" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.5" placeholder="1" value="${ev.stop || ''}" data-on-change="evSet('stop',this.value)">`;
   let vd = '';      // the conclusion in words first, then the two numbers
   if (r.cheaper) {
     const diff = Math.abs(r.petrol100 - r.elec100);
@@ -5577,11 +5577,11 @@ function evFcSel(i) { ev.fcm = +i; store.set('efp_ev', ev); evAll(); }
 // the weather + trip cost block inside step 3: temperature choice, what trips cost, how cold changes it, a typical day
 function evMixHtml(o) {
   const { cur, tn, base, ok, miss } = o, nt = k => `<p class="ev-note">${esc(t(k))}</p>`, D = ev.dkm || 40, c0 = x => cTxt(x, cur, cShow(1, cur).cur === 'EUR' ? 1 : 0);
-  const man = ev.tMode === 'manual', chip = (m, txt) => `<button type="button" id="mx-c-${m}" aria-pressed="${(man ? 'manual' : 'auto') === m}" class="${(man ? 'manual' : 'auto') === m ? 'on' : ''}" onclick="tmpMode('${m}')">${esc(txt)}</button>`;
+  const man = ev.tMode === 'manual', chip = (m, txt) => `<button type="button" id="mx-c-${m}" aria-pressed="${(man ? 'manual' : 'auto') === m}" class="${(man ? 'manual' : 'auto') === m ? 'on' : ''}" data-on-click="tmpMode('${m}')">${esc(txt)}</button>`;
   let h = `<h4 class="ev-sub">${esc(t('mxTitle'))}</h4>${nt('mxIntro')}<span class="mc-lbl" id="mx-tl">${esc(t('mxTemp'))}</span><div class="tchips" role="group" aria-labelledby="mx-tl">${chip('auto', t('mxAuto'))}${chip('manual', t('mxManual'))}</div>`;
-  if (!man && !ev.tOk) h += `<p class="ev-note">${esc(t('mxPrivShort'))}</p><button type="button" id="mx-allow" class="mc-btn" onclick="tmpAllow()">${esc(t('mxAllow'))}</button>`;
-  if (man) h += `<div class="ev-in2"><label for="mx-t" style="margin:0">${esc(t('mxTempIn'))}</label><input id="mx-t" type="text" inputmode="decimal" autocomplete="off" step="1" min="-50" max="50" value="${tmpManual() ? ev.tOvr : ''}" onchange="tmpSetT(this.value)"></div>`;
-  else if (tn.T != null) h += `<p class="ev-note">${esc(t('mxT', { t: Math.round(tn.T), s: t('mxSrc_' + tn.src) }))}${tmp.pos ? '<br>' + esc(t('mxPos', { p: tmp.pos[0].toFixed(1) + ', ' + tmp.pos[1].toFixed(1) })) + ` <button type="button" id="mx-posupd" class="ev-link" onclick="tmpPosUpdate()">${esc(t('mxPosUpd'))}</button>` : ''}</p>`;
+  if (!man && !ev.tOk) h += `<p class="ev-note">${esc(t('mxPrivShort'))}</p><button type="button" id="mx-allow" class="mc-btn" data-on-click="tmpAllow()">${esc(t('mxAllow'))}</button>`;
+  if (man) h += `<div class="ev-in2"><label for="mx-t" style="margin:0">${esc(t('mxTempIn'))}</label><input id="mx-t" type="text" inputmode="decimal" autocomplete="off" step="1" min="-50" max="50" value="${tmpManual() ? ev.tOvr : ''}" data-on-change="tmpSetT(this.value)"></div>`;
+  else if (tn.T != null) h += `<p class="ev-note">${esc(t('mxT', { t: Math.round(tn.T), s: t('mxSrc_' + tn.src) }))}${tmp.pos ? '<br>' + esc(t('mxPos', { p: tmp.pos[0].toFixed(1) + ', ' + tmp.pos[1].toFixed(1) })) + ` <button type="button" id="mx-posupd" class="ev-link" data-on-click="tmpPosUpdate()">${esc(t('mxPosUpd'))}</button>` : ''}</p>`;
   if (tn.T == null) h += nt(man ? 'mxNoneM' : 'mxNone');
   if (!man) h += mcQ('weather');
   if (!ok) return h + (miss.length ? `<p class="ev-note">${esc(t('mxNeed', { x: miss.join(', ') }))}</p>` : '') + evHowHtml();
@@ -5595,7 +5595,7 @@ function evMixHtml(o) {
   h += mcQ('cold', `<table class="ev-tbl wide"><tr><th></th>${[-10, 0, 10, 20].map(T => `<th>${T} °C</th>`).join('')}</tr><tr><td>${esc(t('mxCost100'))}</td>${[-10, 0, 10, 20].map(T => `<td>${esc(c0(b(100, T).per100))}</td>`).join('')}</tr>`
     + `<tr><td>${esc(t('mxEl'))}</td>${[-10, 0, 10, 20].map(T => `<td>${esc(t('mxKm', { k: Math.round(b(100, T).e) }))}</td>`).join('')}</tr></table>`);
   const dd = phevDay({ ...base, D, T: tn.T });
-  h += `<label for="ev-dkm">${esc(t('mxDaily'))}</label><input id="ev-dkm" aria-describedby="ev-dkm-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="5" value="${D}" onchange="evSet('dkm',this.value)"><div class="mc-def" id="ev-dkm-d">${esc(t('mcDefDkm'))}${ev.dkm ? ` <button type="button" id="ev-dkm-r" class="ev-link" onclick="evReset('dkm')">${esc(t('mcReset'))}</button>` : ''}</div>`
+  h += `<label for="ev-dkm">${esc(t('mxDaily'))}</label><input id="ev-dkm" aria-describedby="ev-dkm-d" type="text" inputmode="decimal" autocomplete="off" min="1" step="5" value="${D}" data-on-change="evSet('dkm',this.value)"><div class="mc-def" id="ev-dkm-d">${esc(t('mcDefDkm'))}${ev.dkm ? ` <button type="button" id="ev-dkm-r" class="ev-link" data-on-click="evReset('dkm')">${esc(t('mcReset'))}</button>` : ''}</div>`
     + `<p class="ev-note">${esc(t(tn.T == null ? 'mxDay0' : 'mxDay', { d: D, s: Math.round(dd.share * 100), t: tn.T == null ? '' : Math.round(tn.T), m: c0(dd.day * 30.4) }))}</p>`;
   return h + evHowHtml();
 }
@@ -5609,9 +5609,9 @@ function tfRender() {
   const f = $id('tf-form'); if (!$id('kommun-box').firstChild) kommunRender();
   if (f._k !== lang + tf.area) {
     f._k = lang + tf.area;
-    f.innerHTML = `<p class="ev-note">${esc(t('tfIntro'))}</p><label for="tf-area">${esc(t('tfArea'))}</label><select id="tf-area" onchange="tfSet('area',this.value)">${[...new Set([...TF_AREAS, tf.area])].map(a => `<option${a === tf.area ? ' selected' : ''}>${a}</option>`).join('')}</select>` + mcQ('area') + `<p class="ev-note">${esc(t('tfFieldsNote'))}</p>`
-      + `<div class="tf-grid">${TF_FLD.map(([k, l]) => `<div><label for="tf-${k}">${esc(t(l))}</label><input id="tf-${k}" ${k.endsWith('Until') ? 'type="date"' : 'type="text" inputmode="decimal" autocomplete="off" min="0" step="any"'} value="${tf[k]}" onchange="tfSet('${k}',this.value)"></div>`).join('')}</div>`
-      + `<button type="button" class="btn-line" style="margin-top:12px" onclick="tfReset()">${esc(t('tfReset'))}</button>`;
+    f.innerHTML = `<p class="ev-note">${esc(t('tfIntro'))}</p><label for="tf-area">${esc(t('tfArea'))}</label><select id="tf-area" data-on-change="tfSet('area',this.value)">${[...new Set([...TF_AREAS, tf.area])].map(a => `<option${a === tf.area ? ' selected' : ''}>${a}</option>`).join('')}</select>` + mcQ('area') + `<p class="ev-note">${esc(t('tfFieldsNote'))}</p>`
+      + `<div class="tf-grid">${TF_FLD.map(([k, l]) => `<div><label for="tf-${k}">${esc(t(l))}</label><input id="tf-${k}" ${k.endsWith('Until') ? 'type="date"' : 'type="text" inputmode="decimal" autocomplete="off" min="0" step="any"'} value="${tf[k]}" data-on-change="tfSet('${k}',this.value)"></div>`).join('')}</div>`
+      + `<button type="button" class="btn-line" style="margin-top:12px" data-on-click="tfReset()">${esc(t('tfReset'))}</button>`;
   }
   tfOut();
 }
@@ -5629,7 +5629,7 @@ function tfOut() {
   if (sp) {
     const m = tfMarginal(tf, sp.v, sp.ym), all = tfAllIn(tf, sp.v, tf.kwh, sp.ym);
     h += `<div class="ev-verdict e"><div class="ev-h">${esc(t('tfHead', { v: money(m, TF_CUR) }))}</div><div class="ev-s">${esc(t('tfAll2', { k: Math.round(tf.kwh), a: money(all, TF_CUR) }))}</div></div>`
-      + (ctyCur() === TF_CUR ? `<button type="button" class="mc-btn" onclick="tfUse(${m.toFixed(2)})">${esc(t('tfUse', { v: money(m, TF_CUR) }))}</button>` : '')
+      + (ctyCur() === TF_CUR ? `<button type="button" class="mc-btn" data-on-click="tfUse(${m.toFixed(2)})">${esc(t('tfUse', { v: money(m, TF_CUR) }))}</button>` : '')
       + `<p class="ev-note">${esc(t('tfMarg', { s: money(sp.v, TF_CUR), w: sp.k === 'days' ? t('tfSpotNext') : t('tfSpotMonth', { m: monLabel(sp.ym, true) }) }))}${ex ? ' ' + esc(t('tfEx')) : ''}</p>`;
   } else h += `<p class="ev-note">${esc(t('tfFixed', { v: money(tfFixedKwh(tf, nowYM()), TF_CUR) }))}</p>`;
   const ends = [tf.discUntil, tf.feeUntil].filter(Boolean).sort()[0];
@@ -5681,9 +5681,9 @@ function xtRender() {
   const st = mcLogStats(xlog), fmtS = s => st[s].per100 != null ? fmt1(st[s].per100) : '–';
   h.push(`<h4 class="ev-sub">${esc(t('xtLog'))}</h4><p class="ev-note">${esc(t('xtLogH'))}</p>`
     + `<div class="tf-grid"><div><label for="xl-kwh">${esc(t('xtLogKwh'))}</label><input id="xl-kwh" type="text" inputmode="decimal" autocomplete="off"></div><div><label for="xl-km">${esc(t('xtLogKm'))}</label><input id="xl-km" type="text" inputmode="decimal" autocomplete="off"></div></div>`
-    + `<button type="button" class="btn-line" style="margin-top:8px" onclick="xlogAdd()">${esc(t('xtLogAdd'))}</button>`
-    + (xlog.length ? `<ul class="ev-st">${xlog.map((x, i) => `<li><span>${esc(t(x.s === 'winter' ? 'xtWinter' : 'xtSummer'))} · ${esc(x.d || '')}<br>${fmt1(x.kwh)} kWh · ${fmt1(x.km)} km</span><button type="button" class="ev-link" onclick="xlogDel(${i})">${esc(t('xtDel'))}</button></li>`).join('')}</ul>`
-      + `<p class="ev-note">${esc(t('xtLogRes', { s: fmtS('summer'), w: fmtS('winter') }))}</p>` + ['summer', 'winter'].filter(s => st[s].per100 != null).map(s => `<button type="button" class="mc-btn" onclick="xlogUse('${s}')">${esc(t('xtLogUse', { s: t(s === 'winter' ? 'xtWinter' : 'xtSummer'), v: fmt1(st[s].per100) }))}</button>`).join(' ') : ''));
+    + `<button type="button" class="btn-line" style="margin-top:8px" data-on-click="xlogAdd()">${esc(t('xtLogAdd'))}</button>`
+    + (xlog.length ? `<ul class="ev-st">${xlog.map((x, i) => `<li><span>${esc(t(x.s === 'winter' ? 'xtWinter' : 'xtSummer'))} · ${esc(x.d || '')}<br>${fmt1(x.kwh)} kWh · ${fmt1(x.km)} km</span><button type="button" class="ev-link" data-on-click="xlogDel(${i})">${esc(t('xtDel'))}</button></li>`).join('')}</ul>`
+      + `<p class="ev-note">${esc(t('xtLogRes', { s: fmtS('summer'), w: fmtS('winter') }))}</p>` + ['summer', 'winter'].filter(s => st[s].per100 != null).map(s => `<button type="button" class="mc-btn" data-on-click="xlogUse('${s}')">${esc(t('xtLogUse', { s: t(s === 'winter' ? 'xtWinter' : 'xtSummer'), v: fmt1(st[s].per100) }))}</button>`).join(' ') : ''));
   el.innerHTML = h.join('');
 }
 function xlogAdd() {
@@ -5702,7 +5702,7 @@ function xlogUse(sn) {   // a measured summer value is the base consumption; a w
 function kommunRender() {
   const el = $id('kommun-box'); if (!el) return;
   const cur = xkom ? `<p class="ev-note"><b>${esc(xkom.n)}</b> · ${esc((xkom.a || []).join('/'))}${xkom.g >= 1 ? ' · ' + esc(t('kmGrid', { g: xkom.g })) : ''}${xkom.t === 1 ? ' · ' + esc(t('kmTax')) : ''}</p>` : '';
-  el.innerHTML = `<button type="button" class="btn-line" onclick="kommunFind()">${esc(t('kmFind'))}</button>${cur}<p class="ev-note" id="km-msg"></p><p class="mc-hint">${esc(t('kmAttr'))}</p>`;
+  el.innerHTML = `<button type="button" class="btn-line" data-on-click="kommunFind()">${esc(t('kmFind'))}</button>${cur}<p class="ev-note" id="km-msg"></p><p class="mc-hint">${esc(t('kmAttr'))}</p>`;
 }
 function kommunFind() {
   const msg = $id('km-msg'), say = k => { if (msg) msg.textContent = t(k); };
@@ -5732,7 +5732,7 @@ function wtcRender(done) {
   if (!_wtc && !done) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = done ? `<p class="ev-note"><b>${esc(t('wtcDone'))}</b></p>`
-    : `<h3 class="mc-h">${esc(t('wtcTitle'))}</h3><p class="ev-note">${esc(t('wtcBody'))}</p><div class="lang-row"><button type="button" class="mc-btn" onclick="wtcApply()">${esc(t('wtcImport'))}</button><button type="button" class="btn-line" onclick="wtcSkip()">${esc(t('wtcSkip'))}</button></div>`;
+    : `<h3 class="mc-h">${esc(t('wtcTitle'))}</h3><p class="ev-note">${esc(t('wtcBody'))}</p><div class="lang-row"><button type="button" class="mc-btn" data-on-click="wtcApply()">${esc(t('wtcImport'))}</button><button type="button" class="btn-line" data-on-click="wtcSkip()">${esc(t('wtcSkip'))}</button></div>`;
 }
 function wtcClean() { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} _wtc = null; }
 function wtcSkip() { wtcClean(); wtcRender(); }
@@ -5789,7 +5789,7 @@ function opRender() {
         if (ok && r.p && car.type === 'phev') { const mo = +r.ym.slice(5), b = phevBand({ range: car.range * RT_REAL, kwh100, cons: car.cons, pKwh: r.p.mean, pL: _evP.avg, D }, tmpYears(mo)); if (b) { r.drive = b.day * new Date(+r.ym.slice(0, 4), mo, 0).getDate(); yr += r.drive; } }
         if (r.drive == null) yrOk = false;
       }
-      h += `<span class="mc-lbl">${esc(t('opMonths'))}</span><ul class="op-bars">${rs.map((r, i) => `<li><button type="button" id="op-b${i}" aria-pressed="${i === sel}" onclick="opSel(${i})"><span class="op-m">${esc(monLabel(r.ym))}</span>`
+      h += `<span class="mc-lbl">${esc(t('opMonths'))}</span><ul class="op-bars">${rs.map((r, i) => `<li><button type="button" id="op-b${i}" aria-pressed="${i === sel}" data-on-click="opSel(${i})"><span class="op-m">${esc(monLabel(r.ym))}</span>`
         + (r.p ? `<span class="op-bar" aria-hidden="true"><i style="left:${(r.p.low / mx * 100).toFixed(1)}%;width:${Math.max(1, (r.p.high - r.p.low) / mx * 100).toFixed(1)}%"></i><b style="left:${(r.p.mean / mx * 100).toFixed(1)}%"></b></span><span class="op-v">${esc(money(r.p.mean, TF_CUR))}</span>`
           : `<span class="ev-note" style="margin:0">${esc(t('opMonthsNo'))}</span><span></span>`) + '</button></li>').join('')}</ul>`
         + `<p class="ev-note">${esc(t('opEst', { n: Math.max(...rs.map(r => r.n)) }) + ' ' + t('opEstWhy'))}</p>`;
@@ -5828,7 +5828,7 @@ function spRender() {
   const S = sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : (SP_DEF[cc] || zs[0])), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
   const m = v => money(rt ? v * rt : v, rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
   let h = `<h3 class="mc-h" id="sp-h">${esc(t('spTitle', { c: cn }))}</h3><p class="ev-note">${esc(t(se ? 'spIntroSe' : 'spIntro'))}</p>`;
-  if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" onchange="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;
+  if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" data-on-change="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;
   if (S.st === 'idle' || S.st === 'loading') h += `<p class="ev-note">${esc(t('opLoading'))}</p>`;
   else if (!a) h += `<p class="ev-note">${esc(t('spNone'))}</p>`;
   else {
@@ -5925,7 +5925,7 @@ function no95Html(s) {
     const d = dist(s.lat, s.lon, o.lat, o.lon); if (d < bd) { bd = d; best = { o, q }; }
   }
   const near = best ? `<div>${esc(t('no95Near', { n: best.o.name || best.o.brand || '—', d: fmtDist(bd), p: '' })).replace('', cTxtH(best.q.price, best.q.currency))}</div>
-    <button class="st-go" onclick="doNav('${escId(best.o.id)}')">${ico('go')} ${t('go')}</button>` : '';
+    <button class="st-go" data-on-click="doNav('${escId(best.o.id)}')">${ico('go')} ${t('go')}</button>` : '';
   return `<div class="no95"><b>${t('no95')}</b>${near}</div>`;
 }
 function setTank(n) {
@@ -6068,7 +6068,7 @@ function worthHtml(s, key) {
   const fl = k => k === 'P95' ? '95' : k === 'P98' ? '98+' : k === 'DIESEL' ? 'Diesel' : k;
   const w = worthCalc(s, key); if (!w) return '';
   const cur = w.pP.currency;
-  const chips = keys.length > 1 ? `<div class="wk">${keys.map(k => `<button class="${k === key ? 'on' : ''}" onclick="setWorthKey('${escId(s.id)}','${k}')">${fl(k)}</button>`).join('')}</div>` : '';
+  const chips = keys.length > 1 ? `<div class="wk">${keys.map(k => `<button class="${k === key ? 'on' : ''}" data-on-click="setWorthKey('${escId(s.id)}','${k}')">${fl(k)}</button>`).join('')}</div>` : '';
   let body;
   if (!w.alt) body = `<div class="tverdict same">${t('worthClosest')}</div>`;
   else {
@@ -6736,32 +6736,32 @@ function renderRoute() {
   el.innerHTML = (rt.shMsg ? `<p class="cmp-note" id="rt-sh-msg" role="status" style="margin:0 0 10px">${esc(rt.shMsg())}</p>` : '') + `
     <div class="tcard">
       <label style="margin-top:0">${t('rtFrom')}</label>
-      <div class="rt-field"><input id="rt-from" data-ac="from" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('from')}" placeholder="${t('rtPh')}" oninput="rt.fromTxt=this.value;rt.from=null" onkeydown="if(event.key==='Enter')rtGo()">
-        <button type="button" title="${t('rtMyLoc')}" aria-label="${t('rtMyLoc')}" onclick="rtUseMe()">${ico('locate')}</button><button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('from')">${ico('map')}</button></div>
-      ${rt.vias.map((v, i) => `<label>${t('rtStopN', { n: i + 1 })}</label><div class="rt-field"><input id="rt-via${i}" data-ac="via${i}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${esc(v.txt)}" placeholder="${t('rtPh')}" oninput="rt.vias[${i}].txt=this.value;rt.vias[${i}].ll=null" onkeydown="if(event.key==='Enter')rtGo()">${i ? `<button type="button" title="${t('rtViaUp')}" aria-label="${t('rtViaUp')}" onclick="rtViaUp(${i})">↑</button>` : ''}<button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('via${i}')">${ico('map')}</button><button type="button" title="${t('rtStopDel')}" aria-label="${t('rtStopDel')}" onclick="rtViaDel(${i})">${ico('close')}</button></div>`).join('')}
+      <div class="rt-field"><input id="rt-from" data-ac="from" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('from')}" placeholder="${t('rtPh')}" data-on-input="rtTxt('from',this.value)" data-on-keydown="if(event.key==='Enter')rtGo()">
+        <button type="button" title="${t('rtMyLoc')}" aria-label="${t('rtMyLoc')}" data-on-click="rtUseMe()">${ico('locate')}</button><button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" data-on-click="rtPickOnMap('from')">${ico('map')}</button></div>
+      ${rt.vias.map((v, i) => `<label>${t('rtStopN', { n: i + 1 })}</label><div class="rt-field"><input id="rt-via${i}" data-ac="via${i}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${esc(v.txt)}" placeholder="${t('rtPh')}" data-on-input="rtViaTxt(${i},this.value)" data-on-keydown="if(event.key==='Enter')rtGo()">${i ? `<button type="button" title="${t('rtViaUp')}" aria-label="${t('rtViaUp')}" data-on-click="rtViaUp(${i})">↑</button>` : ''}<button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" data-on-click="rtPickOnMap('via${i}')">${ico('map')}</button><button type="button" title="${t('rtStopDel')}" aria-label="${t('rtStopDel')}" data-on-click="rtViaDel(${i})">${ico('close')}</button></div>`).join('')}
       <label>${t('rtTo')}</label>
-      <div class="rt-field"><input id="rt-to" data-ac="to" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('to')}" placeholder="${t('rtPh')}" oninput="rt.toTxt=this.value;rt.to=null" onkeydown="if(event.key==='Enter')rtGo()">
-        <button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" onclick="rtPickOnMap('to')">${ico('map')}</button></div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px 18px">${rt.vias.length < RT_MAX_VIAS ? `<button type="button" class="rt-lnk" style="margin:0 0 10px" onclick="rtViaAdd()">+ ${t('rtStopAdd')}</button>` : ''}<button type="button" class="rt-lnk" style="margin:0 0 10px" onclick="rtSwap()">⇅ ${t('rtSwap')}</button></div>
-      ${(() => { const o = rtInputs(), chip = (k, v, on, txt) => `<button class="${on ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" onclick="rtSet('${k}',${v})">${txt}</button>`, rs = [...new Set([o.defReserve, 5, 10, 15])].sort((a, b) => a - b);
+      <div class="rt-field"><input id="rt-to" data-ac="to" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" autocomplete="off" value="${lbl('to')}" placeholder="${t('rtPh')}" data-on-input="rtTxt('to',this.value)" data-on-keydown="if(event.key==='Enter')rtGo()">
+        <button type="button" title="${t('rtPickMap')}" aria-label="${t('rtPickMap')}" data-on-click="rtPickOnMap('to')">${ico('map')}</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 18px">${rt.vias.length < RT_MAX_VIAS ? `<button type="button" class="rt-lnk" style="margin:0 0 10px" data-on-click="rtViaAdd()">+ ${t('rtStopAdd')}</button>` : ''}<button type="button" class="rt-lnk" style="margin:0 0 10px" data-on-click="rtSwap()">⇅ ${t('rtSwap')}</button></div>
+      ${(() => { const o = rtInputs(), chip = (k, v, on, txt) => `<button class="${on ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-pressed="${on}" data-on-click="rtSet('${k}',${v})">${txt}</button>`, rs = [...new Set([o.defReserve, 5, 10, 15])].sort((a, b) => a - b);
         const sum = [t('rtAsmCar', { t: Math.round(o.tank), c: dec((Math.round(o.cons * 10) / 10).toFixed(1)) }), (rt.fill === 'need' ? t('rtAsmNeed') : t('rtAsmFull')), t('rtAsmFuel', { f: rt.fuelPct }) + (o.phev ? ' ' + t('rtAsmBatt', { b: rt.battPct }) : ''), rt.cruise ? t('rtAsmSpd', { s: rt.cruise }) : t('rtAsmSpdAuto'), rt.vot ? t('rtAsmVot', { v: rtM(rt.vot) }) : t('rtAsmVotNo'), ...(o.phev && rt.destChg ? [t('rtAsmDest')] : [])].join(' · ');
-        return `<details class="car-box ev-box mc-fold" id="rt-asm" ${rt.asmOpen ? 'open' : ''} ontoggle="rt.asmOpen=this.open"><summary>${t('rtAsmTitle')}<small>${esc(sum)}</small></summary>
+        return `<details class="car-box ev-box mc-fold" id="rt-asm" ${rt.asmOpen ? 'open' : ''} data-on-toggle="rtOpen('asm',this.open)"><summary>${t('rtAsmTitle')}<small>${esc(sum)}</small></summary>
           <p class="mc-hint">${t('rtAsmIntro')}</p>
-          <label>${t('rtFill')}</label><div class="tchips">${[['full', t('rtFillFull')], ['need', t('rtFillNeed')]].map(([v, x]) => `<button class="${rt.fill === v ? 'on' : ''}" data-k="fill" data-v="${v}" aria-pressed="${rt.fill === v}" onclick="rtSet('fill','${v}')">${x}</button>`).join('')}</div>
+          <label>${t('rtFill')}</label><div class="tchips">${[['full', t('rtFillFull')], ['need', t('rtFillNeed')]].map(([v, x]) => `<button class="${rt.fill === v ? 'on' : ''}" data-k="fill" data-v="${v}" aria-pressed="${rt.fill === v}" data-on-click="rtSet('fill','${v}')">${x}</button>`).join('')}</div>
           <p class="mc-hint">${t('rtFillH')}</p>
           <label>${t('rtFuelNow')}</label><div class="tchips">${[25, 50, 75, 100].map(v => chip('fuelPct', v, rt.fuelPct === v, v + ' %')).join('')}</div>`
           + (o.phev ? `<label>${t('rtBattNow')}</label><div class="tchips">${[0, 50, 100].map(v => chip('battPct', v, rt.battPct === v, v + ' %')).join('')}</div>` : '')
           + `<label>${t('rtReserve')}</label><div class="tchips">${rs.map(v => chip('reserve', v, o.reserveL === v, v + ' L')).join('')}</div>
-          <label>${t('rtWidth')}</label><div class="tchips">${[2, 3, 5].map(w => `<button class="${rt.w === w ? 'on' : ''}" aria-pressed="${rt.w === w}" onclick="rt.w=${w};rt.res=null;renderRoute()">${w} km</button>`).join('')}</div>
-          <label class="nav-rem" style="margin-top:10px"><input type="checkbox" ${rt.hideUnknown ? 'checked' : ''} onchange="rt.hideUnknown=this.checked;if(rt.res)rtRank()"> <span>${t('rtHideUnknown')}</span></label>
-          <p class="mc-hint"><button type="button" class="rt-lnk" onclick="goTab('car')">${t('rtCarEdit')}</button></p>
+          <label>${t('rtWidth')}</label><div class="tchips">${[2, 3, 5].map(w => `<button class="${rt.w === w ? 'on' : ''}" aria-pressed="${rt.w === w}" data-on-click="rtWidth(${w})">${w} km</button>`).join('')}</div>
+          <label class="nav-rem" style="margin-top:10px"><input type="checkbox" ${rt.hideUnknown ? 'checked' : ''} data-on-change="rtHideUnknown(this.checked)"> <span>${t('rtHideUnknown')}</span></label>
+          <p class="mc-hint"><button type="button" class="rt-lnk" data-on-click="goTab('car')">${t('rtCarEdit')}</button></p>
           <label>${t('rtSpeed')}</label><div class="tchips">${[null, 90, 110, 130].map(v => chip('cruise', v, rt.cruise === v, v ? v + ' km/h' : t('rtSpeedAuto'))).join('')}</div>
           <p class="mc-hint">${t('rtSpeedH')}</p><div id="rt-spd-out">${rtSpeedLine(rt.res)}</div>
           <label>${t('rtVot')}</label><div class="tchips">${[0, 10, 20, 40].map(v => chip('vot', v, rt.vot === v, v ? rtM(v) + '/h' : t('rtVotOff'))).join('')}</div>
           <p class="mc-hint">${t('rtVotH')}</p>
           <label>${t('rtDayHrs')}</label><div class="tchips">${[0, 6, 8, 10].map(v => chip('dayH', v, (rt.dayH || 0) === v, v ? v + ' h' : t('rtDayOff'))).join('')}</div>`
-          + (o.phev ? `<label class="nav-rem"><input type="checkbox" data-k="destChg" data-v="${rt.destChg}" ${rt.destChg ? 'checked' : ''} onchange="rtSet('destChg',this.checked)"> <span>${t('rtDestChg')}</span></label><p class="mc-hint">${t('rtDestChgH')}</p>` : '') + `</details>`; })()}
-      <button class="rt-go" id="rt-go" onclick="rtGo()" ${rt.busy ? 'disabled' : ''}>${ico('search')} ${t('rtGo')}</button>
+          + (o.phev ? `<label class="nav-rem"><input type="checkbox" data-k="destChg" data-v="${rt.destChg}" ${rt.destChg ? 'checked' : ''} data-on-change="rtSet('destChg',this.checked)"> <span>${t('rtDestChg')}</span></label><p class="mc-hint">${t('rtDestChgH')}</p>` : '') + `</details>`; })()}
+      <button class="rt-go" id="rt-go" data-on-click="rtGo()" ${rt.busy ? 'disabled' : ''}>${ico('search')} ${t('rtGo')}</button>
     </div>
     ${rtRecentHtml()}
     <div id="rt-out"></div>
@@ -6795,7 +6795,7 @@ function rtRecentApply(e) {
 function rtRecentUse(i) { const e = store.get(RT_RECENT_KEY, [])[i]; if (!e || rt.busy) return; rtRecentApply(e); renderRoute(); rtGo(); }
 function rtRecentHtml() {
   const l = store.get(RT_RECENT_KEY, []), short = s => esc((s || '').split(',')[0]);
-  return l.length ? `<div class="rt-recent"><label>${t('rtRecent')}</label><div class="tchips">${l.map((e, i) => `<button type="button" onclick="rtRecentUse(${i})">${short(e.f.n)} → ${short(e.t.n)}</button>`).join('')}</div></div>` : '';
+  return l.length ? `<div class="rt-recent"><label>${t('rtRecent')}</label><div class="tchips">${l.map((e, i) => `<button type="button" data-on-click="rtRecentUse(${i})">${short(e.f.n)} → ${short(e.t.n)}</button>`).join('')}</div></div>` : '';
 }
 function rtUseMe() {
   if (myLat != null) { rt.from = { lat:myLat, lon:myLon }; rt.fromTxt = t('rtMyLoc'); renderRoute(); return; }
@@ -6921,7 +6921,7 @@ async function shShare() {
   const url = shLink(), out = document.getElementById('rt-sh-out'); if (!out) return;
   if (!url) { out.innerHTML = `<p class="cmp-note">${esc(t('rtShFail'))}</p>`; return; }
   track('plan_shared');
-  out.innerHTML = `<input readonly class="rt-sh-url" aria-label="${esc(t('rtShBtn'))}" value="${esc(url)}" onfocus="this.select()">`;
+  out.innerHTML = `<input readonly class="rt-sh-url" aria-label="${esc(t('rtShBtn'))}" value="${esc(url)}" data-on-focus="this.select()">`;
   const inp = out.firstChild; let ok = false;
   try { await navigator.clipboard.writeText(url); ok = true; } catch (_) {
     try { inp.select(); ok = document.execCommand('copy'); } catch (__) {}
@@ -7132,7 +7132,7 @@ function rtCostHtml(R, detail) {          // detail=false: the trip total only (
   if (!detail) return `<div class="rt-xc"><div class="tverdict same">${head}</div></div>`;
   return `<div class="rt-xc">${sub ? `<p class="mc-hint">${sub}</p>` : ''}
     <ul class="rt-fl">${rtFareLines(c).map(x => `<li>${x}</li>`).join('')}</ul>
-    <p class="mc-hint">${t('rtCostNote')} <button type="button" class="rt-lnk" onclick="rtGoFares()">${t('rtFaresAll')}</button></p></div>`;
+    <p class="mc-hint">${t('rtCostNote')} <button type="button" class="rt-lnk" data-on-click="rtGoFares()">${t('rtFaresAll')}</button></p></div>`;
 }
 function rtAltsHtml(R) {
   const C = R.costs, n = C.costs.length;
@@ -7221,7 +7221,7 @@ function rtNavHtml(R, P, detail) {   // detail=false: heading + buttons; true: h
   const lnk = (u, x, c) => `<a${c ? ` class="${c}"` : ''} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${x}</a>`;
   const legs = [...items.map(x => t('rtNavLeg', { l: x.via ? '→' : rtLet(x.i), n: esc(x.name) })), t('rtNavFinal', { n: esc(dest) })].map((x, i) => `<li>${lnk(L.waze[i], x)}</li>`).join('');
   if (!detail) return `<div class="rt-xc"><h4 class="rt-xh">${t('rtNavH')}</h4>
-    <div class="rt-navb">${order.map((k, i) => lnk(A[k][1], esc(A[k][0]), i ? '' : 'pri')).join('')}<button type="button" onclick="rtNavCopy()">${t('rtNavCopy')}</button><button type="button" onclick="rtGpx()">${t('rtGpx')}</button></div></div>`;
+    <div class="rt-navb">${order.map((k, i) => lnk(A[k][1], esc(A[k][0]), i ? '' : 'pri')).join('')}<button type="button" data-on-click="rtNavCopy()">${t('rtNavCopy')}</button><button type="button" data-on-click="rtGpx()">${t('rtGpx')}</button></div></div>`;
   return `<div class="rt-xc">
     <p class="mc-hint">${t('rtNavWazeNote')}${L.google ? '' : ' ' + t('rtNavMax', { n: RT_NAV_MAX })}</p>
     <ol class="rt-legs" aria-label="${esc(t('rtNavLegs'))}">${legs}</ol><p class="mc-hint">${t('rtNavPriv')}</p></div>`;
@@ -7289,7 +7289,7 @@ const chgShort = v => v.pr.kind === 'free' ? t('chgShortFree') : v.cost ? t('chg
 const CHG_KWK = { low: 'chgKwLow', mid: 'chgKwMid', high: 'chgKwHigh' };
 function chgHead(p, popup) {
   const sub = [t('chgPost'), p.title, myLat != null ? fmtDist(dist(myLat, myLon, p.lat, p.lon)) : ''].filter(Boolean).join(' · ');
-  return `<div class="st-top"><div class="st-id"><div class="st-name"${popup ? '' : ' id="st-name"'} tabindex="-1">${esc(p.op || t('chgPost'))}</div><div class="st-sub">${esc(sub)}</div></div>${popup ? '' : `<button class="st-x" aria-label="${esc(t('close'))}" onclick="closeStation()">${ico('close')}</button>`}</div>`;
+  return `<div class="st-top"><div class="st-id"><div class="st-name"${popup ? '' : ' id="st-name"'} tabindex="-1">${esc(p.op || t('chgPost'))}</div><div class="st-sub">${esc(sub)}</div></div>${popup ? '' : `<button class="st-x" aria-label="${esc(t('close'))}" data-on-click="closeStation()">${ico('close')}</button>`}</div>`;
 }
 function chgBody(p) {
   const v = chgView(p), pr = v.pr, cur = pr.cur, f = chg.files[p.cc], row = (k, x) => `<dt>${esc(t(k))}</dt><dd>${x}</dd>`;
@@ -7311,7 +7311,7 @@ function chgBody(p) {
     ${tags ? `<p class="chg-p">${tags}.</p>` : ''}${p.note ? `<p class="chg-p">${esc(t('chgNote', { n: p.note }))}</p>` : ''}
     <p class="chg-p">${p.yy ? esc(t('chgVer', { y: 2000 + p.yy })) : ''} ${age ? esc(t('chgStale', { d: age })) : ''}</p>
     ${f && f.generated ? `<p class="chg-p">${esc(t('chgListed', { d: f.generated }))}</p>` : ''}
-    <div class="rt-navb"><button type="button" class="pri" onclick="chgNavPost('${p.cc}',${p.i})">${ico('go', 'sm')}&nbsp;${esc(t('chgNav'))}</button></div>
+    <div class="rt-navb"><button type="button" class="pri" data-on-click="chgNavPost('${p.cc}',${p.i})">${ico('go', 'sm')}&nbsp;${esc(t('chgNav'))}</button></div>
     ${mcQ('chgWhat')}${f ? `<p class="ev-note">${esc(t('chgSrc', { a: f.attribution.join('; ') }))}</p>` : ''}`;
 }
 function chgOpen(cc, i) {
@@ -7370,7 +7370,7 @@ function rtChgHtml(R, P) {
   const carKw = rtChg(), full = car.batt > 0 && carKw ? chgMinutes(car.batt, 0, carKw) : null, age = Math.max(0, ...d.files.map(f => chgStale(f.generated, Date.now())));
   const rows = top.map(({ x, v }) => { const p = x.p, park = chgParking(p.f);
     return `<div class="chg-li"><div><div class="nm">${esc(p.op || t('chgPost'))}</div><div class="sub">${esc([t('chgNearAway', { d: fmtDist(x.km) }), p.kw ? t('chgKwVal', { k: p.kw }) : '', park === 'none' ? '' : t(park === 'yes' ? 'chgParkYes' : 'chgParkHint')].filter(Boolean).join(' · '))}</div></div>
-      <div class="pr">${esc(chgShort(v))}</div><div class="btns"><button type="button" class="rt-lnk" onclick="chgOpen('${p.cc}',${p.i})">${esc(t('chgDetails'))}</button><button type="button" class="rt-lnk" onclick="chgNavPost('${p.cc}',${p.i})">${esc(t('chgNav'))}</button></div></div>`; }).join('');
+      <div class="pr">${esc(chgShort(v))}</div><div class="btns"><button type="button" class="rt-lnk" data-on-click="chgOpen('${p.cc}',${p.i})">${esc(t('chgDetails'))}</button><button type="button" class="rt-lnk" data-on-click="chgNavPost('${p.cc}',${p.i})">${esc(t('chgNav'))}</button></div></div>`; }).join('');
   return `<div class="rt-xc"><h4 class="rt-xh">${esc(t('chgNearH'))}</h4>
     <p class="mc-hint">${esc(t(n === 0 ? 'chgNearNone' : n === 1 ? 'chgNearN1' : 'chgNearN', { n, r: CHG_RADIUS_KM }))}${kw ? ' ' + esc(t('chgNearKw', { x: kw })) : ''}</p>
     ${rows}${n > 1 ? `<p class="mc-hint">${esc(t('chgNearSort', { m: top.length, n }))}</p>` : ''}
@@ -7409,7 +7409,7 @@ function rtRenderFares() {
       <details class="ev-how"><summary>${t('rtFaresCond')}</summary><p>${esc(e.conditions || '')}</p></details></div>
       <div class="pr">${tp ? esc(tp.amount + ' ' + tp.currency) + '<small>' + esc(tp.basis) + '</small>' : '<small>' + t('rtFaresNoTrip') + '</small>'}</div></div>`;
   }).join('');
-  box.innerHTML = `<details class="car-box ev-box mc-fold" ${rt.faresOpen ? 'open' : ''} ontoggle="if(rt.faresOpen!==this.open){rt.faresOpen=this.open;rtRenderFares()}"><summary>${t('rtFaresH')}</summary>${rt.faresOpen ? `<p class="mc-hint">${t('rtFaresIntro')}</p>${items}` : ''}</details>`;
+  box.innerHTML = `<details class="car-box ev-box mc-fold" ${rt.faresOpen ? 'open' : ''} data-on-toggle="rtFaresOpen(this.open)"><summary>${t('rtFaresH')}</summary>${rt.faresOpen ? `<p class="mc-hint">${t('rtFaresIntro')}</p>${items}` : ''}</details>`;
 }
 function rtSegTable(P) {
   const cl = [['rtSegFast', v => v >= 90], ['rtSegMid', v => v >= 60 && v < 90], ['rtSegSlow', v => v < 60]].map(([k, f]) => ({ k, f, km: 0, e: 0, min: 0 }));
@@ -7433,10 +7433,10 @@ function rtPlanHtml(R, extra) {   // extra: html that joins the one Details fold
   sub = t(n ? 'rtPlanTime' : 'rtPlanTime0', { h: rtHm(P.time.totalMin), m: RT_STOP_MIN }) + (P.relaxed ? ' ' + t('rtPlanRelaxed') : '');
   const stops = P.stops.map((s, i) => {
     const nm = rtDedupe(s.s.name || s.s.brand || '—'), why = s.age == null ? t('rtWhyUndated') : s.reason === 'cheap' ? t('rtWhyCheap', { d: Math.round(s.refDelta * 100), m: rtPL(R.median) }) : t('rtWhyNeed');
-    return `<div class="rt-stop" onclick="rtPlanFocus(${i})"><div class="rt-n">${rtLet(i)}</div>
+    return `<div class="rt-stop" data-on-click="rtPlanFocus(${i})"><div class="rt-n">${rtLet(i)}</div>
       <div><div class="nm">${FLAGS[s.s.country] || ''} ${esc(nm)}</div>
         <div class="sub">${esc(s.s.city || '')} · ${t('rtAlong', { k: Math.round(s.along), n: Math.round(R.km) })} · ${t('rtDetour', { k: s.detourKm < 1 ? '<1' : s.detourKm.toFixed(1) })}<br><b>${t('rtBuy', { l: rtL0(s.litres), c: rtRng(s.cost.lo, s.cost.hi) })}</b>${rtLitHtml(I, s, i)}${t('rtTankLine', { a: rtL0(s.fuelArrive), b: rtL0(s.fuelAfter) })}<br>${esc(why)}</div>
-        <details class="rt-sd" onclick="event.stopPropagation()"><summary>${t('rtStopMore')}</summary><div class="sub">${esc(srcName(s.p.source || s.s.source || ''))}${s.p.source || s.s.source ? ' · ' : ''}${ageTxt(s.p.updated_at)}${s.age == null ? ' · ' + t('rtUndated') : ''}${rtNoonHtml(s)}</div>${rtBackupHtml(R, s)}</details><div class="acts"><button onclick="event.stopPropagation();doNav('${escId(s.s.id)}')">${ico('go', 'sm')} ${t('go')}</button><button onclick="event.stopPropagation();rtEdit(${i})">${t('rtChange')}</button></div>${rt.edit === i ? rtAltHtml(R, P, i) : ''}</div>
+        <details class="rt-sd" data-on-click="event.stopPropagation()"><summary>${t('rtStopMore')}</summary><div class="sub">${esc(srcName(s.p.source || s.s.source || ''))}${s.p.source || s.s.source ? ' · ' : ''}${ageTxt(s.p.updated_at)}${s.age == null ? ' · ' + t('rtUndated') : ''}${rtNoonHtml(s)}</div>${rtBackupHtml(R, s)}</details><div class="acts"><button data-on-click="event.stopPropagation();doNav('${escId(s.s.id)}')">${ico('go', 'sm')} ${t('go')}</button><button data-on-click="event.stopPropagation();rtEdit(${i})">${t('rtChange')}</button></div>${rt.edit === i ? rtAltHtml(R, P, i) : ''}</div>
       <div class="pr">${cTxtH(s.p.price, s.p.currency)}<small>±${Math.round(s.band * 100)} ¢/L</small></div></div>`;
   }).join('');
   const F = n ? P.fresh : P.areaFresh, hrs = F.minH == null ? '' : Math.round(F.minH) === Math.round(F.maxH) ? t('rtFrOne', { a: Math.max(1, Math.round(F.minH)) }) : t('rtFrRange', { a: Math.round(F.minH), b: Math.round(F.maxH) });
@@ -7447,12 +7447,12 @@ function rtPlanHtml(R, extra) {   // extra: html that joins the one Details fold
     <h3>${ico('pump')} ${t('rtPlanH')}</h3>
     <div class="tverdict ${cls}" id="rt-plan-head" aria-live="polite">${head}<small>${sub}</small></div>
     ${rtSumHtml(R, P)}
-    <p class="rt-assume">${t('rtAssume', { t: Math.round(I.tank), c: dec((Math.round(I.cons * 10) / 10).toFixed(1)), s: rt.fuelPct === 100 ? t('rtStartFull') : t('rtStartPct', { p: rt.fuelPct }), r: rtL0(I.reserveL) })} ${P.nStops ? t(P.filled ? 'rtFillAll' : rt.fill === 'full' ? 'rtFillFallback' : 'rtFillPart') : ''} <button type="button" class="rt-lnk" onclick="rtOpenAsm()">${t('rtAssumeEdit')}</button></p>
+    <p class="rt-assume">${t('rtAssume', { t: Math.round(I.tank), c: dec((Math.round(I.cons * 10) / 10).toFixed(1)), s: rt.fuelPct === 100 ? t('rtStartFull') : t('rtStartPct', { p: rt.fuelPct }), r: rtL0(I.reserveL) })} ${P.nStops ? t(P.filled ? 'rtFillAll' : rt.fill === 'full' ? 'rtFillFallback' : 'rtFillPart') : ''} <button type="button" class="rt-lnk" data-on-click="rtOpenAsm()">${t('rtAssumeEdit')}</button></p>
     ${rtDestLine(R, P)}
     <div id="rt-plan-stops">${stops}</div>
     ${fresh ? `<p class="rt-fresh" id="rt-plan-fresh">${fresh}</p>` : ''}
     ${rtX.slice(0, rtXMore).map(k => `<div id="rt-x-${k}">${rtExtras[k] ? rtExtras[k](R, P) : ''}</div>`).join('')}
-    <details class="car-box ev-box mc-fold rt-det" id="rt-det" ${rt.detOpen ? 'open' : ''} ontoggle="rt.detOpen=this.open"><summary>${esc(t('rtMore'))}<small>${esc(t('rtMoreS'))}</small></summary>
+    <details class="car-box ev-box mc-fold rt-det" id="rt-det" ${rt.detOpen ? 'open' : ''} data-on-toggle="rtOpen('det',this.open)"><summary>${esc(t('rtMore'))}<small>${esc(t('rtMoreS'))}</small></summary>
       <p class="rt-fresh" id="rt-plan-energy">${en}</p>
       ${rtBackHtml(R)}
       <div id="rt-chg-s">${rtChgSumHtml(R)}</div>
@@ -7490,7 +7490,7 @@ function rtSumHtml(R, P) {
   let prev = '';
   if (R.prev && n && !P.adj) { const d = P.fuelCost.mid - R.prev.c, a = fmtAgo(R.prev.ts); prev = `<p class="rt-fresh" id="rt-prev">${Math.abs(d) < 0.5 ? t('rtPrevSame', { a, n: rtM(P.fuelCost.mid) }) : t('rtPrev', { a, o: rtM(R.prev.c), n: rtM(P.fuelCost.mid), d: (d > 0 ? '+' : '−') + rtM(Math.abs(d)) })}</p>`; }
   return `<p class="rt-sumline" id="rt-sum"><b>${bits.map(esc).join(' · ')}</b></p>${prev}`
-    + (P.adj ? `<p class="rt-fresh" id="rt-adj">${t('rtAdjNote')}${low ? ' <b>' + t('rtAdjLow') + '</b>' : ''} <button type="button" class="rt-lnk" onclick="rtReset()">${t('rtAdjReset')}</button></p>` : '');
+    + (P.adj ? `<p class="rt-fresh" id="rt-adj">${t('rtAdjNote')}${low ? ' <b>' + t('rtAdjLow') + '</b>' : ''} <button type="button" class="rt-lnk" data-on-click="rtReset()">${t('rtAdjReset')}</button></p>` : '');
 }
 function rtReset() { rtRank(); }
 // re-walk the stops with the litres they hold now (after a slider move or a swapped pump): arrival fuel, costs, track and time all follow
@@ -7520,7 +7520,7 @@ function rtWalk(R, P) {
 }
 function rtLitHtml(I, s, i) {
   const max = Math.max(Math.ceil(s.litres), Math.floor(I.tank - s.fuelArrive));
-  return `<div class="rt-lit" onclick="event.stopPropagation()"><input type="range" min="0" max="${max}" step="1" value="${Math.round(s.litres)}" aria-label="${esc(t('rtLitresLbl'))}" oninput="this.nextElementSibling.textContent=this.value+' L'" onchange="rtLitres(${i},this.value)"><output>${Math.round(s.litres)} L</output></div>`;
+  return `<div class="rt-lit" data-on-click="event.stopPropagation()"><input type="range" min="0" max="${max}" step="1" value="${Math.round(s.litres)}" aria-label="${esc(t('rtLitresLbl'))}" data-on-input="litLabel(this)" data-on-change="rtLitres(${i},this.value)"><output>${Math.round(s.litres)} L</output></div>`;
 }
 function rtLitres(i, v) {
   const R = rt.res, P = R && R.plan, s = P && P.stops[i]; if (!s) return;
@@ -7540,8 +7540,8 @@ function rtAltFor(R, P, i) {                              // other priced pumps 
 }
 function rtAltHtml(R, P, i) {
   const l = rt.editList = rtAltFor(R, P, i), s = P.stops[i];
-  return `<div class="rt-alt" onclick="event.stopPropagation()"><div class="sub"><b>${t('rtChangeH')}</b></div>${l.length ? l.map((c, k) => { const d = Math.round(c.along - s.along);
-    return `<button type="button" class="rt-alt-r" onclick="rtStopSwap(${k})"><span>${FLAGS[c.s.country] || ''} ${esc(rtPumpName(c))}<small>${t('rtDetour', { k: c.detourKm < 1 ? '<1' : c.detourKm.toFixed(1) })} · ${d > 0 ? '+' : ''}${d} km${c.age == null ? ' · ' + esc(t('rtUndated')) : ''}</small></span><b>${cTxtH(c.p.price, c.p.currency)}</b></button>`; }).join('') : `<p class="sub">${t('rtChangeNone')}</p>`}</div>`;
+  return `<div class="rt-alt" data-on-click="event.stopPropagation()"><div class="sub"><b>${t('rtChangeH')}</b></div>${l.length ? l.map((c, k) => { const d = Math.round(c.along - s.along);
+    return `<button type="button" class="rt-alt-r" data-on-click="rtStopSwap(${k})"><span>${FLAGS[c.s.country] || ''} ${esc(rtPumpName(c))}<small>${t('rtDetour', { k: c.detourKm < 1 ? '<1' : c.detourKm.toFixed(1) })} · ${d > 0 ? '+' : ''}${d} km${c.age == null ? ' · ' + esc(t('rtUndated')) : ''}</small></span><b>${cTxtH(c.p.price, c.p.currency)}</b></button>`; }).join('') : `<p class="sub">${t('rtChangeNone')}</p>`}</div>`;
 }
 function rtStopSwap(k) {
   const R = rt.res, P = R && R.plan, i = rt.edit, c = rt.editList && rt.editList[k]; if (!P || i == null || !c) return;
@@ -7624,11 +7624,11 @@ function rtRenderOut() {
   const R = rt.res;
   if (!R) { o.innerHTML = ''; return; }
   if (R.error) { o.innerHTML = `<p class="empty">${t('rtFail')}</p>`; return; }
-  if (R.dataFail) { o.innerHTML = `<p class="empty">${t('rtDataFail', { c: esc(R.missing.map(c => CNAMES[c] || c).join(', ')) })}</p><button type="button" class="rt-go" onclick="rtGo()">${t('rtRetry')}</button>`; return; }
+  if (R.dataFail) { o.innerHTML = `<p class="empty">${t('rtDataFail', { c: esc(R.missing.map(c => CNAMES[c] || c).join(', ')) })}</p><button type="button" class="rt-go" data-on-click="rtGo()">${t('rtRetry')}</button>`; return; }
   const P = R.plan, I = R.o, eur = v => rtM(v);
   const sum = t('rtSummary', { d: Math.round(R.km), h: rtHm(P.time.driveMin), n: (R.nRows || 0).toLocaleString(), w: rt.w });
   const used = `<br>${t(R.fb ? 'rtUsedFb' : 'rtUsed', { r: t(R.via === 'valhalla' ? 'rtProvVal' : 'rtProvOsrm') })}${R.ferry ? ' ' + t('rtFerryNote') : ''}`;
-  const clr = `<button class="upd-line" style="margin-left:6px" onclick="rtClear()">${ico('close', 'sm')} ${t('rtClear')}</button>`;
+  const clr = `<button class="upd-line" style="margin-left:6px" data-on-click="rtClear()">${ico('close', 'sm')} ${t('rtClear')}</button>`;
   const best = R.best ? t('rtBest', { s: eur(R.best.saving) }) : t('rtNoBest', { s: eur(RT_MIN_SAVE) });
   const notes = [used.slice(4), R.missing.length ? t('rtMissing', { c: R.missing.map(c => CNAMES[c] || c).join(', ') }) : '', R.stale.length ? t('rtStaleCty', { c: R.stale.map(c => CNAMES[c] || c).join(', ') }) : '', R.beyond ? t('rtBeyond', { n: R.beyond }) : '',
     R.segs ? '' : t('rtNoSegs'), I.withCar ? '' : t('rtNoCar', { c: trip.cons })].filter(Boolean).map(x => `<br>${x}`).join('');
@@ -7644,10 +7644,10 @@ function rtRenderOut() {
       const net = s >= 0.1 ? t('rtNetSave', { s: eur(s) }) : s <= -0.1 ? t('rtNetCost', { s: eur(-s) }) : t('rtNetNone');
       const nm = rtDedupe(r.s.name || r.s.brand || '—');
       const head = r.tier > 0 && !sep ? (sep = true, `<p class="rt-sep">${t('rtBelow')}</p>`) : '';
-      return `${head}<div class="rt-stop${r.tier ? ' weak' : ''}" onclick="rtFocus(${i})"><div class="rt-n dot" aria-hidden="true"></div>
+      return `${head}<div class="rt-stop${r.tier ? ' weak' : ''}" data-on-click="rtFocus(${i})"><div class="rt-n dot" aria-hidden="true"></div>
         <div><div class="nm">${FLAGS[r.s.country] || ''} ${esc(nm)}</div>
           <div class="sub">${esc(r.s.city || '')} · ${t('rtAlong', { k: Math.round(r.along), n: Math.round(R.km) })} · ${t('rtDetour', { k: r.detourKm < 1 ? '<1' : r.detourKm.toFixed(1) })}<br>${esc(srcName(r.p.source || r.s.source || ''))}${r.p.source || r.s.source ? ' · ' : ''}${ageTxt(r.p.updated_at)}${r.why ? '<br>' + t(r.why) : ''}<br>${net}</div>
-          <div class="acts"><button onclick="event.stopPropagation();doNav('${escId(r.s.id)}')">${ico('go', 'sm')} ${t('go')}</button><button onclick="event.stopPropagation();rtVia(${i})">${ico('route', 'sm')} ${t('rtVia')}</button></div></div>
+          <div class="acts"><button data-on-click="event.stopPropagation();doNav('${escId(r.s.id)}')">${ico('go', 'sm')} ${t('go')}</button><button data-on-click="event.stopPropagation();rtVia(${i})">${ico('route', 'sm')} ${t('rtVia')}</button></div></div>
         <div class="pr">${cTxtH(r.p.price, r.p.currency)}<small>${cmp}</small></div></div>`;
     }).join('')}${fares}`);
   rtRenderFares();
@@ -7702,7 +7702,7 @@ function renderLegend() {
        <div class="lg-un"><i></i>${t('lgUnverified')}</div>`
     : `<div class="lg-grades">${Object.entries(GRADE_COL).filter(([g]) => g !== 'L').map(([g,c]) => `<span><i style="background:${c}"></i>${g}</span>`).join('')}</div>`;
   el.innerHTML = `<div class="lg-top"><span class="lg-title">${t(colorBy === 'price' ? 'lgPrice' : 'lgSource')}</span>
-    <span class="lg-btns"><button type="button" class="lg-mode" aria-label="${esc(t('lgToggle'))}" title="${esc(t('lgToggle'))}" onclick="toggleColorBy()">${ico('refresh')}</button><button type="button" class="lg-mode" aria-label="${esc(t('gradeInfo'))}" title="${esc(t('gradeInfo'))}" onclick="openTrust()">${ico('info')}</button></span></div>${body}`;
+    <span class="lg-btns"><button type="button" class="lg-mode" aria-label="${esc(t('lgToggle'))}" title="${esc(t('lgToggle'))}" data-on-click="toggleColorBy()">${ico('refresh')}</button><button type="button" class="lg-mode" aria-label="${esc(t('gradeInfo'))}" title="${esc(t('gradeInfo'))}" data-on-click="openTrust()">${ico('info')}</button></span></div>${body}`;
 }
 function toggleColorBy() {
   colorBy = colorBy === 'price' ? 'source' : 'price';
@@ -7749,22 +7749,22 @@ function renderTrip() {
   el.innerHTML = `
     <div class="tcard">
       <label style="margin-top:0">${t('tripCons')}</label>
-      <div class="tstep"><button onclick="tripStep(-0.5)">−</button><b>${trip.cons.toFixed(1)} ${t('tripLper')}</b><button onclick="tripStep(0.5)">+</button></div>
+      <div class="tstep"><button data-on-click="tripStep(-0.5)">−</button><b>${trip.cons.toFixed(1)} ${t('tripLper')}</b><button data-on-click="tripStep(0.5)">+</button></div>
     </div>
     <div class="tcard">
       <h3>${ico('car')} ${t('tripBorder')}</h3>
-      <label>${t('tripFrom')}</label><select onchange="tripSet('from',this.value)">${opts(trip.from)}</select>
-      <label>${t('tripTo')}</label><select onchange="tripSet('to',this.value)">${opts(trip.to)}</select>
+      <label>${t('tripFrom')}</label><select data-on-change="tripSet('from',this.value)">${opts(trip.from)}</select>
+      <label>${t('tripTo')}</label><select data-on-change="tripSet('to',this.value)">${opts(trip.to)}</select>
       <label id="t-extra-lbl"></label>
-      <input type="range" min="0" max="250" step="5" value="${trip.extra}" oninput="tripLive('extra',this.value)">
+      <input type="range" min="0" max="250" step="5" value="${trip.extra}" data-on-input="tripLive('extra',this.value)">
       <div id="t-border"></div>
     </div>
     <div class="tcard">
       <h3>${ico('route')} ${t('tripRoad')}</h3>
       <label style="margin-top:0">${t('tripDist')}</label>
-      <input type="number" inputmode="numeric" min="10" max="9999" value="${trip.km}" onchange="tripLive('km',this.value)">
+      <input type="number" inputmode="numeric" min="10" max="9999" value="${trip.km}" data-on-change="tripLive('km',this.value)">
       <label>${t('tripVia')}</label>
-      <div class="tchips">${list.map(c => `<button class="${trip.via.includes(c) ? 'on' : ''}" onclick="tripToggleVia('${c}')">${FLAGS[c] || ''} ${c}</button>`).join('')}</div>
+      <div class="tchips">${list.map(c => `<button class="${trip.via.includes(c) ? 'on' : ''}" data-on-click="tripToggleVia('${c}')">${FLAGS[c] || ''} ${c}</button>`).join('')}</div>
       <div id="t-road"></div>
     </div>
     <p class="cmp-note">${t('tripNote')}</p>`;
@@ -7829,7 +7829,7 @@ function renderCompare() {
     <div class="cmp-axis"><span></span><div class="ax">${ticks.map(v => `<span style="left:${pos(v)}%">${v.toFixed(2).replace(/0$/,'')}</span>`).join('')}</div><span></span></div>
     ${rows.map((r, i) => {
       const col = RAMP_U[Math.min(4, Math.floor(i / rows.length * 5))];
-      return `<div class="cmp-row${cls(r)}" onclick="pickCountry('${r.cc}')" title="${esc(t('cmpStations', { n: r.st.n.toLocaleString() }))}">
+      return `<div class="cmp-row${cls(r)}" data-on-click="pickCountry('${r.cc}')" title="${esc(t('cmpStations', { n: r.st.n.toLocaleString() }))}">
         <div class="cmp-name">${nm(r)}</div>
         <div class="cmp-track">${ticks.map(v => `<span class="gl" style="left:${pos(v)}%"></span>`).join('')}
           <span class="rng" style="left:${pos(r.st.p10)}%;width:${(pos(r.st.p90) - pos(r.st.p10)).toFixed(2)}%"></span>
@@ -8074,3 +8074,120 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
   }
   shOpen();
 })();
+
+// ACT-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_actions.js)
+// Markup handlers (data-on-click="goTab('car')" and so on) are run by this small interpreter instead of the browser's inline-handler eval, so the page's
+// Content-Security-Policy can drop 'unsafe-inline' for scripts. It understands only what the markup uses: calls of functions in the ACT allowlist,
+// `;` sequences, if(...) / { } blocks, `return`, string/number/true/false/null literals, this / event / map, member reads, !, ===, !==, &&, ||.
+// Anything else throws, so a handler that slipped in through injected markup cannot do more than call an allowlisted function.
+function actCompile(src) {
+  const T = []; let i = 0;
+  for (let m; i < src.length;) {
+    if (/\s/.test(src[i])) { i++; continue; }
+    if ((m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i)))) { T.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+    if ((m = /^-?\d+(\.\d+)?/.exec(src.slice(i)))) { T.push({ k: 'v', v: +m[0] }); i += m[0].length; continue; }
+    if (src[i] === "'" || src[i] === '"') {
+      const q = src[i++]; let s = '';
+      while (i < src.length && src[i] !== q) { if (src[i] === '\\') i++; s += src[i++]; }
+      if (src[i++] !== q) throw new Error('unterminated string');
+      T.push({ k: 'v', v: s }); continue;
+    }
+    if ((m = /^(===|!==|&&|\|\||[(){};,.!])/.exec(src.slice(i)))) { T.push({ k: 'op', v: m[0] }); i += m[0].length; continue; }
+    throw new Error('unexpected ' + src[i]);
+  }
+  let p = 0;
+  const is = v => T[p] && T[p].k === 'op' && T[p].v === v, eat = v => { if (!is(v)) throw new Error('expected ' + v); p++; };
+  const LIT = { true: true, false: false, null: null, undefined: undefined };
+  const METHODS = new Set(['preventDefault', 'stopPropagation', 'select', 'zoomIn', 'zoomOut']);   // the only methods a handler may call on this / event / map
+  function prim() {
+    const t = T[p++]; if (!t) throw new Error('unexpected end');
+    if (t.k === 'v') return () => t.v;
+    if (t.k === 'op' && t.v === '(') { const e = expr(); eat(')'); return e; }
+    if (t.k !== 'id') throw new Error('unexpected ' + t.v);
+    if (Object.prototype.hasOwnProperty.call(LIT, t.v) && !is('.') && !is('(')) return () => LIT[t.v];
+    const path = [t.v]; while (is('.')) { p++; path.push(T[p++].v); }
+    let args = null;
+    if (is('(')) { p++; args = []; if (!is(')')) { do args.push(expr()); while (is(',') && p++); } eat(')'); }
+    const root = path[0], rest = path.slice(1);
+    return c => {
+      if (args && root !== 'this' && root !== 'event' && root !== 'map') {                     // a plain call: only allowlisted functions
+        if (rest.length || !Object.prototype.hasOwnProperty.call(c.ACT, root)) throw new Error('not allowed: ' + path.join('.'));
+        return c.ACT[root](...args.map(a => a(c)));
+      }
+      let o = root === 'this' ? c.el : root === 'event' ? c.ev : root === 'map' ? c.map : undefined;
+      if (o === undefined) throw new Error('unknown name: ' + root);
+      const last = args ? rest.length - 1 : rest.length;
+      for (let k = 0; k < last; k++) o = o == null ? undefined : o[rest[k]];
+      if (!args) return o;
+      const name = rest[last]; if (!METHODS.has(name) || o == null) throw new Error('not allowed: ' + path.join('.'));
+      return o[name](...args.map(a => a(c)));
+    };
+  }
+  function unary() { if (is('!')) { p++; const e = unary(); return c => !e(c); } return prim(); }
+  function eq() {
+    let l = unary();
+    while (is('===') || is('!==')) { const neg = T[p++].v === '!==', r = unary(), a = l; l = c => (a(c) === r(c)) !== neg; }
+    return l;
+  }
+  function and() { let l = eq(); while (is('&&')) { p++; const r = eq(), a = l; l = c => a(c) && r(c); } return l; }
+  function expr() { let l = and(); while (is('||')) { p++; const r = and(), a = l; l = c => a(c) || r(c); } return l; }
+  function stmt() {
+    if (is('{')) { p++; const b = prog('}'); eat('}'); return b; }
+    if (T[p] && T[p].k === 'id' && T[p].v === 'if' && T[p + 1] && T[p + 1].v === '(') {
+      p += 2; const cond = expr(); eat(')'); const body = stmt(); return c => { if (cond(c)) return body(c); };
+    }
+    if (T[p] && T[p].k === 'id' && T[p].v === 'return') { p++; const e = p < T.length && !is(';') && !is('}') ? expr() : () => undefined; return c => { c.ret = e(c); return c.ret; }; }
+    return expr();
+  }
+  function prog(end) {
+    const l = [];
+    while (p < T.length && !is(end || ';;')) { if (is(';')) { p++; continue; } l.push(stmt()); }
+    return c => { for (const s of l) { s(c); if (c.ret !== undefined) return; } };
+  }
+  const body = prog(null); if (p < T.length) throw new Error('unexpected ' + T[p].v);
+  return body;
+}
+// Runs one handler text for an element: `return false` means preventDefault, like an inline handler. Returns true when the handler asked to stop bubbling.
+function actRun(cache, src, el, ev, ACT, map) {
+  let f = cache.get(src); if (!f) cache.set(src, f = actCompile(src));
+  const c = { el, ev, ACT, map, ret: undefined };
+  const sp = ev.stopPropagation; let stopped = false;
+  c.ev = new Proxy(ev, { get: (t, k) => k === 'stopPropagation' ? () => { stopped = true; t.stopPropagation(); } : (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+  f(c);
+  if (c.ret === false) ev.preventDefault();
+  return stopped;
+}
+// ACT-PURE-END
+
+// ── Handlers that used to be assignments inside onclick/oninput attributes ──
+function rtTxt(k, v) { rt[k + 'Txt'] = v; rt[k] = null; }
+function rtViaTxt(i, v) { rt.vias[i].txt = v; rt.vias[i].ll = null; }
+function rtOpen(k, v) { rt[k + 'Open'] = v; }
+function rtWidth(w) { rt.w = w; rt.res = null; renderRoute(); }
+function rtHideUnknown(v) { rt.hideUnknown = v; if (rt.res) rtRank(); }
+function rtFaresOpen(v) { if (rt.faresOpen !== v) { rt.faresOpen = v; rtRenderFares(); } }
+function litLabel(el) { el.nextElementSibling.textContent = el.value + ' L'; }
+
+// ── Markup handlers: data-on-click="goTab('car')" etc. (see ACT-PURE above). Only the functions listed here can be called from markup. ──
+const ACT = {
+  carCur, carSet, cardSet, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
+  cycleSort, doNav, evFcSel, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
+  loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData, reportPrice,
+  resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtGoFares, rtGpx, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
+  rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
+  runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
+  setWorthKey, shareStation, showFavs, spZone, startGo, startSearch, tankPick, tfReset, tfSet, tfUse, tmpAllow, tmpMode, tmpPosUpdate, tmpSetT,
+  toggleColorBy, toggleFac, toggleFav, toggleMore, tripLive, tripSet, tripStep, tripToggleVia, typePick, vehBuild, vehPick, wtcApply, wtcSkip, xlogAdd,
+  xlogDel, xlogUse,
+};
+const _actCache = new Map();
+function actDispatch(type, e) {
+  for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
+    const src = el.getAttribute('data-on-' + type);
+    if (src == null) continue;
+    try { if (actRun(_actCache, src, el, e, ACT, map)) break; } catch (err) { console.warn('handler: ' + err.message, src); }
+  }
+}
+for (const t of ['click', 'input', 'change', 'keydown', 'submit']) document.addEventListener(t, e => actDispatch(t, e));
+document.addEventListener('focusin', e => actDispatch('focus', e));
+document.addEventListener('toggle', e => actDispatch('toggle', e), true);   // toggle does not bubble: catch it on the way down
