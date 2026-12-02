@@ -143,6 +143,59 @@ _MIN_TILE_DEG = 0.04   # never split below ~4 km; give up on that tile instead
 _OSM_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 
+def _near_known(lat: float, lon: float, known: List[Dict[str, Any]]) -> bool:
+    dlon = 0.15 / (111.32 * max(math.cos(math.radians(lat)), 0.1))
+    return any(abs(k["lat"] - lat) < 0.15 / 111.32 and abs(k["lon"] - lon) < dlon for k in known)   # shortcut: ~150 m box, not a circle
+
+
+async def osm_fuel_locations(session: aiohttp.ClientSession, country: str, iso: str,
+                             known: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """OpenStreetMap (ODbL) fuel-station LOCATIONS (no prices) for ISO 3166-1 alpha-2 `iso`, minus any within 150 m of a
+    `known` station. If Overpass fails, the OSM rows of the previously published file are reused so stations do not vanish."""
+    query = (f'[out:json][timeout:90];area["ISO3166-1"="{iso}"][admin_level=2]->.a;'
+             'nwr["amenity"="fuel"](area.a);out center tags;')
+    for url in _OSM_MIRRORS * 2:            # two passes: the public mirrors answer 429/504 under load
+        try:
+            async with session.post(url, data={"data": query}, headers={"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"},
+                                    timeout=aiohttp.ClientTimeout(total=100)) as r:
+                if r.status != 200:
+                    print(f"[{country}] overpass {url}: HTTP {r.status}")
+                    await asyncio.sleep(8)
+                    continue
+                els = (await r.json(content_type=None)).get("elements", [])
+        except Exception as e:  # noqa: BLE001
+            print(f"[{country}] overpass {url}: {type(e).__name__}: {e}")
+            await asyncio.sleep(8)
+            continue
+        out = []
+        for e in els:
+            lat = e.get("lat") or (e.get("center") or {}).get("lat")
+            lon = e.get("lon") or (e.get("center") or {}).get("lon")
+            if lat is None or lon is None or _near_known(lat, lon, known):
+                continue
+            t = e.get("tags", {})
+            brand = t.get("brand") or t.get("operator") or t.get("name") or ""
+            out.append({"id": f"{country.lower()}_osm_{e['type'][0]}{e['id']}", "country": country,
+                        "name": t.get("name") or brand or "Fuel (OSM)", "brand": brand,
+                        "address": t.get("addr:street", ""), "city": t.get("addr:city", ""),
+                        "lat": round(lat, 5), "lon": round(lon, 5),
+                        "source": "OpenStreetMap (ODbL) - location only", "confidence": 0.4, "prices": []})
+        if out:
+            return out
+    try:                                    # fallback: OSM rows of the last published file
+        from .geocoder import resolve_pages_base
+        base = await resolve_pages_base(session)
+        async with session.get(f"{base}/{country.lower()}.json", timeout=aiohttp.ClientTimeout(total=30)) as r:
+            prev = (await r.json(content_type=None)).get("stations", []) if r.status == 200 else []
+        out = [dict(st, prices=[]) for st in prev if str(st.get("source", "")).startswith("OpenStreetMap")
+               and not _near_known(st["lat"], st["lon"], known)]
+        print(f"[{country}] Overpass unavailable - reusing {len(out)} OpenStreetMap stations from the last published file")
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f"[{country}] no OpenStreetMap stations this run: {type(e).__name__}: {e}")
+        return []
+
+
 class ANWBScraper(BaseScraper):
     """Base class for country scrapers backed by the ANWB POI API."""
 
@@ -215,41 +268,7 @@ class ANWBScraper(BaseScraper):
     # ── scraper ───────────────────────────────────────────────────────────────
 
     async def _osm_locations(self, known: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """OpenStreetMap (ODbL) fuel-station locations for OSM_ISO, minus any within 150 m of a known station. [] on failure."""
-        query = (f'[out:json][timeout:90];area["ISO3166-1"="{self.OSM_ISO}"][admin_level=2]->.a;'
-                 'nwr["amenity"="fuel"](area.a);out center tags;')
-        for url in _OSM_MIRRORS * 2:            # two passes: the public mirrors answer 429/504 under load
-            try:
-                async with self.session.post(url, data={"data": query}, headers={"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"},
-                                             timeout=aiohttp.ClientTimeout(total=100)) as r:
-                    if r.status != 200:
-                        print(f"[{self.COUNTRY}] overpass {url}: HTTP {r.status}")
-                        await asyncio.sleep(8)
-                        continue
-                    els = (await r.json(content_type=None)).get("elements", [])
-            except Exception as e:  # noqa: BLE001
-                print(f"[{self.COUNTRY}] overpass {url}: {type(e).__name__}: {e}")
-                await asyncio.sleep(8)
-                continue
-            out = []
-            for e in els:
-                lat = e.get("lat") or (e.get("center") or {}).get("lat")
-                lon = e.get("lon") or (e.get("center") or {}).get("lon")
-                if lat is None or lon is None:
-                    continue
-                dlon = 0.15 / (111.32 * max(math.cos(math.radians(lat)), 0.1))
-                if any(abs(k["lat"] - lat) < 0.15 / 111.32 and abs(k["lon"] - lon) < dlon for k in known):
-                    continue                    # shortcut: box test (~150 m), not a true circle
-                t = e.get("tags", {})
-                brand = t.get("brand") or t.get("operator") or t.get("name") or ""
-                out.append({"id": f"{self.COUNTRY.lower()}_osm_{e['type'][0]}{e['id']}", "country": self.COUNTRY,
-                            "name": t.get("name") or brand or "Fuel (OSM)", "brand": brand,
-                            "address": t.get("addr:street", ""), "city": t.get("addr:city", ""),
-                            "lat": round(lat, 5), "lon": round(lon, 5),
-                            "source": "OpenStreetMap (ODbL) - location only", "confidence": 0.4, "prices": []})
-            if out:
-                return out
-        return []
+        return await osm_fuel_locations(self.session, self.COUNTRY, self.OSM_ISO, known)
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
         sem = asyncio.Semaphore(self._CONCURRENCY)

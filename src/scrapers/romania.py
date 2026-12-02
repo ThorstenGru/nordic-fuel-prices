@@ -6,6 +6,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 import aiohttp
 from typing import List, Dict, Any, Optional
+from ._anwb import osm_fuel_locations
 from .base import BaseScraper, dist_m_flat
 from .romania_official import MonitorulSource
 
@@ -206,7 +207,10 @@ class RomaniaScraper(BaseScraper):
             raise RuntimeError(
                 f"{self.SOURCE} returned no stations ({self._requests} requests, "
                 f"{self._null_replies} null replies) - token scheme or markup probably changed")
-        return result
+        # more pumps: OpenStreetMap locations (no prices) for places the price source does not list
+        osm = await osm_fuel_locations(self.session, "RO", "RO", result)
+        print(f"[RO] +{len(osm)} OpenStreetMap location-only stations")
+        return result + osm
 
     @staticmethod
     def _merge_official(stations_by_key: Dict[str, dict], found: Dict[str, dict], now_iso: str) -> None:
