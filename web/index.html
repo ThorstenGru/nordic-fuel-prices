@@ -6574,6 +6574,7 @@ function evRender0() {
     r.charge = { ...c1, soc: ev.soc > 0 ? ev.soc : 0, hours: kwAc > 0 ? c1.kwh / kwAc : null, kw: kwAc };
     if (r.cheaper && ev.soc > 0 && c1.kwh < 0.5) r.cheaper = 'full';   // nothing worth plugging in for
     full = perCharge(tn.T, 1);   // a full charge, for the speed tables
+    full.kwhWall = car.range * kwh100 / 100;   // the whole battery at the wall (WLTP range x consumption): charging time must not use the motorway/temperature-reduced range
     const sS = perCharge(20, 1).saved, sW = perCharge(0, 1).saved;
     year = mcYear(sS, sW, ev.wk > 0 ? ev.wk : bev ? 2 : 5);
     const phi = mcFree(ev.soc, ev.hold), spanKm = full.km, spanKwh = full.kwh;
@@ -6803,7 +6804,8 @@ function xtRender() {
   }
   // charging speed
   if (a.full && a.full.kwh > 0) {
-    const rows = [...XT_SOCKETS.map(([A, kw]) => [A + ' A', kw]), ['7.4 kW', 7.4], ['11 kW', 11], ['22 kW', 22]].map(([l, kw]) => [l, mcSpeed(kw, a.kwAc, a.full.kwh, a.full.km)]).filter(x => x[1]);
+    const rows = [...XT_SOCKETS.map(([A, kw]) => [A + ' A', kw]), ['7.4 kW', 7.4], ['11 kW', 11], ['22 kW', 22]].map(([l, kw]) => [l, mcSpeed(kw, a.kwAc, a.full.kwh, a.full.km)]).filter(x => x[1]).map(([l, s]) => [l, { ...s, hours: (a.full.kwhWall > 0 ? a.full.kwhWall : a.full.kwh) / s.kw }])
+      .filter(([, s], i, all) => !(a.kwAc > 0 && s.kw === a.kwAc && all.findIndex(y => y[1].kw === s.kw) !== i));   // sources above the car's limit all give the same row: show it once
     h.push(`<h4 class="ev-sub">${esc(t('xtSpeed'))}</h4><table class="ev-tbl wide"><tr><th>${esc(t('xtSource'))}</th><th>kW</th><th>${esc(t('xtFull'))}</th><th>${esc(t('xtKmH'))}</th></tr>`
       + rows.map(([l, s]) => `<tr><td>${esc(l)}</td><td>${fmt1(s.kw)}</td><td>${fmt1(s.hours)} h</td><td>${Math.round(s.kmPerHour)} km</td></tr>`).join('') + `</table>`
       + `<p class="ev-note">${esc(a.kwAc > 0 ? t('xtLimit', { k: fmt1(a.kwAc) }) : t('xtNoLimit'))}</p>`);
