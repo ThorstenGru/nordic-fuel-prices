@@ -140,3 +140,33 @@ Options (pick):
 
 - **S1a done and live:** the existing rule "Frame protection (all except widget)" now sends the full CSP (the `index.html` meta policy plus `frame-ancestors 'self'`). Verified with curl on `/`, `/about.html`, `/privacy.html`, `/se.json` and a town page; `/widget.html` still has no frame headers. The home page loads with the vector map, no console errors, no CSP violations. Drift risk: the header and the meta policy must be edited together (noted in `docs/SECURITY_SETTINGS.md`).
 - **P4a done and live (second attempt; the first stalled on a dashboard that stayed on "Loading dashboard"):** new Response Header Transform rule "Long browser cache (fonts and vendor)": if the path starts with `/fonts/` or `/vendor/`, `Cache-Control: public, max-age=2592000` (30 days). Verified with curl on a font, `leaflet.js` and the MapLibre file; `/` and `/se.json` are unchanged at `max-age=600`. Not edge-cached, so the "cached 404 for 4 h" gotcha does not apply. Rollback: delete the rule. Caveat: Leaflet and the fonts have no version in the URL, so a changed file needs a new URL or visitors keep the old one for up to 30 days.
+
+## 12. Lighthouse re-run and Worker review (2026-12-02, evening)
+
+### Lighthouse on the live site, after P1c/P1d, S1a, P4a
+- Four local mobile runs: performance 43 / 45 / 45 / 58, blocking time 5.7-8.3 s, time to interactive 9.9-12.8 s. Desktop 74 (blocking 0.6 s). Accessibility **100** (was 93), best practices 100, SEO 100.
+- **These performance numbers are not a valid baseline.** The same throttled-load script that gave a first price tag at 3.7 s this afternoon now gives 11.8-19 s for the *unchanged* live site, so this machine (several Claude sessions, heavy OneDrive CPU) is much slower right now. A three-way comparison (before the Route commit, before P1d, now) was equally noisy; "now" was not worse than either older version.
+- Moving MapLibre after first paint puts its CPU time inside Lighthouse's blocking-time window (it counts from first paint to idle), so that metric can look worse while the page shows prices sooner. The only fair judgement of P1d is the first-price-tag time, which was 3.0 s vs 3.7 s in the quiet measurement.
+- PageSpeed Insights (Google's servers, would give a machine-independent number) refused: the key-less daily quota is used up. A free API key would fix that (needs a Google Cloud account, not created).
+- Open: re-run Lighthouse when the machine is idle, or with a PSI key.
+
+### Worker review (`worker/route/index.mjs`, 166 lines; `worker/watchdog/index.mjs` skimmed)
+Checked by reading the code and by live probes (a handful of requests, no load test).
+
+Good:
+- No CORS header is sent (same-origin only); HSTS, CSP and X-Frame-Options from the Cloudflare rules also reach Worker responses.
+- Plain curl or a foreign `Origin` gets 403. `/api/stats` without the bearer token gets 401 (constant-time compare, token is a secret). `/api/poll` via GET gets 405. Empty or invalid payloads and a non-numeric `/api/fac` position get 400.
+- Inputs are validated and rounded (about 100 m, Europe bounding box), the upstream hosts are fixed (no SSRF), event names are whitelisted, nothing personal is stored or logged, and an upstream failure is never cached.
+
+Findings:
+1. **W1 (functional, found by cross-check): the Route tab can send up to 6 points, the Worker accepts at most 4.** The client allows 4 stops (`RT_MAX_VIAS = 4`, 6 points with start and end); `normalise()` rejects more than 4 points (comment: "start, up to 2 via stops"). A 5-point request returns 400 live. The client then falls back to calling Valhalla directly (line 7357), so routes with 3-4 stops still work, but they skip the proxy: no cache, no rate limit, and **unrounded coordinates go straight to a third party** (privacy page says "through our own proxy", with the new fallback sentence it is still true but weaker). Fix: raise the Worker cap to 6 and redeploy (`npx wrangler deploy` from `worker/route`), plus a test.
+2. **W2 (low): the origin check can be faked by any script** (confirmed: curl with `Origin: https://eurofuelprices.com` gets 200). It is documented in the code. Limits that remain: 20 uncached requests per visitor per minute (cache-based, per data centre, best effort) plus the Cloudflare rule of 40 per 10 s. Worst case: someone burns the free Worker quota (100k requests per day) or gets our proxy blocked by the public Valhalla/Overpass servers. No data exposure.
+3. **W3 (low): poll counters can be inflated by a script** (same cause). Effect is only on your usage statistics; the D1 free-plan write quota is caught and ignored, so the site is unaffected.
+4. **W4 (info):** the per-visitor limiter is not atomic (read-then-write). Fine for a safety valve, as the code says.
+5. Not checked: behaviour under real load, the rate-limit rule actually firing (I did not hammer the site), the watchdog's alert logic beyond a skim, the D1 schema.
+
+Options: **W1a** raise the cap to 6 and redeploy the Worker; **W1b** leave as is and accept the direct fallback for 3-4 stop routes; **W2a** none needed for now (a Turnstile or signed-token check would be the real fix, but costs complexity); **W3a** none.
+
+
+### W1 fixed and deployed (2026-12-02)
+Worker cap raised from 4 to 6 points (start, up to 4 via stops, destination) in `worker/route/index.mjs`; `tools/test_route_worker.mjs` updated (6 points allowed, 7 refused, 6-point test passes). Deployed with `wrangler deploy` (version 393a64c3); the previous deployment already matched the repo, so only this change went out. Live: 2, 5 and 6 points return 200, 7 returns 400, no-origin 403. The first 6-point probe right after deploy still returned 400 (edge propagation); it was 200 on every retry.
