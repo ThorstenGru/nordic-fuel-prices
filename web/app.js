@@ -10362,6 +10362,11 @@ map.on('moveend', () => {
 // ════════════════════════════════════════════════════
 // PWA
 // ════════════════════════════════════════════════════
+Object.assign(I18N.en, { shareGone:'This shared station was not found. It may have closed or been removed.' });
+Object.assign(I18N.sv, { shareGone:'Den delade stationen hittades inte. Den kan ha stängt eller tagits bort.' });
+Object.assign(I18N.de, { shareGone:'Die geteilte Station wurde nicht gefunden. Sie ist möglicherweise geschlossen oder entfernt worden.' });
+Object.assign(I18N.fr, { shareGone:'La station partagée est introuvable. Elle a peut-être fermé ou été retirée.' });
+Object.assign(I18N.es, { shareGone:'No se encontró la estación compartida. Puede haber cerrado o haberse eliminado.' });
 Object.assign(I18N.en, { brandUncertain:'This brand is often a few cents off in our checks against the official feed.' });
 Object.assign(I18N.sv, { brandUncertain:'Det här varumärket avviker ofta några ören i våra kontroller mot den officiella källan.' });
 Object.assign(I18N.de, { brandUncertain:'Diese Marke weicht in unseren Prüfungen gegen die amtliche Quelle oft um einige Cent ab.' });
@@ -10520,7 +10525,8 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
       await loadCC(scc);
       const st = findStation(sid);
       if (st && st.lat) { map.setView([st.lat, st.lon], 15); setTimeout(() => selectStation(sid), 900); }
-    }
+      else toast(t('shareGone'), 6000);
+    } else if (sid) toast(t('shareGone'), 6000);   // a link to a station that is gone or never existed: say so instead of showing an unexplained default map
   } catch (_) {}
 
   // Auto-trigger Near Me on mobile if geolocation was previously granted
