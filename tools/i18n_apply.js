@@ -1,4 +1,4 @@
-// Add translations to web/index.html as one Object.assign(I18N.<lang>, {...}) block placed just before 'let lang = (function'.
+// Add translations to web/app.js as one Object.assign(I18N.<lang>, {...}) block placed just before 'let lang = (function'.
 //   node tools/i18n_apply.js <de|fr|es> <translations.json> --check    validate only
 //   node tools/i18n_apply.js <de|fr|es> <translations.json>            validate and write (replaces an earlier block with the same marker)
 // The JSON is {key: translated text}. Only keys that exist in English and are still missing in that language are written.
@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const { loadI18N } = require('./i18n_dump.js');
 const [lang, file] = [process.argv[2], process.argv[3]], check = process.argv.includes('--check');
 if (!['de', 'fr', 'es'].includes(lang) || !file) { console.error('usage: node tools/i18n_apply.js <de|fr|es> <file.json> [--check]'); process.exit(2); }
-const pHtml = path.join(__dirname, '..', 'web', 'index.html'), rawHtml = fs.readFileSync(pHtml, 'utf8');
+const pHtml = path.join(__dirname, '..', 'web', 'app.js'), rawHtml = fs.readFileSync(pHtml, 'utf8');
 const markerRe = new RegExp(String.raw`// I18N-${lang.toUpperCase()}-AUTO-BEGIN[\s\S]*?// I18N-${lang.toUpperCase()}-AUTO-END
 `);
 const tr = JSON.parse(fs.readFileSync(file, 'utf8')), I = loadI18N(rawHtml.replace(markerRe, '')), en = I.en, have = I[lang] || {};   // an earlier auto block does not count as translated: it is replaced
@@ -26,7 +26,7 @@ console.log(`${lang}: ${Object.keys(out).length} to write, ${skipped} already tr
 if (problems.length) { console.error(problems.slice(0, 60).join('\n')); console.error(`${problems.length} problem(s)`); process.exit(1); }
 if (missing.length) console.log('still missing (first 20): ' + missing.slice(0, 20).join(', '));
 if (check) process.exit(0);
-const p = path.join(__dirname, '..', 'web', 'index.html');
+const p = path.join(__dirname, '..', 'web', 'app.js');
 let html = fs.readFileSync(p, 'utf8');
 const marker = `// I18N-${lang.toUpperCase()}-AUTO`;
 const block = `${marker}-BEGIN (tools/i18n_apply.js)\nObject.assign(I18N.${lang}, ${JSON.stringify(out, null, 1).replace(/<\/script/gi, '<\\/script')});\n${marker}-END\n`;

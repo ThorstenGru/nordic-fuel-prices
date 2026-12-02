@@ -1,6 +1,6 @@
 // Tests for the wave 2 pure route functions in web/index.html (trip cost, alternatives, fares, border tip, noon rule).  node tools/test_route_wave2.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ RT-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ RT-PURE-END/); assert(m, 'pure block not found');
 const names = 'rtKeepAlts rtFaresFor rtRouteEnergy rtFuelUnit rtTripCost rtPick rtBorders rtTrackAt rtTank rtNoonOn rtLastNoon rtNoonNote rtNoonClock rtMakePlan RT_NOON'.split(' ');
 const F = new Function(m[1] + '; return { ' + names.join(', ') + ' };')();

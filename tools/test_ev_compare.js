@@ -1,6 +1,6 @@
 // Tests for the pure petrol-vs-electricity functions in web/index.html (between EV-PURE-BEGIN and EV-PURE-END).  node tools/test_ev_compare.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ EV-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ EV-PURE-END/); assert(m, 'pure block not found');
 const { evKwh100, evCompare, evNearest } = new Function(m[1] + '; return { evKwh100, evCompare, evNearest };')();
 const near = (a, b, e = 0.01) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);

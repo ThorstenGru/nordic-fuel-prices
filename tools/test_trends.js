@@ -1,6 +1,6 @@
 // Tests for the "usually cheapest" country line in web/index.html (TRD-PURE block; decode and thresholds come from RT-PURE rtDepartHint).  node tools/test_trends.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const rt = src.match(/\/\/ RT-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ RT-PURE-END/), tr = src.match(/\/\/ TRD-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TRD-PURE-END/);
 assert(rt && tr, 'pure blocks not found');
 const F = new Function(rt[1] + ';' + tr[1] + '; return { trdPart, trdLines };')();

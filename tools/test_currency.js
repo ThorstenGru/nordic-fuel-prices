@@ -1,6 +1,6 @@
 // Tests for the pure currency functions in web/index.html (between CUR-PURE-BEGIN and CUR-PURE-END).  node tools/test_currency.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ CUR-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ CUR-PURE-END/); assert(m, 'pure block not found');
 const { cardClamp, curPerEur, toEur, curShow, curDec } = new Function(m[1] + '; return { cardClamp, curPerEur, toEur, curShow, curDec };')();
 const near = (a, b, e = 1e-9) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);

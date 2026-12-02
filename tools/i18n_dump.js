@@ -4,10 +4,8 @@
 // It runs the page script from the I18N declaration on, with a stub for the browser, so it needs no browser.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
-function loadI18N(rawHtml) {
-  const html = (rawHtml || fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8')).replace(/<!--[\s\S]*?-->/g, '');
-  const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/ld\+json|module/.test(m[1])).map(m => m[2]);
-  const main = scripts.reduce((a, b) => (b.length > a.length ? b : a), '');
+function loadI18N(rawJs) {
+  const main = rawJs || fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
   const i = main.indexOf('const I18N');
   if (i < 0) throw new Error('const I18N not found');
   const stub = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : stub), apply: () => stub, construct: () => stub });

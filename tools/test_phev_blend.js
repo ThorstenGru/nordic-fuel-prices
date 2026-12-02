@@ -1,6 +1,6 @@
 // Tests for the temperature / blended-consumption functions in web/index.html (between PH-PURE-BEGIN and PH-PURE-END).  node tools/test_phev_blend.js
 const fs = require('fs'), assert = require('assert');
-const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ PH-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ PH-PURE-END/); assert(m, 'pure block not found');
 const { PH_T, phLerp, phevF, phevBlend, phevDay, phevBand } = new Function(m[1] + '; return { PH_T, phLerp, phevF, phevBlend, phevDay, phevBand };')();
 const near = (a, b, e = 0.01) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
