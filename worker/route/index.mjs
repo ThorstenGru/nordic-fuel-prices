@@ -5,7 +5,11 @@ const UPSTREAM = 'https://valhalla1.openstreetmap.de/route';   // FOSSGIS public
 const SITE = /^https:\/\/(www\.)?eurofuelprices\.com(\/|$)/;
 const EUROPE = { la: [27, 72], lo: [-32, 45] };                  // rough bounding box; everything outside is refused
 const TTL = 6 * 3600;
-const RL_MAX = 20;                                              // uncached (= upstream) requests per visitor and minute; a trip needs 1-3. Best effort per data centre: the origin check below can be faked by a script                                           // a route does not change within hours; prices are priced client-side
+// The origin check cannot stop a script that sends our Origin header, so these ceilings bound what such a script can do:
+const UP_MAX = 120;                                             // uncached upstream calls (Valhalla, Overpass) per minute from ALL visitors together, per data centre: we are not an open relay for the public servers
+const DAY_CAP = 20000;                                          // one event counter row grows by at most this much per day (a script cannot flood the stats or use up the free D1 write quota)
+const POLL_CAP = 5000;                                          // same for one survey answer (lifetime)
+const RL_MAX = 20;                                             // uncached (= upstream) requests per visitor and minute; a trip needs 1-3. Best effort per data centre: the origin check below can be faked by a script                                           // a route does not change within hours; prices are priced client-side
 
 const json = (o, status, extra) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra } });
 const num = (v, [lo, hi]) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
@@ -47,8 +51,9 @@ export function orsToValhalla(j) {
 }
 
 // Per-visitor counter in the Worker cache (no KV, free). Not exact (read-then-write), which is fine for a safety valve.
-export async function overLimit(req, now = Date.now(), max = RL_MAX, bucket = 'rl') {
-  const ip = req.headers.get('CF-Connecting-IP') || 'none';
+// `who` replaces the visitor IP: 'all' gives one shared counter (a ceiling for everybody together, per data centre).
+export async function overLimit(req, now = Date.now(), max = RL_MAX, bucket = 'rl', who = null) {
+  const ip = who || req.headers.get('CF-Connecting-IP') || 'none';
   const key = new Request('https://eurofuelprices.com/api/route/' + bucket + '/' + encodeURIComponent(ip) + '/' + Math.floor(now / 60000));
   const hit = await caches.default.match(key);
   const n = hit ? (+(await hit.text()) || 0) + 1 : 1;
@@ -68,9 +73,9 @@ export async function tally(req, env, now = Date.now()) {
   const name = e && EVENTS.has(e) && d == null ? e : e && DIMS[e] && DIMS[e].includes(d) ? e + ':' + d : null;
   try {
     if (name) {
-      await env.DB.prepare('INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1').bind(new Date(now).toISOString().slice(0, 10), name).run();
+      await env.DB.prepare('INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1 WHERE n < ?').bind(new Date(now).toISOString().slice(0, 10), name, DAY_CAP).run();
     } else if (q && POLL[q] && POLL[q].includes(a)) {
-      await env.DB.prepare('INSERT INTO poll (q, a, n) VALUES (?, ?, 1) ON CONFLICT (q, a) DO UPDATE SET n = n + 1').bind(q, a).run();
+      await env.DB.prepare('INSERT INTO poll (q, a, n) VALUES (?, ?, 1) ON CONFLICT (q, a) DO UPDATE SET n = n + 1 WHERE n < ?').bind(q, a, POLL_CAP).run();
     } else return json({ error: 'request' }, 400);
   } catch (_) {}   // e.g. the free plan's daily write quota: the visitor never sees it, the count is simply lost
   return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
@@ -106,7 +111,7 @@ async function facility(req, ctx) {
   if (hit) return new Response(hit.body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'HIT' } });
   const bad = new Request(`https://eurofuelprices.com/api/fac/f?la=${f.la}&lo=${f.lo}`);   // a search that is still running or just failed: do not start another one for this cell
   if (await caches.default.match(bad)) return json({ error: 'upstream' }, 502, { 'retry-after': '30' });
-  if (await overLimit(req)) return json({ error: 'rate' }, 429, { 'retry-after': '60' });
+  if (await overLimit(req) || await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) return json({ error: 'rate' }, 429, { 'retry-after': '60' });
   await caches.default.put(bad, new Response('1', { headers: { 'cache-control': 'max-age=30' } }));   // 30 s guard; the search itself can take 21 s
   // The mirrors are often at capacity. The search keeps going after the browser was answered (waitUntil) and fills the cache, so the browser's retry button finds it.
   const work = (async () => {
@@ -147,7 +152,7 @@ export default {
     const hit = await caches.default.match(key);
     if (hit) return new Response(hit.body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'HIT' } });
 
-    if (await overLimit(req)) return json({ error: 'rate' }, 429, { 'retry-after': '60' });   // before any upstream call; cache hits above are free
+    if (await overLimit(req) || await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) return json({ error: 'rate' }, 429, { 'retry-after': '60' });   // before any upstream call; cache hits above are free
     let text = null, src = 'valhalla';
     try {
       const r = await fetch(UPSTREAM + '?json=' + encodeURIComponent(body), { headers: { 'user-agent': 'eurofuelprices.com route proxy' }, signal: AbortSignal.timeout(12000) });
