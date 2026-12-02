@@ -161,6 +161,10 @@ jobs:
         continue-on-error: true
         run: python src/europe_index.py
 
+      - name: Build corridor pages (cheapest fuel between two cities; never fails the deploy)
+        continue-on-error: true
+        run: python src/corridors.py
+
       - name: IndexNow ping (once a day, free; never fails the deploy)
         continue-on-error: true
         run: python src/indexnow.py
