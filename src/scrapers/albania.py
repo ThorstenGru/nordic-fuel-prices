@@ -40,6 +40,7 @@ def to_eur_cap(cap: dict, rate: float) -> Dict[str, Any]:
 class AlbaniaScraper(ANWBScraper):
     COUNTRY    = "AL"
     ISO3       = "ALB"
+    OSM_ISO    = "AL"
     CURRENCY   = "ALL"
     BBOX       = (39.63, 19.27, 42.68, 21.06)
     SOURCE     = "anwb.nl (ANWB POI API) + Transparency Board maximum (financa.gov.al)"

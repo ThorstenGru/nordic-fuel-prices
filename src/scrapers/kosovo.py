@@ -71,6 +71,7 @@ def parse_post(raw_html: str, post_date: date, today: Optional[date] = None) -> 
 class KosovoScraper(ANWBScraper):
     COUNTRY    = "XK"
     ISO3       = "XKX"   # ISO 3166-1 alpha-3 used by EU/ANWB for Kosovo
+    OSM_ISO    = "XK"
     BBOX       = (41.85, 20.01, 43.27, 21.79)
     SOURCE     = "anwb.nl (ANWB POI API) + MINTI regulated max prices"
     CONFIDENCE = 0.90

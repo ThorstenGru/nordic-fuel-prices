@@ -151,6 +151,7 @@ def merge_with_cap(country: str, anwb: List[dict], cap: Optional[Dict[str, Any]]
 class MontenegroScraper(ANWBScraper):
     COUNTRY    = "ME"
     ISO3       = "MNE"
+    OSM_ISO    = "ME"
     BBOX       = (41.87, 18.43, 43.57, 20.36)
     SOURCE     = "anwb.nl (ANWB POI API) + regulated max prices (gov.me, Ministry of Energy)"
     CONFIDENCE = 0.90

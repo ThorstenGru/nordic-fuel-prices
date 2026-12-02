@@ -25,6 +25,7 @@ Quirks (verified 2026-10-01):
 """
 
 import asyncio
+import math
 import re as _re
 import aiohttp
 from typing import Dict, List, Any, Optional, Tuple
@@ -139,6 +140,9 @@ _OCTANE = {"95": 95, "98": 98, "E5": 95, "E10": 95}   # ANWB-sourced petrol only
 _MIN_TILE_DEG = 0.04   # never split below ~4 km; give up on that tile instead
 
 
+_OSM_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+
+
 class ANWBScraper(BaseScraper):
     """Base class for country scrapers backed by the ANWB POI API."""
 
@@ -147,6 +151,7 @@ class ANWBScraper(BaseScraper):
     BBOX: Tuple[float, float, float, float] = (0, 0, 0, 0)  # min_lat, min_lon, max_lat, max_lon
     CURRENCY = "EUR"   # override for non-eurozone countries (e.g. "PLN", "HUF", "CZK")
     TILE_STEP: Optional[float] = None   # pre-split the bbox into tiles of this many degrees
+    OSM_ISO: str = ""                   # ISO 3166-1 alpha-2: also add OpenStreetMap station LOCATIONS (no prices) for thin ANWB countries
     GRADE = "C"
     REFRESH_MINUTES = 55                # unofficial feed: be gentle (about hourly)
 
@@ -208,6 +213,43 @@ class ANWBScraper(BaseScraper):
         return tiles
 
     # ── scraper ───────────────────────────────────────────────────────────────
+
+    async def _osm_locations(self, known: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """OpenStreetMap (ODbL) fuel-station locations for OSM_ISO, minus any within 150 m of a known station. [] on failure."""
+        query = (f'[out:json][timeout:90];area["ISO3166-1"="{self.OSM_ISO}"][admin_level=2]->.a;'
+                 'nwr["amenity"="fuel"](area.a);out center tags;')
+        for url in _OSM_MIRRORS * 2:            # two passes: the public mirrors answer 429/504 under load
+            try:
+                async with self.session.post(url, data={"data": query}, headers={"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"},
+                                             timeout=aiohttp.ClientTimeout(total=100)) as r:
+                    if r.status != 200:
+                        print(f"[{self.COUNTRY}] overpass {url}: HTTP {r.status}")
+                        await asyncio.sleep(8)
+                        continue
+                    els = (await r.json(content_type=None)).get("elements", [])
+            except Exception as e:  # noqa: BLE001
+                print(f"[{self.COUNTRY}] overpass {url}: {type(e).__name__}: {e}")
+                await asyncio.sleep(8)
+                continue
+            out = []
+            for e in els:
+                lat = e.get("lat") or (e.get("center") or {}).get("lat")
+                lon = e.get("lon") or (e.get("center") or {}).get("lon")
+                if lat is None or lon is None:
+                    continue
+                dlon = 0.15 / (111.32 * max(math.cos(math.radians(lat)), 0.1))
+                if any(abs(k["lat"] - lat) < 0.15 / 111.32 and abs(k["lon"] - lon) < dlon for k in known):
+                    continue                    # shortcut: box test (~150 m), not a true circle
+                t = e.get("tags", {})
+                brand = t.get("brand") or t.get("operator") or t.get("name") or ""
+                out.append({"id": f"{self.COUNTRY.lower()}_osm_{e['type'][0]}{e['id']}", "country": self.COUNTRY,
+                            "name": t.get("name") or brand or "Fuel (OSM)", "brand": brand,
+                            "address": t.get("addr:street", ""), "city": t.get("addr:city", ""),
+                            "lat": round(lat, 5), "lon": round(lon, 5),
+                            "source": "OpenStreetMap (ODbL) - location only", "confidence": 0.4, "prices": []})
+            if out:
+                return out
+        return []
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
         sem = asyncio.Semaphore(self._CONCURRENCY)
@@ -294,4 +336,8 @@ class ANWBScraper(BaseScraper):
 
         priced = sum(1 for st in stations if st["prices"])
         print(f"[{self.COUNTRY}] {len(stations)} stations ({priced} priced) from ANWB API")
+        if self.OSM_ISO:
+            osm = await self._osm_locations(stations)
+            stations = stations + osm
+            print(f"[{self.COUNTRY}] +{len(osm)} OpenStreetMap location-only stations")
         return stations

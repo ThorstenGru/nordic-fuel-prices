@@ -66,6 +66,7 @@ class _GRAnwb(ANWBScraper):
     BBOX       = (34.70, 19.30, 41.80, 29.70)
     SOURCE     = "anwb.nl (ANWB POI API)"
     CONFIDENCE = 0.90
+    OSM_ISO    = "GR"       # station locations from OpenStreetMap on top of ANWB (ANWB has only ~1,800 rows, 670 priced)
 
 
 class GreeceScraper(BaseScraper):
@@ -100,7 +101,8 @@ class GreeceScraper(BaseScraper):
 
         # fuel-prices.eu (station locations) removed 2026-12-02: it answers HTTP 403 and states its endpoint is
         # "for internal fuel-prices.eu site use only. No public API is offered". ANWB is the only source now.
-        priced_anwb = [s for s in by_source.get("anwb", []) if s["prices"]]   # location-only ANWB rows are mostly stale/closed
+        # location-only ANWB rows are mostly stale/closed; the OpenStreetMap rows are kept as locations
+        priced_anwb = [s for s in by_source.get("anwb", []) if s["prices"] or str(s.get("id", "")).startswith("gr_osm_")]
         results = [
             SourceResult("anwb", SOURCE_LABEL["anwb"], priced_anwb, 9, "aggregator", "EUR",
                          "anwb" in by_source, errors.get("anwb")),

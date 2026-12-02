@@ -22,12 +22,27 @@ Politeness  >= 1.1 s between calls, honest User-Agent, per-run request budget an
 """
 import asyncio
 import math
+import ssl
 import time
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import aiohttp
 
 from .base import iso_utc
+
+# monitorulpreturilor.info sends the wrong intermediate certificate (its leaf is issued by "Sectigo Public Server
+# Authentication CA DV R36", the server sends the older "Sectigo RSA DV Secure Server CA"), so verification fails on
+# runners that do not fetch missing intermediates. We add the public R36 intermediate (from the leaf's AIA URL
+# http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt) for this host only; verification stays ON.
+_R36 = Path(__file__).resolve().parent.parent / "seed" / "sectigo_dv_r36.pem"
+
+
+def _ssl_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    ctx.load_verify_locations(cafile=str(_R36))
+    return ctx
+
 
 BASE = "https://monitorulpreturilor.info/pmonsvc/Gas/GetGasItemsByLatLon"
 UA = "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"
@@ -90,6 +105,7 @@ class MonitorulSource:
     def __init__(self, session: aiohttp.ClientSession, budget: int = 150, wall_clock_s: float = 200.0,
                  pace_s: float = PACE_S):
         self.session, self.budget, self.wall_clock_s, self.pace_s = session, budget, wall_clock_s, pace_s
+        self._ssl = _ssl_context()
         self.requests = 0
         self.tiles_done = 0
         self.tiles_total = 0
@@ -108,7 +124,7 @@ class MonitorulSource:
                   "CSVGasCatalogProductIds": product, "OrderBy": "dist"}
         try:
             async with self.session.get(BASE, params=params, timeout=aiohttp.ClientTimeout(total=30),
-                                        headers={"User-Agent": UA, "Accept": "application/json"}) as r:
+                                        headers={"User-Agent": UA, "Accept": "application/json"}, ssl=self._ssl) as r:
                 if r.status != 200:
                     self.errors += 1
                     return None
