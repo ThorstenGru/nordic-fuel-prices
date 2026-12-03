@@ -75,3 +75,4 @@ Not reproduced: one CSP-blocked inline event handler in the console from an earl
 |---|---|
 | F11 | Fixed: `declutter()` also treats the map buttons, the "cheapest" card, chips, tab bar and the screen edge as obstacles, so tags are hidden instead of sitting under controls or cut off. Verified live at 375 px: 15 tags visible, 0 overlapping. |
 | F14 | Fixed: route line, white casing and route pins live in their own map pane (z 605) above the price tags. Verified live (Malmö to Hamburg): line fully visible. |
+| A6 | Fixed (found in the desktop design pass): on first load the station list could stay on "No stations match" although 4,088 stations were loaded. `loadCC` called `onNewData()` while the country was still in `loading`, so the "loading done, rebuild the list" test never passed for any country over 2,000 stations. The country now leaves `loading` first. Verified live: list shows 41 cards on load. |
