@@ -39,6 +39,13 @@ class Plausibility(unittest.TestCase):
         mark_implausible(ok + [s], "EUR")
         self.assertEqual([p.get("plausible") for p in s["prices"]], [False, None])
 
+    def test_octane_order_stale_side_with_mixed_timestamp_formats(self):
+        ok = [st98(i, 1.80 + i % 5 * .01, 1.95 + i % 5 * .01) for i in range(30)]
+        s = st98(900, 1.95, 1.90)   # 95 = 08:00Z (written +02:00, string sorts later), 98 = 09:30Z: the 95 is the stale side
+        s["prices"][0]["updated_at"], s["prices"][1]["updated_at"] = "2026-10-09T10:00:00+02:00", "2026-10-09T09:30:00Z"
+        mark_implausible(ok + [s], "EUR")
+        self.assertEqual([p.get("plausible") for p in s["prices"]], [False, None])
+
     def test_octane_order_station_and_slot(self):
         ok = [st98(i, 1.80 + i % 5 * .01, 1.95 + i % 5 * .01) for i in range(30)]
         self.assertEqual(mark_implausible(ok + [st98(900, 1.80, 1.70)], "EUR"), {"octane_order": 1})

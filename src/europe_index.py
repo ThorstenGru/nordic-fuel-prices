@@ -261,6 +261,9 @@ def pair_rows(elig, a: str, b: str):
 def pair_sentence(a: str, b: str, rows) -> str:
     bits = []
     for label, va, vb, d in rows:
+        if round(abs(d), 2) == 0:
+            bits.append(f"{label.lower()} costs the same in {NAMES[a]} and {NAMES[b]}")
+            continue
         cheaper, dearer = (a, b) if d > 0 else (b, a)
         bits.append(f"{label.lower()} is about €{abs(d):.2f} per litre cheaper in {NAMES[cheaper]} than in {NAMES[dearer]} "
                     f"(€{abs(d) * FILL_L:.2f} on a {FILL_L} L fill-up)")
@@ -502,7 +505,7 @@ def main(data_dir: Path = DATA_DIR) -> int:
             pimg = ""
             best = max(rows, key=lambda r: abs(r[3]))
             cheaper = NAMES[a] if best[3] > 0 else NAMES[b]
-            if make_card(data_dir / "og" / f"{pair_slug(a, b)}.png", f"Fuel prices: {NAMES[a]} vs {NAMES[b]}",
+            if round(abs(best[3]), 2) > 0 and make_card(data_dir / "og" / f"{pair_slug(a, b)}.png", f"Fuel prices: {NAMES[a]} vs {NAMES[b]}",
                          f"{best[0]} is €{abs(best[3]):.2f}/L cheaper in {cheaper}", f"= €{abs(best[3]) * FILL_L:.2f} on a {FILL_L} L fill-up"):
                 pimg = f"{SITE}/og/{pair_slug(a, b)}.png"
             write(data_dir / "europe" / pair_slug(a, b) / "index.html", build_pair(a, b, elig, updated, pimg))

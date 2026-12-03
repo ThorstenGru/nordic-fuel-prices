@@ -161,7 +161,10 @@ async def run(token: str) -> int:
     seed = load_seed_eu()
     month_start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit_per_host=4)) as session:
-        prev = await fetch_prev(session, OUT, "elpris_eu.json") or {}
+        prev = await fetch_prev(session, OUT, "elpris_eu.json")
+        if prev is None:   # unreadable (not "none yet"): writing now would drop zones that fail in this run
+            print("[entsoe] previous file unreadable: not publishing")
+            return 0
         pareas = prev.get("areas") or {}
         sem = asyncio.Semaphore(4)
 

@@ -70,6 +70,14 @@ class Nobil(unittest.TestCase):
         self.assertEqual((out[0]["op"], out[0]["kw"], out[0]["yr"], out[0]["title"]), ("MER", 11.0, 2025, "Kungsgatan 5, Lund"))
 
 
+class NobilMalformed(unittest.TestCase):
+    def test_bad_records_are_skipped_not_raised(self):
+        doc = {"chargerstations": ["junk", 7, {"csmd": "x", "attr": []}, {"csmd": {"Position": "(1.2.3, 4)"}, "attr": {"conn": ["a"]}}]}
+        out, st = chargers.reduce_nobil(doc)
+        self.assertEqual((out, st["in"], st["kept"]), ([], 4, 0))
+        self.assertEqual(chargers.reduce_nobil_dc(doc), [])
+
+
 class Build(unittest.TestCase):
     def test_schema(self):
         sts = [station(59.3, 18.0, op="MER", flags=32), station(59.4, 18.1, kw=None), station(10.0, 10.0)]  # last is outside SE

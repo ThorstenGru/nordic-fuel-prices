@@ -25,7 +25,7 @@ N_CAP = 20                  # samples per cell before the mean turns into an EMA
 DEDUP_MIN = 5               # a re-run within 5 minutes of the last fold is ignored
 MAX_AGE_MIN = 120           # a stale meta.json (main.py failed earlier) is not folded
 LVL_UNIT, LVL_OFF = 0.01, 2048   # cell level: 0.01 % steps, +-20.47 %, 2 base-64 chars
-BUDGET = 60_000
+BUDGET = 120_000            # file is ~45 kB; warn at 80 % so growth is visible long before publishing stops
 A64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 EMPTY = (A64[LVL_OFF >> 6] + A64[LVL_OFF & 63] + "A") * 168
 
@@ -187,6 +187,8 @@ async def run() -> int:
     if len(txt) > BUDGET:
         print(f"[price_cycles] {len(txt)} bytes exceeds the {BUDGET} budget: not publishing")
         return 0
+    if len(txt) > BUDGET * 0.8:
+        print(f"[price_cycles] WARNING {len(txt)} bytes is over 80 % of the {BUDGET} budget")
     OUT.parent.mkdir(exist_ok=True)
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(txt, encoding="utf-8")

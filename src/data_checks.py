@@ -19,7 +19,7 @@ JUMP_PCT = 3.0                # median moving > 3 % between two runs (<= 30 min 
 
 
 def _sig(s: Dict[str, Any]) -> tuple:
-    return tuple(sorted((p.get("fuel_type") or "", str(p.get("octane") or 0), p.get("price") or 0) for p in s.get("prices") or []))
+    return tuple(sorted((p.get("fuel_type") or "", str(p.get("octane") or 0), str(p.get("price") or 0)) for p in s.get("prices") or []))
 
 
 def track_changes(stations: List[Dict[str, Any]], prev: Optional[List[Dict[str, Any]]], now_min: int,

@@ -23,6 +23,17 @@ class Corridors(unittest.TestCase):
         self.assertAlmostEqual(line.near(50.0, 8.01)[0], 0, places=3)
         self.assertIsNone(line.near(50.1, 8.01))
 
+    def test_along_km_is_real_distance(self):
+        pts = [[50.0, 8.0 + 0.02 * i] for i in range(6)]   # ~1.43 km apart, not 0.5
+        line = c.Line(pts)
+        self.assertAlmostEqual(line.near(50.0, pts[5][1])[1], c.hav((50.0, 8.0), (50.0, 8.1)), places=3)
+
+    def test_line_near_finds_station_across_lon_cells_at_high_latitude(self):
+        line = c.Line([[59.0, 10.0499]])
+        lon = 10.0499 + 2.95 / (111.19 * 0.515)   # 2.95 km east at 59N, two lon cells away
+        self.assertLess(c.hav((59.0, lon), (59.0, 10.0499)), c.CORRIDOR_KM)
+        self.assertIsNotNone(line.near(59.0, lon))
+
     def test_plan_link_is_the_app_format(self):
         h = c.plan_link("A", (1.0, 2.0), "B", (3.0, 4.0))
         self.assertTrue(h.startswith("/#p1="))

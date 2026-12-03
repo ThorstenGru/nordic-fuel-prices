@@ -88,6 +88,14 @@ def inside(s: Dict[str, Any], box: Tuple[float, float, float, float], pad: float
 
 
 def reduce_station(s: Dict[str, Any], cc: str, year: int = 0) -> Optional[Dict[str, Any]]:
+    """One bad record (wrong types from the API) is skipped, never raised: see _reduce_station."""
+    try:
+        return _reduce_station(s, cc, year)
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _reduce_station(s: Dict[str, Any], cc: str, year: int = 0) -> Optional[Dict[str, Any]]:
     """One ChargeFinder station -> the station dict of src/chargers.py, or None (not Type 2, not public, other country, no position)."""
     loc, adr = s.get("location") or {}, s.get("locationAddress") or {}
     if (adr.get("countryCode") or "").upper() != cc or not s.get("plugType2") or (s.get("access") or "Public") != "Public":
@@ -126,7 +134,7 @@ async def crawl(session: aiohttp.ClientSession, cc: str, key: str, sleep=asyncio
     cf_cc, _, box = COUNTRIES[cc]
     todo = seed_boxes(box)
     found: Dict[str, Dict[str, Any]] = {}
-    state = {"fails": 0, "calls": 0, "miss": 0, "capped": 0, "stop": None}
+    state = {"fails": 0, "calls": 0, "miss": 0, "capped": 0, "dropped": 0, "stop": None}
     t0 = clock()
 
     async def one(b):
@@ -156,6 +164,7 @@ async def crawl(session: aiohttp.ClientSession, cc: str, key: str, sleep=asyncio
             await sleep(GAP_S)
             if lst is None:
                 state["fails"] += 1
+                state["dropped"] += 1                              # this box is never crawled: counted in the summary below
                 continue
             state["fails"] = 0
             if lst and not any(inside(x, b) for x in lst):          # nothing of the answer is in the box = a default list (an empty sea box gets one); only a run of them means the API is not answering for the box
@@ -174,7 +183,7 @@ async def crawl(session: aiohttp.ClientSession, cc: str, key: str, sleep=asyncio
                     state["capped"] += 1
 
     await asyncio.gather(*(worker() for _ in range(WORKERS)))
-    print(f"[chargefinder] {cc}: {len(found)} raw stations, {state['calls']} calls, {state['capped']} boxes still full at the smallest size, stop={state['stop']}")
+    print(f"[chargefinder] {cc}: {len(found)} raw stations, {state['calls']} calls, {state['capped']} boxes still full at the smallest size, {state['dropped']} boxes dropped after failed tries, stop={state['stop']}")
     if state["stop"]:
         return None
     return [x for x in found.values() if (x.get("locationAddress") or {}).get("countryCode", "").upper() == cf_cc]

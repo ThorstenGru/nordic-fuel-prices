@@ -14,6 +14,7 @@ import asyncio
 import json
 import math
 import os
+import re
 import sys
 import time
 import traceback
@@ -252,6 +253,14 @@ def write_json(path: Path, obj: Any) -> None:
 
 # ── per-country run ──────────────────────────────────────────────────────────
 
+_SECRET_RE = re.compile(r"(?i)\b(api[_-]?key|key|token|access_token|auth)=[^&\s'\"]+")
+
+
+def scrub(e: Any) -> str:
+    """Mask key/token query values before an error string reaches health.json or the logs."""
+    return _SECRET_RE.sub(lambda m: m.group(1) + "=***", str(e))
+
+
 async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[str, Dict]) -> Dict[str, Any]:
     """One country, never raising: an unexpected error keeps the last published file (stale) instead of
     taking the other countries down with it."""
@@ -261,7 +270,7 @@ async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[s
         return await _run_one(scraper_cls, session, prev_meta)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
-        reason = f"internal {type(e).__name__}: {e}"
+        reason = f"internal {type(e).__name__}: {scrub(e)}"
         try:
             base = await resolve_pages_base(session)
             old, known = await fetch_prev_json(session, f"{base}/{cc.lower()}.json")
@@ -304,7 +313,7 @@ async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[
     try:
         scraper = scraper_cls(session)
     except Exception as e:  # noqa: BLE001 — a scraper that cannot even be built must not take the run down
-        error = f"init {type(e).__name__}: {e}"
+        error = f"init {type(e).__name__}: {scrub(e)}"
         traceback.print_exc()
         scraper = types.SimpleNamespace(SOURCE=getattr(scraper_cls, "SOURCE", ""), CONFIDENCE=getattr(scraper_cls, "CONFIDENCE", 0),
                                         GRADE=getattr(scraper_cls, "GRADE", "C"), fetched_at=now_iso())
@@ -315,7 +324,7 @@ async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[
     except asyncio.TimeoutError:
         error = f"timeout after {getattr(scraper_cls, 'TIMEOUT_S', SCRAPER_TIMEOUT_S)}s"
     except Exception as e:  # noqa: BLE001 — a scraper must never take the pipeline down
-        error = f"{type(e).__name__}: {e}"
+        error = f"{type(e).__name__}: {scrub(e)}"
         traceback.print_exc()
     stations = stations or []
 
@@ -325,7 +334,7 @@ async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[
         implausible = mark_implausible(clean, summ["currency"], FX)   # flagged, never deleted — the app shows "not plausible"
         flag_chain_prices(clean)   # ANWB list prices shared by many stations of one chain: the app says so
     except Exception as e:  # noqa: BLE001 — one country's odd data must not stop the other countries
-        error = error or f"post-processing {type(e).__name__}: {e}"
+        error = error or f"post-processing {type(e).__name__}: {scrub(e)}"
         traceback.print_exc()
         clean, dropped, implausible = [], {}, {}
         summ = summarize([], scraper_cls.CURRENCY)

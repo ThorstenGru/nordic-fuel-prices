@@ -225,6 +225,14 @@ class FxBlock(unittest.TestCase):
         self.assertIsNone(main.fx_block({"SEK": 10.99}, None, ["SEK"]))
 
 
+class Scrub(unittest.TestCase):
+    def test_masks_key_and_token_query_values(self):
+        s = main.scrub("Cannot connect to https://x.example/list.php?lat=1&apikey=SECRET1&token=T2 [boom]")
+        self.assertNotIn("SECRET1", s)
+        self.assertNotIn("T2", s)
+        self.assertIn("lat=1", s)
+
+
 if __name__ == "__main__":
     unittest.main()
 

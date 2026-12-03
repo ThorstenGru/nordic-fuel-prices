@@ -128,6 +128,9 @@ class Line:
 
     def __init__(self, pts: List[List[float]]):
         self.pts = [(a, b) for a, b in pts]
+        self.km = [0.0]   # cumulative km at each point (points are at least 0.5 km apart, not exactly)
+        for i in range(1, len(self.pts)):
+            self.km.append(self.km[-1] + hav(self.pts[i - 1], self.pts[i]))
         self.cells: Dict[Tuple[int, int], List[int]] = {}
         for i, (a, b) in enumerate(self.pts):
             self.cells.setdefault((int(a // self.CELL), int(b // self.CELL)), []).append(i)
@@ -137,12 +140,12 @@ class Line:
         cx, cy = int(lat // self.CELL), int(lon // self.CELL)
         best: Optional[Tuple[float, int]] = None
         for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
+            for dy in (-2, -1, 0, 1, 2):   # a 0.05 deg lon cell is only 2.9 km at 59N: look two cells either side
                 for i in self.cells.get((cx + dx, cy + dy), ()):
                     d = hav((lat, lon), self.pts[i])
                     if d <= CORRIDOR_KM and (best is None or d < best[0]):
                         best = (d, i)
-        return (best[0], best[1] * 0.5) if best else None
+        return (best[0], self.km[best[1]]) if best else None
 
 
 # ── prices ──

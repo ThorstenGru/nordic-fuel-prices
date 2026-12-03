@@ -101,7 +101,8 @@ def dedupe(stations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], int]:
 
 
 def _nobil_attr(d: Dict[str, Any], key: str) -> Tuple[str, str]:
-    a = (d or {}).get(key) or {}
+    a = (d or {}).get(key)
+    a = a if isinstance(a, dict) else {}
     return str(a.get("attrvalid", "")), str(a.get("trans") or a.get("attrval") or "")
 
 
@@ -112,10 +113,12 @@ def reduce_nobil(doc: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, i
     out: List[Dict[str, Any]] = []
     for cs in (doc.get("chargerstations") or []):
         st["in"] += 1
-        md, attr = cs.get("csmd") or {}, cs.get("attr") or {}
-        sta = attr.get("st") or {}
-        conns = [c for c in (attr.get("conn") or {}).values() if isinstance(c, dict) and _nobil_attr(c, "4")[0] == "32"]
-        m = re.match(r"\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)", str(md.get("Position") or ""))
+        if not isinstance(cs, dict):
+            continue                                                  # malformed record: skip it, keep the rest
+        md, attr = (cs.get("csmd") if isinstance(cs.get("csmd"), dict) else {}), (cs.get("attr") if isinstance(cs.get("attr"), dict) else {})
+        sta = attr.get("st") if isinstance(attr.get("st"), dict) else {}
+        conns = [c for c in (attr["conn"] if isinstance(attr.get("conn"), dict) else {}).values() if isinstance(c, dict) and _nobil_attr(c, "4")[0] == "32"]
+        m = re.match(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)", str(md.get("Position") or ""))
         avail = _nobil_attr(sta, "2")[0]
         closed = re.search(r"remov|closed|planned|construct|nedlagt|permanent", _nobil_attr(sta, "21")[1], re.I)
         if not conns:
@@ -148,11 +151,13 @@ def reduce_nobil_dc(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
     """NOBIL v3 datadump -> fast-charger station dicts (CCS, CHAdeMO, Tesla, MCS; public; cars). Defensive like reduce_nobil."""
     out: List[Dict[str, Any]] = []
     for cs in (doc.get("chargerstations") or []):
-        md, attr = cs.get("csmd") or {}, cs.get("attr") or {}
-        sta = attr.get("st") or {}
-        conns = [c for c in (attr.get("conn") or {}).values()
+        if not isinstance(cs, dict):
+            continue                                                  # malformed record: skip it, keep the rest
+        md, attr = (cs.get("csmd") if isinstance(cs.get("csmd"), dict) else {}), (cs.get("attr") if isinstance(cs.get("attr"), dict) else {})
+        sta = attr.get("st") if isinstance(attr.get("st"), dict) else {}
+        conns = [c for c in (attr["conn"] if isinstance(attr.get("conn"), dict) else {}).values()
                  if isinstance(c, dict) and _nobil_attr(c, "4")[0] in DC_CONN and not HEAVY.search(_nobil_attr(c, "17")[1])]
-        m = re.match(r"\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)", str(md.get("Position") or ""))
+        m = re.match(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)", str(md.get("Position") or ""))
         if not conns or not m or _nobil_attr(sta, "2")[0] not in ("", "1"):
             continue
         kws = [float(x.replace(",", ".")) for c in conns for x in re.findall(r"(\d+(?:[.,]\d+)?)\s*kW", _nobil_attr(c, "5")[1], re.I)]

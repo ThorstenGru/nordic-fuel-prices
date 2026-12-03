@@ -55,6 +55,12 @@ class Pairs(unittest.TestCase):
         self.assertIn("cheaper in Poland than in Germany", s)
         self.assertIn("€25.00", s)                                # 0.50 x 50 L
 
+    def test_equal_medians_are_not_called_cheaper(self):
+        elig = {"DE": {"p95": {"median": 1.5, "n": 9, "grade": "B"}}, "PL": {"p95": {"median": 1.5004, "n": 9, "grade": "B"}}}
+        s = ei.pair_sentence("DE", "PL", ei.pair_rows(elig, "DE", "PL"))
+        self.assertIn("costs the same", s)
+        self.assertNotIn("cheaper", s)
+
     def test_writes_pages_and_open_data(self):
         countries = [country(cc, 1.5 + i / 20, 1.7 + i / 20) for i, cc in
                      enumerate(["SE", "DK", "DE", "PL", "NL", "AT", "CZ", "FR", "ES", "PT"])]

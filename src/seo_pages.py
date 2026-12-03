@@ -804,7 +804,10 @@ def retire_missing(cc: str, out: Path, hub_url: str) -> None:
 
 def write_sitemap(path: Path, urls: List[Tuple[str, str]]) -> None:
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"  <url><loc>{u}</loc><lastmod>{lm}</lastmod><changefreq>daily</changefreq></url>" for u, lm in urls]
+    if len(urls) > 50000:   # sitemap protocol limit; shortcut: truncates, split into several files if a country ever gets this big
+        print(f"seo_pages: {path.name} has {len(urls)} urls, keeping the first 50000", file=sys.stderr)
+        urls = urls[:50000]
+    sm += [f"  <url><loc>{escape(u)}</loc><lastmod>{lm}</lastmod><changefreq>daily</changefreq></url>" for u, lm in urls]
     sm.append("</urlset>")
     path.write_text("\n".join(sm) + "\n", encoding="utf-8")
 
@@ -843,6 +846,9 @@ def main() -> int:
             print(f"seo_pages[{cc}]: FAILED {type(e).__name__}: {e}", file=sys.stderr)
     if "be" in built and "be-fr" in built:
         link_alternates(DATA_DIR / "be", DATA_DIR / "be-fr", "nl-BE", "fr-BE", f"{SITE}/be/", f"{SITE}/be-fr/")
+    if not built:   # every country failed: keep yesterday's index rather than publish an empty one
+        print("seo_pages: no country built, sitemap index left untouched", file=sys.stderr)
+        return 0
     idx = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     idx += [f"  <sitemap><loc>{SITE}/sitemap-{cc}.xml</loc></sitemap>" for cc in built]
     idx.append("</sitemapindex>")

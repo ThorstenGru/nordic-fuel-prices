@@ -12,6 +12,10 @@ def st(i, price=1.8, ft="DIESEL", **kw):
 
 
 class Track(unittest.TestCase):
+    def test_mixed_types_in_signature_do_not_raise(self):
+        a = {"id": "1", "prices": [{"fuel_type": "E10", "octane": "95", "price": 1.5}, {"fuel_type": "E10", "octane": 95, "price": "1.5"}]}
+        track_changes([a], [dict(a, pc=1)], 2)
+
     def test_unchanged_flagged_changed_reset(self):
         now = 1_000_000
         prev = [dict(st(1), pc=now - 49 * 60), dict(st(2), pc=now - 49 * 60), dict(st(3), pc=now - 60)]

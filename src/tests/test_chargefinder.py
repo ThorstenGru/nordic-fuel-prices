@@ -71,6 +71,13 @@ class Pure(unittest.TestCase):
 
 
 @unittest.skipIf(AESGCM is None, "cryptography missing")
+class Malformed(unittest.TestCase):
+    def test_bad_station_is_skipped(self):
+        for bad in ({"plugType2": "abc", "locationAddress": {"countryCode": "SE"}, "location": {"latitude": 1.0, "longitude": 2.0}},
+                    {"plugType2": 2, "locationAddress": "SE"}, {"plugType2": 2, "locationAddress": {"countryCode": "SE"}, "location": []}):
+            self.assertIsNone(cf.reduce_station(bad, "SE"))
+
+
 class Run(unittest.TestCase):
     def go(self, answers, prev=None, force=True, key=KEY):
         """answers: function(url) -> (status, json). Returns (written, file text or None)."""

@@ -74,6 +74,15 @@ def _flag(p: Dict[str, Any], reason: str, counts: Dict[str, int]) -> None:
     counts[reason] += 1
 
 
+def _ts(v: Any) -> Optional[datetime]:
+    """ISO timestamp -> aware datetime (naive = UTC), None when missing or unparseable; strings of mixed formats do not sort."""
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
 def mark_implausible(stations: List[Dict[str, Any]], currency: str, fx: Optional[Dict[str, float]] = None, now: Optional[datetime] = None) -> Dict[str, int]:
     """Flag implausible prices in place. Returns {reason: count}."""
     now = now or datetime.now(timezone.utc)
@@ -102,7 +111,8 @@ def mark_implausible(stations: List[Dict[str, Any]], currency: str, fx: Optional
         for a, b in lst:
             if slot_bad or b["price"] < a["price"] * 0.995:
                 # both timestamped and the 98 is the newer one: the 95 is the stale side
-                stale95 = not slot_bad and a.get("updated_at") and b.get("updated_at") and a["updated_at"] < b["updated_at"]
+                ta, tb = _ts(a.get("updated_at")), _ts(b.get("updated_at"))
+                stale95 = not slot_bad and ta and tb and ta < tb
                 _flag(a if stale95 else b, "octane_order", counts)
 
     # 2 — far from the country median of the same fuel group (station prices only)
