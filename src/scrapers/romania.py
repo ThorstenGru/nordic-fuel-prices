@@ -78,6 +78,30 @@ _REZULTATE_RE = re.compile(r"var rezultate\s*=\s*JSON\.parse\('(\[.*?\])'\)", re
 _TOKEN_RE = re.compile(r"locationTokenPayload\s*=\s*(\{.*?\})\s*;?\s*\n", re.DOTALL)
 
 
+def expire_carried_fuels(stations, cutoff) -> int:
+    """A fuel price that vanishes at peco-online (the pump stopped selling it) is carried over from the previous file with its old time. The station's
+    other fuels keep refreshing it, so only the fuel's own time can retire it: drop peco prices not refreshed since `cutoff`. Official prices carry
+    the source's own price time and are left alone. Returns how many were dropped."""
+    n = 0
+    for st in stations:
+        if st.get("source") != "peco-online.ro":
+            continue
+        for ft, v in list((st.get("_prices") or {}).items()):
+            when = v[2] if len(v) > 2 else None   # 2-tuples were refreshed in this run
+            if not when:
+                continue
+            try:
+                t = datetime.fromisoformat(str(when))
+            except ValueError:
+                continue
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+            if t < cutoff:
+                del st["_prices"][ft]
+                n += 1
+    return n
+
+
 class RomaniaScraper(BaseScraper):
     COUNTRY = "RO"
     CURRENCY = "RON"
@@ -180,6 +204,7 @@ class RomaniaScraper(BaseScraper):
         # its price time is when we last saw it, so the app's freshness guard can judge it.
         cutoff = datetime.now(timezone.utc) - timedelta(days=MAX_CARRY_DAYS)
         expired = 0
+        fuels_expired = expire_carried_fuels(stations_by_key.values(), cutoff)
         result = []
         for s in stations_by_key.values():
             try:
@@ -201,6 +226,7 @@ class RomaniaScraper(BaseScraper):
                 s["prices"] = prices
                 result.append(s)
 
+        print(f"[RO] {fuels_expired} carried fuel prices not refreshed for {MAX_CARRY_DAYS} days dropped")
         print(f"[RO] {len(result)} stations from {self.SOURCE}, {expired} not seen for {MAX_CARRY_DAYS} days dropped "
               f"({self._requests} requests, {self._null_replies} empty/null replies)")
         if not result:

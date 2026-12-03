@@ -16,12 +16,12 @@ Why per-station prices are unavailable:
   price show with empty prices.
 """
 
-import aiohttp
 import asyncio
 from typing import List, Dict, Any
 from merge_engine import MergeConfig, SourceResult, merge_sources
 from .base import BaseScraper
 from ._anwb import ANWBScraper
+from .overpass import overpass_elements
 
 
 class _NOAnwb(ANWBScraper):
@@ -91,30 +91,20 @@ class NorwayScraper(BaseScraper):
     # ── OSM ────────────────────────────────────────────────────────────────────
 
     async def _fetch_osm(self) -> list:
-        try:
-            async with self.session.post(
-                OVERPASS_URL,
-                data={"data": OVERPASS_QUERY},
-                headers=OVERPASS_HEADERS,
-                timeout=aiohttp.ClientTimeout(total=90),
-            ) as resp:
-                if resp.status != 200:
-                    print(f"[NO/OSM] HTTP {resp.status}")
-                    return []
-                data = await resp.json(content_type=None)
-                return data.get("elements", [])
-        except Exception as e:
-            print(f"[NO/OSM] {type(e).__name__}: {e}")
-            return []
+        # shared limiter and mirror list (scrapers/overpass.py): one mirror and no retry used to mean "no OSM stations" whenever it was busy
+        return await overpass_elements(self.session, OVERPASS_QUERY, "NO/OSM", timeout_s=90) or []
 
     def _parse_osm(self, elements: list) -> List[Dict]:
         stations = []
-        seen: set = set()
+        seen: set = set()        # (type, id): a node and a way can share a number
+        ids: set = set()
         for el in elements:
             eid = el.get("id")
-            if eid in seen:
+            if (el.get("type"), eid) in seen:
                 continue
-            seen.add(eid)
+            seen.add((el.get("type"), eid))
+            sid = f"no_osm_{eid}" if eid not in ids else f"no_osm_{str(el.get('type') or 'x')[0]}{eid}"   # first one keeps its old id (saved favourites)
+            ids.add(eid)
 
             if el["type"] == "node":
                 lat, lon = el.get("lat"), el.get("lon")
@@ -133,7 +123,7 @@ class NorwayScraper(BaseScraper):
             address = f"{street} {housenumber}".strip()
 
             stations.append({
-                "id":         f"no_osm_{eid}",
+                "id":         sid,
                 "country":    "NO",
                 "name":       name,
                 "brand":      brand,

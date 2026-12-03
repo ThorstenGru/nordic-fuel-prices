@@ -149,14 +149,22 @@ async def fetch(session: aiohttp.ClientSession, price_entry: Callable[..., Dict]
     if not idx:
         raise RuntimeError("bensinpriser.nu overview unreadable")
     sem = asyncio.Semaphore(CONCURRENCY)
+    limited = asyncio.Event()   # set by the first 429: every other task stops asking, what was read so far is kept
 
     async def commune_rows(fuel: str, county: str, commune: str) -> List[Dict[str, Any]]:
         rows: List[Dict[str, Any]] = []
         seen: set = set()
         for n in range(MAX_PAGES):
             async with sem:
+                if limited.is_set():
+                    break
                 await asyncio.sleep(DELAY_S)
-                page = await _get(session, f"{BASE}/stationer/{fuel}/{county}/{commune}" + (f"/{n}" if n else ""))
+                try:
+                    page = await _get(session, f"{BASE}/stationer/{fuel}/{county}/{commune}" + (f"/{n}" if n else ""))
+                except RateLimited as e:
+                    limited.set()
+                    print(f"[SE/bensinpriser] {e}; stopping, keeping the rows read so far")
+                    break
             got = new_rows(parse_rows(page) if page else [], seen)
             if not got:
                 break
@@ -167,6 +175,8 @@ async def fetch(session: aiohttp.ClientSession, price_entry: Callable[..., Dict]
     for fuel in ACTIVE_FUELS:
         lists = await asyncio.gather(*[commune_rows(fuel, c, m) for c, m in communes_with_price(idx, fuel)])
         rows_by_fuel[fuel] = [r for lst in lists for r in lst]
+        if limited.is_set():
+            break
     stations = build_stations(rows_by_fuel, idx, price_entry, today)
     n_rows = sum(len(r) for r in rows_by_fuel.values())
     print(f"[SE/bensinpriser] {n_rows} price rows, {len(stations)} current stations, "

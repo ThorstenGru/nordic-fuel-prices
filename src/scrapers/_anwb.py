@@ -30,6 +30,7 @@ import re as _re
 import aiohttp
 from typing import Dict, List, Any, Optional, Tuple
 from .base import BaseScraper
+from .overpass import overpass_elements
 
 _API_BASE = (
     "https://api.anwb.nl/routing/points-of-interest/v3/all"
@@ -154,19 +155,8 @@ async def osm_fuel_locations(session: aiohttp.ClientSession, country: str, iso: 
     `known` station. If Overpass fails, the OSM rows of the previously published file are reused so stations do not vanish."""
     query = (f'[out:json][timeout:90];area["ISO3166-1"="{iso}"][admin_level=2]->.a;'
              'nwr["amenity"="fuel"](area.a);out center tags;')
-    for url in _OSM_MIRRORS * 2:            # two passes: the public mirrors answer 429/504 under load
-        try:
-            async with session.post(url, data={"data": query}, headers={"User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"},
-                                    timeout=aiohttp.ClientTimeout(total=100)) as r:
-                if r.status != 200:
-                    print(f"[{country}] overpass {url}: HTTP {r.status}")
-                    await asyncio.sleep(8)
-                    continue
-                els = (await r.json(content_type=None)).get("elements", [])
-        except Exception as e:  # noqa: BLE001
-            print(f"[{country}] overpass {url}: {type(e).__name__}: {e}")
-            await asyncio.sleep(8)
-            continue
+    els = await overpass_elements(session, query, country, _OSM_MIRRORS)   # shared limiter: see scrapers/overpass.py
+    if els is not None:
         out = []
         for e in els:
             lat = e.get("lat") or (e.get("center") or {}).get("lat")

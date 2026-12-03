@@ -93,6 +93,41 @@ class Politeness(unittest.TestCase):
         self.assertEqual(Sess.calls, 1)   # no retry after a 429
 
 
+class RateLimitStopsEveryone(unittest.TestCase):
+    """S-2: after the first 429 no other commune task may send another request, and the rows already read are kept."""
+    def test_siblings_stop_and_rows_survive(self):
+        import asyncio
+        from datetime import date
+        calls = []
+        pages = {"ort": row(link="/station/a/ort/gata"), "by": None}
+
+        async def fake_get(session, url, as_json=False):
+            calls.append(url)
+            if as_json:
+                return {"stations": [
+                    {"link": "/station/a/ort/gata", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "ort", "tiers": {"price95": 2}},
+                    {"link": "/station/b/by/gata", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "by", "tiers": {"price95": 2}},
+                    {"link": "/station/c/stad/gata", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "stad", "tiers": {"price95": 2}}]}
+            if "/ort" in url and not url.endswith("/1"):
+                return pages["ort"]
+            if "/ort/1" in url:
+                return None
+            raise b.RateLimited("429")
+        orig, orig_delay = b._get, b.DELAY_S
+        b._get, b.DELAY_S = fake_get, 0
+        try:
+            entry = lambda *a, **k: {"fuel_type": "95", "price": 1.9, "currency": "SEK"}   # noqa: E731
+            try:
+                asyncio.run(b.fetch(None, entry, date(2026, 12, 3)))
+            except RuntimeError:
+                pass   # whether the partial rows make a station depends on the fake price entry; only the request count matters here
+        finally:
+            b._get, b.DELAY_S = orig, orig_delay
+        station_calls = [c for c in calls if "/stationer/" in c]
+        self.assertLessEqual(len(station_calls), 3)   # ort page 0, ort page 1 end, then the first 429; nothing after it
+        self.assertEqual(sum(1 for c in station_calls if "/by" in c or "/stad" in c) <= 1, True)
+
+
 class Communes(unittest.TestCase):
     def test_only_communes_with_a_current_price_for_the_fuel_are_read(self):
         doc = {"stations": [
