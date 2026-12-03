@@ -6579,6 +6579,7 @@ function setCountry(val) {
   ['mobCountry'].forEach(id => { const e=document.getElementById(id); if(e) e.value=val; });
   applyFilters();
   if (val && !loaded.has(val)) loadCC(val);
+  if (val && CB[val]) map.fitBounds(CB[val], { padding:[24, 24] });   // the Filter panel's country list left the map on the old country
 }
 
 function setFuel(chipEl, val, noSave) {
