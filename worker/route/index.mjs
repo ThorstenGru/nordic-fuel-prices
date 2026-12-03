@@ -96,7 +96,8 @@ export async function stats(req, env, now = Date.now()) {
 
 // Nearby facilities (/api/fac?la=&lo=): the browser's direct Overpass calls often time out, so this Worker asks the public mirrors in turn and caches the answer a week
 // per ~100 m cell. Coordinates are rounded and never logged; the query is fixed here (the browser cannot send its own).
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+// Checked 2026-12-03: overpass.openstreetmap.fr answered in about 1 s while the three older mirrors returned 502 or timed out; it goes first. (overpass.osm.ch only holds Switzerland: do not add it.)
+const OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const FAC_TTL = 7 * 86400;
 export function facQuery(la, lo) {   // Pure: the fixed Overpass query for rounded numbers, or null
   if (!num(la, EUROPE.la) || !num(lo, EUROPE.lo)) return null;
@@ -110,33 +111,44 @@ async function facility(req, ctx) {
   const hit = await caches.default.match(key);
   if (hit) return new Response(hit.body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'HIT' } });
   const bad = new Request(`https://eurofuelprices.com/api/fac/f?la=${f.la}&lo=${f.lo}`);   // a search that is still running or just failed: do not start another one for this cell
-  if (await caches.default.match(bad)) return json({ error: 'upstream' }, 502, { 'retry-after': '30' });
+  const bm = await caches.default.match(bad);
+  if (bm) return json({ error: 'upstream', tried: await bm.json().catch(() => []) }, 502, { 'retry-after': '30' });
   if (await overLimit(req) || await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) return json({ error: 'rate' }, 429, { 'retry-after': '60' });
   await caches.default.put(bad, new Response('1', { headers: { 'cache-control': 'max-age=30' } }));   // 30 s guard; the search itself can take 21 s
   // The mirrors are often at capacity. The search keeps going after the browser was answered (waitUntil) and fills the cache, so the browser's retry button finds it.
+  const tried = [];   // what each mirror said: returned with the 502 so a failure can be diagnosed without log access
   const work = (async () => {
     for (const m of OVERPASS) {
       try {
-        const r = await fetch(m, { method: 'POST', body: 'data=' + encodeURIComponent(f.q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'eurofuelprices.com facilities proxy' }, signal: AbortSignal.timeout(7000) });
-        if (!r.ok) continue;
+        const r = await fetch(m, { method: 'POST', body: 'data=' + encodeURIComponent(f.q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'eurofuelprices.com facilities proxy' }, signal: AbortSignal.timeout(6000) });
+        if (!r.ok) { tried.push(new URL(m).host + ' ' + r.status); continue; }
         const text = await r.text();
         JSON.parse(text);
         await caches.default.put(key, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + FAC_TTL } }));
         await caches.default.delete(bad);
         return text;
-      } catch (_) {}
+      } catch (e) { tried.push(new URL(m).host + ' ' + ((e && e.name) || 'error')); }
     }
-    await caches.default.put(bad, new Response('1', { headers: { 'cache-control': 'max-age=60' } }));   // all mirrors failed: leave this cell alone for a minute
+    await caches.default.put(bad, new Response(JSON.stringify(tried), { headers: { 'cache-control': 'max-age=60' } }));   // all mirrors failed: leave this cell alone for a minute
     return null;
   })();
   ctx.waitUntil(work);
   const text = await Promise.race([work, new Promise(res => setTimeout(() => res(null), 8000))]);
   if (text) return new Response(text, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'MISS' } });
-  return json({ error: 'upstream' }, 502);   // never cached; the browser then tries the mirrors itself
+  return json({ error: 'upstream', tried }, 502);   // never cached; the browser then tries the mirrors itself
 }
 
+// /open-data/*: Cloudflare kept serving a CSV that was 11 hours old (zone cache outlives the file's own max-age, and our token cannot purge). The Worker asks for the file under a key that changes every 10 minutes, so the copy is never older than that.
+async function openData(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method', { status: 405 });
+  const o = new URL(req.url); o.searchParams.set('_', String(Math.floor(Date.now() / 600000)));
+  const r = await fetch(o.toString(), { method: req.method });
+  const h = new Headers(r.headers); h.set('cache-control', 'public, max-age=600'); h.delete('age');
+  return new Response(r.body, { status: r.status, headers: h });
+}
 export default {
   async fetch(req, env, ctx) {
+    if (new URL(req.url).pathname.startsWith('/open-data/')) return openData(req);
     if (new URL(req.url).pathname.startsWith('/api/stats')) return req.method === 'GET' ? stats(req, env) : json({ error: 'method' }, 405);
     const poll = new URL(req.url).pathname.startsWith('/api/poll');
     if (req.method !== (poll ? 'POST' : 'GET')) return json({ error: 'method' }, 405);
