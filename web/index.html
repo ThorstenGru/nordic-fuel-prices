@@ -350,6 +350,7 @@ body.hint-handle .panel.open .drag-handle::after { animation:handleNudge 1.1s ea
 .gb { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:var(--r-s); font-size:.62rem; font-weight:800; letter-spacing:.2px; color:#0F2037; vertical-align:middle; }
 .gb.gA { background:#86E8A8; } .gb.gB { background:#A9CCFB; } .gb.gC { background:#FDD68B; } .gb.gD { background:#F5B5AE; } .gb.gL { background:#D7DADF; }
 button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
+button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px high badge: thumb-sized hit area without changing the look */
 .empty { color:var(--sub); font-size:.84rem; padding:24px 8px; text-align:center; line-height:1.6; }
 .load-more { text-align:center; padding:14px; font-size:.8rem; font-weight:700; color:var(--acc-t); cursor:pointer; border-top:1px solid var(--line); margin-top:4px; display:flex; align-items:center; justify-content:center; gap:6px; }
 .go-btn { flex:none; background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--acc-t); font-size:.76rem; font-weight:700; padding:0 11px; min-height:40px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
@@ -572,7 +573,7 @@ button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
 .cmp-axis { position:sticky; top:0; z-index:2; background:var(--surf); padding:4px 0 2px; font-size:.6rem; color:var(--sub); }
 .cmp-axis .ax { position:relative; height:12px; }
 .cmp-axis .ax span { position:absolute; transform:translateX(-50%); font-variant-numeric:tabular-nums; }
-.cmp-row { padding:4px; margin:0 -4px; border-radius:var(--r-s); cursor:pointer; font-size:.78rem; }
+.cmp-row { padding:4px; margin:0 -4px; border-radius:var(--r-s); cursor:pointer; font-size:.78rem; min-height:38px; }
 .cmp-row:active, .cmp-row.sel { background:var(--acc-soft); }
 .cmp-row.me .cmp-name { font-weight:800; }
 .cmp-row.me .cmp-name::after { content:''; display:inline-block; width:7px; height:7px; margin-left:5px; border-radius:50%; background:var(--acc); }
