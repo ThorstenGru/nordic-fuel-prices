@@ -5118,7 +5118,7 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
-  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  document.querySelectorAll('.lang-btn').forEach(b => { const on = b.dataset.lang === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const sortLbl = document.getElementById('mob-sort-lbl');
   if (sortLbl) sortLbl.textContent = { view: t('sortView'), default: t('sortDefault'), price: t('sortPrice'), distance: t('sortDistance') }[sortMode];
 }
@@ -10495,7 +10495,7 @@ function curTheme() { try { return localStorage.getItem('efp_theme') || 'auto'; 
 function applyTheme() {
   const v = curTheme();
   if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
-  document.querySelectorAll('.theme-btn[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === v));
+  document.querySelectorAll('.theme-btn[data-theme]').forEach(b => { const on = b.dataset.theme === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = curTheme() !== 'auto' ? (isDark() ? '#0E1A29' : '#E9EEF3') : (/dark/.test(m.media) ? '#0E1A29' : '#E9EEF3'); });
   applyBasemap();
 }
