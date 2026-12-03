@@ -57,3 +57,13 @@ jobs:
             sleep 6
           done
           exit 1
+
+      - name: Purge the Cloudflare cache (skipped until the secret CF_PURGE_TOKEN exists)
+        env:
+          CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+        run: |
+          [ -n "$CF_PURGE_TOKEN" ] || { echo "no CF_PURGE_TOKEN secret: skipping purge"; exit 0; }
+          sleep 120   # GitHub Pages needs about two minutes to serve the new files
+          auth="Authorization: Bearer $CF_PURGE_TOKEN"
+          zone=$(curl -sf -H "$auth" "https://api.cloudflare.com/client/v4/zones?name=eurofuelprices.com" | python3 -c "import sys,json;print(json.load(sys.stdin)['result'][0]['id'])")
+          curl -sf -X POST -H "$auth" -H "Content-Type: application/json" --data '{"files":["https://eurofuelprices.com/","https://eurofuelprices.com/index.html","https://eurofuelprices.com/app.js","https://eurofuelprices.com/about.html"]}' "https://api.cloudflare.com/client/v4/zones/$zone/purge_cache" >/dev/null
