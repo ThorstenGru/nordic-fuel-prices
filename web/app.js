@@ -6254,6 +6254,7 @@ function facCacheSet(id, items) {
 try { Object.keys(localStorage).filter(k => k.startsWith('efp_fac_')).forEach(k => localStorage.removeItem(k)); } catch (_) {}   // per-station keys of the first version
 const FAC_TTL = 7 * 864e5;   // facilities hardly change: a good answer is kept a week on this device (nothing about the user is stored, only the station id and what was found around it)
 const FAC_G = [['food', ['cafe', 'restaurant', 'fast_food']], ['shops', ['convenience', 'supermarket', 'kiosk']], ['toilets', ['toilets']]];
+const FAC_MIRRORS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 async function loadFac(s, body) {
   if (!s) return;
   track('facilities_opened');
@@ -6263,8 +6264,12 @@ async function loadFac(s, body) {
     const t0 = Date.now();
     try {
       const q = `[out:json][timeout:6];(nwr(around:200,${s.lat},${s.lon})[amenity~"^(cafe|restaurant|fast_food|toilets)$"];nwr(around:200,${s.lat},${s.lon})[shop~"^(convenience|supermarket|kiosk)$"];);out center tags 60;`;
-      // one place asks the public mirrors: our own /api/fac Worker (cached a week, keeps searching after we gave up, so the retry button usually finds the answer). shortcut: no direct fallback, so without the Worker (local file preview) the error line shows; add one if the Worker is ever dropped
-      const r = await fetch(`/api/fac?la=${s.lat}&lo=${s.lon}`, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+      // first our own /api/fac Worker (cached a week); when it cannot reach a mirror (Cloudflare egress is blocked by some), the browser asks the public mirrors itself. Needs the mirrors in the site's connect-src (meta CSP and the Cloudflare header).
+      let r = await fetch(`/api/fac?la=${s.lat}&lo=${s.lon}`, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+      for (const m of (r && r.ok ? [] : FAC_MIRRORS)) {
+        r = await fetch(`${m}?data=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+        if (r && r.ok) break;
+      }
       if (!r || !r.ok) throw new Error('overpass');
       const j = await r.json();
       _fac.set(s.id, (j.elements || []).map(e => {
