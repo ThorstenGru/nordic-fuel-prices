@@ -132,12 +132,23 @@ class LoadHistory(unittest.TestCase):
             raise urllib.error.HTTPError("u", 404, "nf", {}, None)
         self.assertEqual(self._with(u), [])
 
+    def test_second_source_is_used_when_the_first_fails(self):
+        import io
+        calls = []
+        def u(req, **k):
+            calls.append(req.full_url.split("/")[2])
+            if len(calls) <= 3:
+                raise OSError("net")
+            return io.BytesIO(b'[{"date":"2026-12-02"}]')
+        self.assertEqual(self._with(u), [{"date": "2026-12-02"}])
+        self.assertEqual(calls[0], "eurofuelprices.com"); self.assertEqual(calls[-1], "raw.githubusercontent.com")
+
     def test_failure_is_none_not_empty(self):
         def u(*a, **k):
             raise OSError("net")
         self.assertIsNone(self._with(u))
 
-    def test_main_keeps_everything_when_history_unreadable(self):
+    def test_main_still_builds_the_pages_when_history_unreadable(self):
         countries = [country(cc, 1.5 + i / 20, 1.7 + i / 20) for i, cc in
                      enumerate(["SE", "DK", "DE", "PL", "NL", "AT", "CZ", "FR", "ES", "PT"])]
         for c in countries:
@@ -152,4 +163,5 @@ class LoadHistory(unittest.TestCase):
                 self.assertEqual(ei.main(d), 0)
             finally:
                 ei.load_history = orig
-            self.assertFalse((d / "index_history.json").exists()); self.assertFalse((d / "europe").exists())
+            self.assertTrue((d / "index_history.json").exists()); self.assertTrue((d / "europe" / "index.html").exists())
+            self.assertTrue((d / "open-data" / "national-averages.json").exists())

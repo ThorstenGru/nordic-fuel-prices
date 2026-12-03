@@ -31,6 +31,8 @@ from seo_pages import CSS, DATA_DIR, SITE, breadcrumb_ld, write_sitemap  # noqa:
 MIN_N = 300
 MAX_AGE_H = 36
 HISTORY_URL = SITE + "/index_history.json"
+HISTORY_URLS = (HISTORY_URL, "https://raw.githubusercontent.com/ThorstenGru/nordic-fuel-prices/gh-pages/index_history.json")   # the site first, the Pages branch second
+_UA = {"User-Agent": "EuroFuelPrices-build (+https://eurofuelprices.com)"}   # the default urllib agent is refused (403) by the site's firewall
 HISTORY_DAYS = 400
 FUELS = [("p95", "Petrol 95"), ("diesel", "Diesel")]
 FILL_L = 50
@@ -90,22 +92,27 @@ def eligible(meta: Dict[str, Any], now: datetime) -> Dict[str, Dict[str, Dict[st
 
 
 def load_history() -> Optional[List[Dict[str, Any]]]:
-    """Published history. [] when there is none yet (404); None when the read failed, so the caller
-    keeps the previous page instead of overwriting up to 400 days of history with one snapshot."""
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(HISTORY_URL, timeout=20) as r:
-                h = json.loads(r.read().decode("utf-8"))
-            return h if isinstance(h, list) else None
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return []
-            print(f"europe_index: history HTTP {e.code} (try {attempt + 1})")
-        except Exception as e:
-            print(f"europe_index: history {type(e).__name__} (try {attempt + 1})")
-        if attempt < 2:
-            time.sleep(2)
-    return None
+    """Published history. [] when there is none yet (404 at every source); None when it could not be read at all (the caller then builds
+    the pages from today's data alone: skipping them would delete /europe/ and /open-data/ from the next publish, which replaces the whole branch)."""
+    not_found = 0
+    for url in HISTORY_URLS:
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=20) as r:
+                    h = json.loads(r.read().decode("utf-8"))
+                if isinstance(h, list):
+                    return h
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    not_found += 1
+                    break
+                print(f"europe_index: history HTTP {e.code} from {url.split('/')[2]} (try {attempt + 1})")
+            except Exception as e:
+                print(f"europe_index: history {type(e).__name__} from {url.split('/')[2]} (try {attempt + 1})")
+            if attempt < 2:
+                time.sleep(2)
+    return [] if not_found == len(HISTORY_URLS) else None
 
 
 def update_history(hist: List[Dict[str, Any]], elig: Dict[str, Any], today: str) -> List[Dict[str, Any]]:
@@ -483,8 +490,8 @@ def main(data_dir: Path = DATA_DIR) -> int:
     today, updated = now.date().isoformat(), now.strftime("%Y-%m-%d %H:%M")
     prev_hist = load_history()
     if prev_hist is None:
-        print("europe_index: history unreadable - skipped (keeps the previous page and history)")
-        return 0
+        print("europe_index: history unreadable from every source - building from today's data alone (the pages must not disappear)")
+        prev_hist = []
     hist = update_history(prev_hist, elig, today)
     write(data_dir / "index_history.json", json.dumps(hist, separators=(",", ":")))
 
