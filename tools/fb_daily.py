@@ -239,7 +239,7 @@ def pair_post(m, a, b, quiz=False, today=None):
 
 # Cadence (2026-11-16): 7 pieces a week instead of 11 - posts Mon, Wed, Fri, Sat; Reels Tue and Thu; the weekly video on Sunday.
 POST_DAYS = (0, 2, 4, 5)
-FORCE_WD = {"ranking": 0, "border-pair": 1, "quiz": 2, "feature": 3, "spotlight": 4, "local-ask": 5}   # a forced format uses that weekday's recipe
+FORCE_WD = {"ranking": 0, "border-pair": 1, "quiz": 2, "feature": 3, "spotlight": 4, "local-ask": 5, "de-ranking": 0, "de-local-ask": 5}   # a forced format uses that weekday's recipe
 
 
 def build(today: date, out: Path, audience=None, download=True, force=None, nolink=False):
@@ -265,9 +265,10 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         wd = 3
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None
+    force_de = bool(force and force.startswith("de-"))   # one-off German post, whatever the ISO week
     lang = None
     nordic = [c for c in ("SE", "DK", "NO") if (c, "p95") in m]
-    if wd == 0 and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
+    if wd == 0 and not force_de and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
         v = {c: m[(c, "p95")][0] for c in nordic}
         result = (f"Bensin 95 i Norden idag: Sverige {v['SE']:.2f} €/l, Danmark {v['DK']:.2f} €, Norge {v['NO']:.2f} € "
                   f"(medianpris per mack{SV_NOTE if m[('SE', 'p95')][2] == 'D' else ''}). {rotate(SV_RANKING_ASKS, today)}",
@@ -294,7 +295,7 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
             body, _, url = built[0].rpartition(" More: ")          # fb_local.local_text ends with "More: <town page>"
             result = (body or built[0], f"{SITE}/og-image.png", "spotlight", built[1], url if body else SITE, "More: ")
     elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby (Swedish odd weeks, German even weeks)
-        lang = "de" if today.isocalendar()[1] % 2 == 0 else "sv"
+        lang = "de" if force_de or today.isocalendar()[1] % 2 == 0 else "sv"
         result = (DE_LOCAL_ASK if lang == "de" else SV_LOCAL_ASK, f"{SITE}/og-image.png", "local-ask", f"{lang}-local-ask", SITE, "")
     elif wd == 2 and any(pair_data(m, *q) for q in QUIZ_PAIRS):   # Swedish / German quiz, pairs alternate every second week
         opts = [q for q in QUIZ_PAIRS if pair_data(m, *q)]
