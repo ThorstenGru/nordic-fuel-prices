@@ -5090,6 +5090,15 @@ Object.assign(I18N.de, { rtFill:'Tanken am Stopp', rtFillFull:'Voll tanken', rtF
 Object.assign(I18N.sv, { rtFill:'Tankning vid stopp', rtFillFull:'Tanka fullt', rtFillNeed:'Bara det som behövs', rtFillH:'”Tanka fullt” är lätt att följa och kostar några euro mer. ”Bara det som behövs” ger den billigaste planen.', rtAsmFull:'full tank vid varje stopp', rtAsmNeed:'bara det som behövs vid varje stopp', rtFillAll:'Tankar fullt vid varje stopp.', rtFillPart:'Tankar bara det som behövs vid varje stopp.', rtFillFallback:'Full tank vid varje stopp gick inte ihop för den här resan, så vissa stopp tankar bara det som behövs.' });
 Object.assign(I18N.fr, { rtFill:'Plein à l’arrêt', rtFillFull:'Faire le plein', rtFillNeed:'Seulement le nécessaire', rtFillH:'« Faire le plein » est simple à suivre et coûte quelques euros de plus. « Seulement le nécessaire » donne le plan le moins cher.', rtAsmFull:'plein à chaque arrêt', rtAsmNeed:'seulement le nécessaire à chaque arrêt', rtFillAll:'Plein à chaque arrêt.', rtFillPart:'Seulement le nécessaire à chaque arrêt.', rtFillFallback:'Un plein à chaque arrêt n’a pas fonctionné pour ce trajet : certains arrêts ne prennent que le nécessaire.' });
 Object.assign(I18N.es, { rtFill:'Repostaje en la parada', rtFillFull:'Llenar el depósito', rtFillNeed:'Solo lo necesario', rtFillH:'«Llenar el depósito» es fácil de seguir y cuesta unos euros más. «Solo lo necesario» da el plan más barato.', rtAsmFull:'depósito lleno en cada parada', rtAsmNeed:'solo lo necesario en cada parada', rtFillAll:'Llena el depósito en cada parada.', rtFillPart:'Reposta solo lo necesario en cada parada.', rtFillFallback:'Llenar el depósito en cada parada no fue posible en este viaje, así que algunas paradas toman solo lo necesario.' });
+// An electric car's "petrol use" is the comparable petrol car it is measured against: say so instead of the bare "petrol use"
+Object.assign(I18N.en, { mcMissConsEv:'petrol use of a comparable petrol car' });
+Object.assign(I18N.de, { mcMissConsEv:'Benzinverbrauch eines vergleichbaren Benziners' });
+Object.assign(I18N.sv, { mcMissConsEv:'bensinförbrukning hos en jämförbar bensinbil' });
+Object.assign(I18N.fr, { mcMissConsEv:'consommation d’essence d’une voiture essence comparable' });
+Object.assign(I18N.es, { mcMissConsEv:'consumo de gasolina de un coche de gasolina comparable' });
+Object.assign(I18N.nl, { mcMissConsEv:'benzineverbruik van een vergelijkbare benzineauto' });
+Object.assign(I18N.it, { mcMissConsEv:'consumo di benzina di un’auto a benzina comparabile' });
+const mcMissTxt = k => t(k === 'Cons' && car.type === 'ev' ? 'mcMissConsEv' : 'mcMiss' + k);
 function t(key, vars) {
   let s = (I18N[lang] && I18N[lang][key]) ?? I18N.en[key] ?? key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m);   // one pass with a function: '$&' or '{n}' inside a value is never re-read as a pattern or a placeholder
@@ -7681,7 +7690,7 @@ function mcSummary() {
   let h = '', btn = '', fine = '', res = false;
   if (s === 'nocar' && _vehNo) h = P(t('mcBev', { m: vehName(_vehNo) }));
   else if (s === 'nocar') { h = P(t('mcSum_nocar')); btn = ['veh-q', 'mcBtn_car']; }
-  else if (s === 'needcar') { h = P(t('mcSum_needcar', { x: o.missCar.map(k => t('mcMiss' + k)).join(', ') })); btn = [FLD[o.missCar[0]], 'mcBtn_fill']; }
+  else if (s === 'needcar') { h = P(t('mcSum_needcar', { x: o.missCar.map(mcMissTxt).join(', ') })); btn = [FLD[o.missCar[0]], 'mcBtn_fill']; }
   else if (s === 'needelec') { h = P(t('mcSum_needelec')); btn = ['car-elec', 'mcBtn_elec']; }
   else if (s === 'needpet') h = P(t('mcSum_needpet'));
   else if (s === 'notphev') h = P(t(car.type === 'hev' ? 'mcSum_hev' : 'mcSum_notphev') + (car.type === 'petrol' && a.petrolOnly != null ? ' ' + t('mcSum_petrolOnly', { p: c0(a.petrolOnly) }) : ''));
@@ -7772,7 +7781,7 @@ function evRender0() {
   }
   if (r.trip && !bev) { const bl = phevBlend({ range: rng, kwh100, cons: car.cons, pKwh: elec, pL: st.avg, d: km, T: tn.T }); if (bl) { r.trip.elec = bl.cost; r.trip.elecKm = bl.e; r.trip.limited = bl.e < km - 1e-9; } }   // the trip row is the realistic mix at this temperature
   const missCar = []; if (!car.batt) missCar.push('Batt'); if (!car.range) missCar.push('Range'); if (!car.cons) missCar.push('Cons');
-  const miss = missCar.map(k => t('mcMiss' + k)); if (elec == null) miss.push(t(mode === 'home' ? 'mcMissElec' : mode === 'pub' ? 'mcMissPub' : 'mcMissFc')); if (st.avg == null) miss.push(t('mcMissPet'));
+  const miss = missCar.map(mcMissTxt); if (elec == null) miss.push(t(mode === 'home' ? 'mcMissElec' : mode === 'pub' ? 'mcMissPub' : 'mcMissFc')); if (st.avg == null) miss.push(t('mcMissPet'));
   _mcAns = { cur, r, elec, missCar, missElec: elec == null, T: tn.T, mode, assumed, ref: st.ref, full, year, plan, kwAc, perWeek: ev.wk > 0 ? ev.wk : bev ? 2 : 5, kwh100: kwh100 * px.mEl };
   const chips = ['home', 'pub', ...(fcOk ? ['fc'] : [])].map(m => `<button type="button" id="ev-m-${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}" data-on-click="evSetMode('${m}')">${esc(t(m === 'home' ? 'evHome' : m === 'pub' ? 'evPub' : 'evFc'))}</button>`).join('');
   const inH = `<div class="tchips">${chips}</div>` + (mode === 'fc' ? `<label for="ev-fcm">${esc(t('evFcMonth'))}</label><select id="ev-fcm" data-on-change="evFcSel(this.value)">${(epRows() || []).map((x, i) => `<option value="${i}"${i === fcSel() ? ' selected' : ''}${x.p ? '' : ' disabled'}>${esc(monLabel(x.ym, true))}</option>`).join('')}</select><div id="ev-hint"></div>`
