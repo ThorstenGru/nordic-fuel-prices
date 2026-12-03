@@ -6265,7 +6265,7 @@ async function loadFac(s, body) {
     try {
       const q = `[out:json][timeout:6];(nwr(around:200,${s.lat},${s.lon})[amenity~"^(cafe|restaurant|fast_food|toilets)$"];nwr(around:200,${s.lat},${s.lon})[shop~"^(convenience|supermarket|kiosk)$"];);out center tags 60;`;
       // first our own /api/fac Worker (cached a week); when it cannot reach a mirror (Cloudflare egress is blocked by some), the browser asks the public mirrors itself. Needs the mirrors in the site's connect-src (meta CSP and the Cloudflare header).
-      let r = await fetch(`/api/fac?la=${s.lat}&lo=${s.lon}`, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+      let r = await fetch(`/api/fac?la=${s.lat}&lo=${s.lon}`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
       for (const m of (r && r.ok ? [] : FAC_MIRRORS)) {
         r = await fetch(`${m}?data=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
         if (r && r.ok) break;
