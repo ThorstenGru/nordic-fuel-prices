@@ -159,3 +159,11 @@ class OverviewIndex(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StripPersonalTags(unittest.TestCase):
+    def test_contact_tags_are_removed_and_others_kept(self):
+        from scrapers.sweden import strip_personal_tags
+        els = [{"tags": {"amenity": "fuel", "email": "a@b.se", "contact:phone": "1", "phone": "2", "contact:fax": "3",
+                         "contact:website": "x", "name": "Shell", "operator:email": "q@r.se"}}, {"id": 2}]
+        self.assertEqual(strip_personal_tags(els), [{"tags": {"amenity": "fuel", "contact:website": "x", "name": "Shell"}}, {"id": 2}])

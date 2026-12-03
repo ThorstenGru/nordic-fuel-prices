@@ -38,6 +38,8 @@ _API_BASE = (
     "&bounding-box-filter={min_lat}%2C{min_lon}%2C{max_lat}%2C{max_lon}"
 )
 
+# no total: the shared pool (12 per host, about 30 countries) queues requests and a total would count that wait; the read gap and the scraper's own TIMEOUT_S bound it
+_BBOX_TIMEOUT = aiohttp.ClientTimeout(total=None, sock_connect=20, sock_read=60)
 _HEADERS = {
     "User-Agent": "EuroFuelPrices/1.0 (+https://eurofuelprices.com)",   # honest: the operator can find and contact us
     "Accept": "application/json",
@@ -219,7 +221,7 @@ class ANWBScraper(BaseScraper):
             try:
                 async with sem:
                     async with self.session.get(url, headers=_HEADERS,
-                                                timeout=aiohttp.ClientTimeout(total=60)) as resp:
+                                                timeout=_BBOX_TIMEOUT) as resp:
                         if resp.status == 200:
                             data = await resp.json(content_type=None)
                             break

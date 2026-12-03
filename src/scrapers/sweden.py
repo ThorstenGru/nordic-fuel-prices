@@ -43,6 +43,17 @@ OVERPASS_URLS = [
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",   # last resort (works when others time out)
 ]
 BACKBONE_FILE = "se_osm_backbone.json"   # last good OSM snapshot, re-published with every run
+_PERSONAL_TAG = re.compile(r"(^|:)(e-?mail|phone|mobile|fax)(:|$)", re.I)   # contact details are never needed here and the snapshot is public
+
+
+def strip_personal_tags(els: list) -> list:
+    """Drop e-mail / phone / fax tags from OSM elements (in place; the file is published)."""
+    for e in els:
+        tags = e.get("tags") if isinstance(e, dict) else None
+        if tags:
+            for k in [k for k in tags if _PERSONAL_TAG.search(k)]:
+                del tags[k]
+    return els
 OVERPASS_QUERY = """[out:json][timeout:60];
 area["ISO3166-1"="SE"]->.se;
 (
@@ -244,7 +255,7 @@ class SwedenScraper(BaseScraper):
     # ── OSM fetch ──────────────────────────────────────────────────────────────
 
     async def _fetch_osm(self) -> list:
-        els = await self._fetch_osm_live()
+        els = strip_personal_tags(await self._fetch_osm_live())
         path = _geo._DATA_DIR / BACKBONE_FILE
         if els:
             try:
@@ -260,7 +271,7 @@ class SwedenScraper(BaseScraper):
             async with self.session.get(f"{base}/{BACKBONE_FILE}",
                                         timeout=aiohttp.ClientTimeout(total=60)) as resp:
                 if resp.status == 200:
-                    els = await resp.json(content_type=None)
+                    els = strip_personal_tags(await resp.json(content_type=None))
                     if els:
                         print(f"[SE/OSM] Overpass down — using cached backbone ({len(els)} elements)")
                         _geo._DATA_DIR.mkdir(exist_ok=True)
@@ -277,7 +288,7 @@ class SwedenScraper(BaseScraper):
         try:
             seed_path = Path(__file__).parent.parent / "seed" / BACKBONE_FILE
             with open(seed_path, "r", encoding="utf-8") as f:
-                els = json.load(f)
+                els = strip_personal_tags(json.load(f))
             if els:
                 print(f"[SE/OSM] Overpass + published cache both down — using repo seed ({len(els)} elements, may be stale)")
                 try:
