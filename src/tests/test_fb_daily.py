@@ -1,7 +1,7 @@
 import os
 import sys
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools"))
 import fb_daily as fb  # noqa: E402
@@ -120,11 +120,13 @@ class Variety(unittest.TestCase):
 
 
 class TestSwedishTrack(unittest.TestCase):
+    COUNTRIES = (("SE", 1.6, "D"), ("DK", 1.8, "C"), ("NO", 2.1, "C"))
+
     def _post(self, day):
         import json
         from pathlib import Path
         rows = [{"country": c, "name": c, "fuel": f, "median_eur_per_litre": v, "stations": 900, "source_grade": g}
-                for c, v, g in (("SE", 1.6, "D"), ("DK", 1.8, "C"), ("NO", 2.1, "C")) for f in ("p95", "diesel")]
+                for c, v, g in self.COUNTRIES for f in ("p95", "diesel")]
         doc = {"updated": "2999-01-01 00:00Z", "rows": rows}
         orig = fb.fetch
         fb.fetch = lambda url, dest=None, timeout=30: json.dumps(doc).encode()
@@ -148,3 +150,21 @@ class TestSwedishTrack(unittest.TestCase):
         r = self._post(date(2026, 12, 9))
         self.assertTrue(r["key"].startswith("sv-") and r["key"].endswith("-quiz"))
         self.assertNotIn("billigare i", r["text"])
+
+
+class TestGermanTrack(TestSwedishTrack):
+    COUNTRIES = TestSwedishTrack.COUNTRIES + (("DE", 1.79, "A"), ("AT", 1.7, "C"), ("CH", 1.9, "C"), ("PL", 1.5, "C"))
+
+    def test_saturday_alternates_to_german_local_ask_on_even_weeks(self):
+        r = self._post(date(2026, 12, 12))   # ISO week 50
+        self.assertEqual(r["key"], "de-local-ask")
+        self.assertIn("Schreib", r["text"])
+
+    def test_even_week_monday_is_german_dach_ranking(self):
+        r = self._post(date(2026, 12, 7))   # ISO week 50
+        self.assertEqual(r["key"], "de-dach")
+        self.assertIn("Richtwerte", r["text"])
+
+    def test_wednesday_quiz_can_be_german_without_answer(self):
+        keys = {self._post(date(2026, 12, 9) + timedelta(weeks=2 * i))["key"] for i in range(5)}
+        self.assertTrue(any(k.startswith("de-") for k in keys))

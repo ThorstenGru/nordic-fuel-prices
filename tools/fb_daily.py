@@ -68,8 +68,23 @@ SV_RANKING_ASKS = ["Var tankar du?", "Är din mack billigare eller dyrare än s�
 SV_CTA_NOLINK = "Live-kartan finns bakom webbplatsknappen på vår sida."
 SV_NAMES = {"SE": "Sverige", "DK": "Danmark", "NO": "Norge", "DE": "Tyskland", "FI": "Finland"}
 SV_NOTE = "; svenska priser är uppskattningar från community-rapporter"
+DE_TOWN_ASKS = [
+    "Wo tankst du? Schreib “Stadt, Land” (z. B. “München, Deutschland”), dann antworten wir mit den günstigsten Tankstellen im Umkreis von 10 km.",
+    "Pendelst du oder bist du auf Reisen? Schreib Ort und Land, z. B. “Salzburg, Österreich”, dann nennen wir dir den günstigsten Sprit dort.",
+    "Neugierig auf die günstigste Tankstelle in deiner Nähe? Schreib Ort und Land, wir antworten mit Benzin- und Dieselpreisen im Umkreis von 10 km.",
+]
+DE_RANKING_ASKS = ["Wo tankst du?", "Ist deine Tankstelle günstiger oder teurer als das hier?", "Würdest du dafür über die Grenze fahren?"]
+DE_CTA_NOLINK = "Die Live-Karte findest du über den Website-Button auf unserer Seite."
+DE_NAMES = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz", "PL": "Polen", "NL": "den Niederlanden", "CZ": "Tschechien"}
+DE_NOTE = "; Preise sind Richtwerte und nicht überall tagesaktuell"
+DE_LOCAL_ASK = ("Wo tankst du? Schreib deinen Ort (und das Land, z. B. “Hamburg, Deutschland”), dann antworten wir mit den günstigsten Benzin- und "
+                "Dieseltankstellen im Umkreis von 10 km, laut unserer Karte. Kostenlos, ohne Konto, ohne Werbung. Wir decken Deutschland, Österreich, die Schweiz und fast ganz Europa ab.")
+TEXTS = {"sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK)}
 SV_LOCAL_ASK = ("Var tankar du? Skriv din ort (och land, t.ex. “Malmö, Sverige”) så svarar vi med de billigaste bensin- och dieselmackarna "
                 "inom 10 km, enligt vår karta. Gratis, utan konto, utan reklam. Vi täcker Sverige, Norge, Danmark, Finland och större delen av Europa.")
+
+
+QUIZ_PAIRS = [("SE", "DK"), ("NO", "SE"), ("DE", "AT"), ("DE", "PL"), ("DE", "CZ")]
 
 
 def link_budget_left(used, today):
@@ -77,13 +92,13 @@ def link_budget_left(used, today):
     return sum(1 for r in used if str(r.get("date", ""))[:7] == month and str(r.get("format", "")).endswith("-link")) < LINKS_PER_MONTH
 
 
-def compose(body, url, label, fmt, used, today, allow_link=True, sv=False):
+def compose(body, url, label, fmt, used, today, allow_link=True, lang=None):
     """-> (text, logged format). The link goes in only for LINK_FORMATS while the month's allowance lasts; the town invitation goes on every post except the ask itself."""
     link = allow_link and fmt in LINK_FORMATS and link_budget_left(used, today)
     parts = [body]
     if fmt != "local-ask":
-        parts.append(rotate(SV_TOWN_ASKS if sv else TOWN_ASKS, today))
-    parts.append(f"{label}{url}" if link else (SV_CTA_NOLINK if sv else CTA_NOLINK))
+        parts.append(rotate(TEXTS[lang][0] if lang else TOWN_ASKS, today))
+    parts.append(f"{label}{url}" if link else (TEXTS[lang][1] if lang else CTA_NOLINK))
     return "\n\n".join(parts), (fmt + "-link" if link else fmt)
 
 FEATURES = [
@@ -250,14 +265,20 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         wd = 3
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None
-    sv = False
+    lang = None
     nordic = [c for c in ("SE", "DK", "NO") if (c, "p95") in m]
     if wd == 0 and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
         v = {c: m[(c, "p95")][0] for c in nordic}
         result = (f"Bensin 95 i Norden idag: Sverige {v['SE']:.2f} €/l, Danmark {v['DK']:.2f} €, Norge {v['NO']:.2f} € "
                   f"(medianpris per mack{SV_NOTE if m[('SE', 'p95')][2] == 'D' else ''}). {rotate(SV_RANKING_ASKS, today)}",
                   f"{SITE}/og/europe.png", "ranking", "sv-nordic", f"{SITE}/europe/", "Hela rankingen: ")
-        sv = True
+        lang = "sv"
+    elif wd == 0 and all((c, "p95") in m for c in ("DE", "AT", "CH")):   # German DACH ranking on even ISO weeks
+        v = {c: m[(c, "p95")][0] for c in ("DE", "AT", "CH")}
+        result = (f"Benzin 95 in der DACH-Region heute: Deutschland {v['DE']:.2f} €/l, Österreich {v['AT']:.2f} €, Schweiz {v['CH']:.2f} € "
+                  f"(Medianpreis je Tankstelle{DE_NOTE}). {rotate(DE_RANKING_ASKS, today)}",
+                  f"{SITE}/og/europe.png", "ranking", "de-dach", f"{SITE}/europe/", "Das ganze Ranking: ")
+        lang = "de"
     elif wd == 0:   # ranking
         p95 = sorted((v[0], c) for (c, f), v in m.items() if f == "p95")
         if len(p95) >= 8:
@@ -272,17 +293,22 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         if built:
             body, _, url = built[0].rpartition(" More: ")          # fb_local.local_text ends with "More: <town page>"
             result = (body or built[0], f"{SITE}/og-image.png", "spotlight", built[1], url if body else SITE, "More: ")
-    elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby (Swedish every week)
-        result = (SV_LOCAL_ASK, f"{SITE}/og-image.png", "local-ask", "sv-local-ask", SITE, "")
-        sv = True
-    elif wd == 2 and any(pair_data(m, *q) for q in (("SE", "DK"), ("NO", "SE"))):   # Swedish quiz
-        opts = [q for q in (("SE", "DK"), ("NO", "SE")) if pair_data(m, *q)]
+    elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby (Swedish odd weeks, German even weeks)
+        lang = "de" if today.isocalendar()[1] % 2 == 0 else "sv"
+        result = (DE_LOCAL_ASK if lang == "de" else SV_LOCAL_ASK, f"{SITE}/og-image.png", "local-ask", f"{lang}-local-ask", SITE, "")
+    elif wd == 2 and any(pair_data(m, *q) for q in QUIZ_PAIRS):   # Swedish / German quiz, pairs alternate every second week
+        opts = [q for q in QUIZ_PAIRS if pair_data(m, *q)]
         a, b = opts[(today.isocalendar()[1] // 2) % len(opts)]
         label = max(pair_data(m, a, b), key=lambda r: abs(r[2][0] - r[1][0]))[0]
-        fuel = "Bensin 95" if label == "Petrol 95" else "Diesel"
-        result = (f"Snabbfråga: {fuel.lower()} i {SV_NAMES[a]} eller {SV_NAMES[b]}, var är det billigast idag? Svara i kommentarerna, facit kommer.",
-                  f"{SITE}/og/{pair_slug(a, b)}.png", "quiz", f"sv-{a}-{b}-quiz", f"{SITE}/europe/{pair_slug(a, b)}/", "Siffrorna: ")
-        sv = True
+        lang = "de" if "DE" in (a, b) and "SE" not in (a, b) else "sv"
+        if lang == "de":
+            fuel = "Benzin 95" if label == "Petrol 95" else "Diesel"
+            text = f"Kurze Quizfrage: {fuel} in {DE_NAMES[a]} oder {DE_NAMES[b]}, wo ist es heute günstiger? Antwort gern in die Kommentare, die Auflösung folgt."
+        else:
+            fuel = "Bensin 95" if label == "Petrol 95" else "Diesel"
+            text = f"Snabbfråga: {fuel.lower()} i {SV_NAMES[a]} eller {SV_NAMES[b]}, var är det billigast idag? Svara i kommentarerna, facit kommer."
+        result = (text, f"{SITE}/og/{pair_slug(a, b)}.png", "quiz", f"{lang}-{a}-{b}-quiz", f"{SITE}/europe/{pair_slug(a, b)}/",
+                  "Die Zahlen: " if lang == "de" else "Siffrorna: ")
     elif wd in (1, 2):   # border pair / quiz
         ranked = sorted(pairs, key=lambda p: -max(abs(r[2][0] - r[1][0]) for r in pair_data(m, *p)))
         keys = [pair_slug(*p) for p in ranked]
@@ -302,7 +328,7 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
     if not result:
         return {"skip": "not enough data for today's format"}
     body, img_url, fmt, key, url, label = result
-    text, logged = compose(body, url, label, fmt, used, today, allow_link=not nolink, sv=sv)
+    text, logged = compose(body, url, label, fmt, used, today, allow_link=not nolink, lang=lang)
     res = {"text": text, "image_url": img_url, "format": logged, "key": key, "date": today.isoformat()}
     if download:                      # the browser route needs a local file; the Graph API route posts the public URL
         out.mkdir(parents=True, exist_ok=True)
