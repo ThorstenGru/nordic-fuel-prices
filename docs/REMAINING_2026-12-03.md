@@ -47,3 +47,20 @@ State: all frontend bugs found in the test loop (A1 to A15, F1 to F14) are fixed
 ## F. Checked and clean in this loop (for reference)
 
 Station popup and sheet (desktop and 375 px), Share, Save, Report, navigation chooser, favourites across reloads, all fuel chips, Filter panel, search with accents and script payloads, Route (plain, ferry, via stop, weather), Trip and Border run, Charge and My car with a real electric model, dark mode, all 7 languages (every text key present), 17-country widget in 68 variants, open-data JSON, 82 town pages across 15 sitemaps, static pages at 375 px, manifest, icons, service worker, stress test across 9 countries.
+
+## G. Resolution (2026-12-03, owner's decisions applied)
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Stale CSV | Fixed and verified live: the Worker now serves `/open-data/*` with a 10-minute cache; CSV matches JSON, Romania present. |
+| 2 | Nearby facilities | NOT fixed. The Worker's own calls fail: `overpass.openstreetmap.fr` answers 403 to the Worker's User-Agent, the other mirrors time out from Cloudflare. I did not change or spoof the User-Agent to get past the 403. Options: ask the mirror operator to allow the Worker, self-host Overpass, or call Overpass from the browser (needs the Cloudflare CSP header changed in the dashboard). |
+| 3 | Swedish 98 octane | Left as is on purpose. The guard hides a source whose whole 98 slot is priced below the national 95 median, which is mislabelled data. Showing it would show wrong prices. Needs a real Swedish 98 source. |
+| 4 | "Åre" stored as "Are" | Fixed in `src/scrapers/sweden.py` (`_restore_diacritics`): an ASCII-only city takes the accented spelling used elsewhere in the same file (checked on current data: Malmo 10 to 0, Åre 1 to 2). Live after the next scrape. |
+| 5 | EV catalogue | Checked, no error: Tesla Model 3 RWD 57 kWh = 554 km (WLTP, 2024 model), 57/554 = 10.3 kWh/100 km, same basis as ID.3 (58/428 = 13.6). The figures are WLTP, so real-world range is lower. |
+| 6 | Norway bounds | No change: the box (57.97 to 71.19 N) already excludes Svalbard; the zoom-out is just Norway's length. Spain's box includes the Canaries on purpose (it decides when data loads). |
+| 7 | Report | Removed (button, function, whitelist entry). Action row now has 3 buttons. |
+| 8 | About/privacy/embed | Stay English only. |
+| 9 | Footer Sources | Now links to `about.html#sources`. |
+| 10 | Two update clocks | One clock: the oldest country in view. |
+| 11 | Desktop start screen | Skipped on desktop. |
+| E | aria-label, fuzzy search | Done. Cache purge step: not done, needs a Cloudflare API token with Cache Purge permission stored as repo secret `CF_PURGE_TOKEN`; the wrangler login cannot purge. |

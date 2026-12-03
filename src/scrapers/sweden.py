@@ -66,6 +66,19 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", "".join(c for c in nfkd if not unicodedata.combining(c)))
 
 
+def _restore_diacritics(stations: List[Dict[str, Any]]) -> None:
+    """Some sources write "Are"/"Malmo" for "Åre"/"Malmö": give an ASCII-only city the accented spelling used elsewhere in the same country."""
+    best: Dict[str, Dict[str, int]] = defaultdict(dict)
+    for s in stations:
+        c = (s.get("city") or "").strip()
+        if c and not c.isascii():
+            best[_norm(c)][c] = best[_norm(c)].get(c, 0) + 1
+    for s in stations:
+        c = (s.get("city") or "").strip()
+        if c and c.isascii() and _norm(c) in best:
+            s["city"] = max(best[_norm(c)], key=best[_norm(c)].get)
+
+
 def _brand_key(raw: str) -> str:
     n = _norm(raw)
     if not n:
@@ -230,6 +243,7 @@ class SwedenScraper(BaseScraper):
               f"(OSM match {matched_n}, geocode-snap {snapped}, own pin {len(extra)}, "
               f"{len(priced) - matched_n - snapped - len(extra)} priced but un-locatable; "
               f"conflicts {rp['conflicts']}, outliers {rp['outliers_dropped']}, failed {rp['failed_sources']})")
+        _restore_diacritics(all_stations)
         return all_stations
 
     # ── OSM fetch ──────────────────────────────────────────────────────────────
