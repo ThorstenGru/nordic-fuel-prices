@@ -10145,13 +10145,16 @@ function rtDraw(fit) {
   map.closePopup();
   if (rt.layer) map.removeLayer(rt.layer);
   const g = rt.layer = L.layerGroup().addTo(map);
-  (R.alts || []).forEach((a, i) => L.polyline(a.pts, { color:'#7A8794', weight:4, opacity:.8, dashArray:'6 8' }).bindTooltip(t('rtAltName', { n: i + 2 }) + ' · ' + Math.round(a.km) + ' km').addTo(g));
-  L.polyline(R.pts, { color:'#0B8F6E', weight:5, opacity:.9 }).addTo(g);
-  L.circleMarker(R.pts[0], { radius:7, color:'#fff', weight:3, fillColor:'#0B8F6E', fillOpacity:1 }).addTo(g);
-  L.circleMarker(R.pts[R.pts.length - 1], { radius:7, color:'#fff', weight:3, fillColor:'#0F2037', fillOpacity:1 }).addTo(g);
-  (R.rows || []).forEach((r, i) => L.marker([r.s.lat, r.s.lon], { icon:L.divIcon({ className:'', html:`<div class="rt-pin dot"></div>`, iconSize:[14, 14], iconAnchor:[7, 7] }), zIndexOffset:700 })
+  // own pane above the price tags (markerPane is 600): the line used to disappear under them
+  const pane = map.getPane('rtpane') ? 'rtpane' : (map.createPane('rtpane').style.zIndex = 605, 'rtpane');
+  (R.alts || []).forEach((a, i) => L.polyline(a.pts, { pane, color:'#7A8794', weight:4, opacity:.8, dashArray:'6 8' }).bindTooltip(t('rtAltName', { n: i + 2 }) + ' · ' + Math.round(a.km) + ' km').addTo(g));
+  L.polyline(R.pts, { pane, color:'#fff', weight:9, opacity:.85, interactive:false }).addTo(g);   // casing
+  L.polyline(R.pts, { pane, color:'#0B8F6E', weight:5, opacity:.95, interactive:false }).addTo(g);
+  L.circleMarker(R.pts[0], { pane, radius:7, color:'#fff', weight:3, fillColor:'#0B8F6E', fillOpacity:1 }).addTo(g);
+  L.circleMarker(R.pts[R.pts.length - 1], { pane, radius:7, color:'#fff', weight:3, fillColor:'#0F2037', fillOpacity:1 }).addTo(g);
+  (R.rows || []).forEach((r, i) => L.marker([r.s.lat, r.s.lon], { icon:L.divIcon({ className:'', html:`<div class="rt-pin dot"></div>`, iconSize:[14, 14], iconAnchor:[7, 7] }), pane, zIndexOffset:700 })
     .on('click', () => rtFocus(i)).addTo(g));
-  (R.plan?.stops || []).forEach((st, i) => L.marker([st.s.lat, st.s.lon], { icon:L.divIcon({ className:'', html:`<div class="rt-pin plan">${rtLet(i)}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }), zIndexOffset:900 })
+  (R.plan?.stops || []).forEach((st, i) => L.marker([st.s.lat, st.s.lon], { icon:L.divIcon({ className:'', html:`<div class="rt-pin plan">${rtLet(i)}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }), pane, zIndexOffset:900 })
     .on('click', () => rtPlanFocus(i)).addTo(g));
   if (fit) { map.fitBounds(L.latLngBounds(R.pts), { paddingTopLeft:[20, 70], paddingBottomRight:[20, Math.round(innerHeight * 0.5)] }); setSheet('half'); }
 }
