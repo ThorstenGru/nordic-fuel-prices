@@ -758,13 +758,25 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
 
 
 def _prev_json(url: str) -> Optional[str]:
-    try:
-        import urllib.request
-        req = urllib.request.Request(url, headers={"User-Agent": "EuroFuelPrices-build (+https://eurofuelprices.com)"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return r.read().decode("utf-8")
-    except Exception:   # noqa: BLE001 - no previous publish (first run, tests): nothing to retire
-        return None
+    """Body of a file we published earlier, or None. A 404 (first run) answers at once; any other failure is tried 3 times,
+    because an unread retired.json / sitemap means yesterday's redirect pages are not carried over and old town URLs 404."""
+    import time
+    import urllib.error
+    import urllib.request
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "EuroFuelPrices-build (+https://eurofuelprices.com)"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+        except Exception:   # noqa: BLE001
+            pass
+        if attempt < 2:
+            time.sleep(2 * (attempt + 1))
+    print(f"seo_pages: could not read {url} after 3 tries (redirect pages for retired towns may be incomplete this run)")
+    return None
 
 
 def retire_missing(cc: str, out: Path, hub_url: str) -> None:
@@ -775,9 +787,13 @@ def retire_missing(cc: str, out: Path, hub_url: str) -> None:
     gone = set()
     for body, rx in ((_prev_json(f"{TREND_BASE}/sitemap-{cc}.xml"), rf"<loc>{re.escape(SITE)}/{cc}/([^/<]+)/</loc>"),
                      (_prev_json(f"{TREND_BASE}/{cc}/retired.json"), None)):
-        if body:
+        if not body:
+            continue
+        try:
             gone.update(re.findall(rx, body) if rx else json.loads(body))
-    gone = {g for g in gone if not (out / g / "index.html").exists()}
+        except (ValueError, TypeError):   # a 200 that is not JSON (error page): ignore it rather than abort the country
+            print(f"seo_pages[{cc}]: unreadable previous state ignored")
+    gone = {g for g in gone if isinstance(g, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", g) and not (out / g / "index.html").exists()}   # slugs become folder names: nothing else gets in
     for g in gone:
         (out / g).mkdir(parents=True, exist_ok=True)
         (out / g / "index.html").write_text(

@@ -99,6 +99,17 @@ class TownPageUpgrade(unittest.TestCase):
         self.assertIn("FAQPage", (out / "brussel" / "index.html").read_text(encoding="utf-8"))   # built towns are not overwritten
         self.assertEqual(sorted(__import__("json").loads((out / "retired.json").read_text())), ["alt", "weg"])
 
+    def test_c9_bad_previous_state_is_ignored_and_slugs_are_validated(self):
+        old_base, old_prev = sp.TREND_BASE, sp._prev_json
+        sp.TREND_BASE = "http://x"
+        # retired.json is an error page, the sitemap carries a path-traversal slug and a good one
+        sp._prev_json = lambda u: ("<html>502</html>" if u.endswith("retired.json") else f'<loc>{sp.SITE}/be/weg/</loc><loc>{sp.SITE}/be/..%2Fx/</loc>')
+        try:
+            out = self._build()
+        finally:
+            sp.TREND_BASE, sp._prev_json = old_base, old_prev
+        self.assertEqual(__import__("json").loads((out / "retired.json").read_text()), ["weg"])
+
     def test_no_history_means_no_change_line(self):
         html = (self._build() / "brussel" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("Verandering sinds", html)

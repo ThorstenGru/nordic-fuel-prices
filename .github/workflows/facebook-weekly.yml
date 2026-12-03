@@ -5,7 +5,7 @@ name: Facebook — weekly video (Euro Fuel Prices Page)
 
 on:
   schedule:
-    - cron: '0 16 * * 0'    # Sunday 16:00 UTC
+    - cron: '40 16 * * 0'    # Sunday 16:40 UTC, staggered from the 16:00 daily post
   workflow_dispatch:
     inputs:
       dry_run:
@@ -64,6 +64,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit the log
+        if: always()   # also after a failed or cancelled run: the post may already be on the Page, and a missing log row means the next run posts it again
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

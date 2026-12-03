@@ -29,7 +29,8 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 100 = normal run (about 20) + two ChargeFinder crawls at their 40 min budget each (src/chargefinder.py), so the Deploy step is always reached
+    timeout-minutes: 100
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
@@ -122,7 +123,7 @@ jobs:
 
       - name: Charging stations DK/DE/NL/BE/IE/IS/FR/GB from ChargeFinder (weekly, only when the file is older than 6 days; never fails the run)
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 85
         env:
           # the app key ChargeFinder's own website uses; their written consent is in docs/PERMISSIONS.md. Without the secret nothing happens.
           CHARGEFINDER_KEY: ${{ secrets.CHARGEFINDER_KEY }}
@@ -180,13 +181,15 @@ jobs:
           force_orphan: true
           commit_message: "data ${{ github.run_id }}"
 
+      - name: Install the pinned Google auth library (a step without any secret in its environment)
+        continue-on-error: true
+        run: pip install -q google-auth==2.38.0
+
       - name: Re-submit sitemaps to Google Search Console (once a day; needs secret GSC_SA_KEY; never fails the run)
         continue-on-error: true
         env:
           GSC_SA_KEY: ${{ secrets.GSC_SA_KEY }}
-        run: |
-          if [ -n "$GSC_SA_KEY" ]; then pip install -q google-auth; fi
-          python src/gsc_submit.py
+        run: python src/gsc_submit.py
 
   chain:
     # Keeps the cadence close to 15 minutes regardless of GitHub's cron delays.

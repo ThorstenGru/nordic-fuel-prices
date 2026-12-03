@@ -16,8 +16,8 @@ SITEMAPS = ["https://eurofuelprices.com/sitemap.xml", "https://eurofuelprices.co
 
 def main() -> int:
     now = datetime.now(timezone.utc)
-    if "--force" not in sys.argv and not (now.hour == 17 and now.minute < 15):
-        print("gsc: outside the daily window - skipped")
+    if "--force" not in sys.argv and not (now.hour == 17):
+        print("gsc: outside the daily window (the chain runs every 15-30 min, so the window is wider than one run gap) - skipped")
         return 0
     key = os.environ.get("GSC_SA_KEY")
     if not key:

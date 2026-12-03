@@ -29,8 +29,8 @@ def urls():
 
 def main() -> int:
     now = datetime.now(timezone.utc)
-    if "--force" not in sys.argv and not (now.hour == 7 and now.minute < 15):
-        print("indexnow: outside the daily window - skipped")
+    if "--force" not in sys.argv and not (now.hour == 7 and now.minute < 40):
+        print("indexnow: outside the daily window (the chain runs every 15-30 min, so the window is wider than one run gap) - skipped")
         return 0
     ul = urls()
     if not ul:

@@ -63,6 +63,7 @@ jobs:
           exit $rc
 
       - name: Commit the logs
+        if: always()   # also after a failed or cancelled run: the post may already be on the Page, and a missing log row means the next run posts it again
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -5,7 +5,7 @@ name: Facebook — Reels (Euro Fuel Prices Page)
 
 on:
   schedule:
-    - cron: '0 16 * * 2,4'    # Tue, Thu 16:00 UTC (after work in Sweden and Germany); Saturday dropped 2026-11-16
+    - cron: '20 16 * * 2,4'    # Tue, Thu 16:20 UTC, staggered from the 16:00 daily post (after work in Sweden and Germany); Saturday dropped 2026-11-16
   workflow_dispatch:
     inputs:
       dry_run:
@@ -64,6 +64,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit the log
+        if: always()   # also after a failed or cancelled run: the post may already be on the Page, and a missing log row means the next run posts it again
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

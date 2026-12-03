@@ -28,6 +28,7 @@ import aiohttp
 from chain_price import flag_chain_prices
 from data_checks import median_jump, quality_report, track_changes
 from plausibility import mark_implausible
+from seed_alerts import expired_caps
 from source_gap import source_gap
 from scrapers import ALL_SCRAPERS
 from scrapers.geocoder import resolve_pages_base
@@ -489,6 +490,13 @@ async def run_all() -> None:
         "countries": metas,
         **({"fx": fxb} if (fxb := fx_block(FX, fx_date or generated[:10], [m.get("currency") for m in metas])) else {}),
     })
+    try:
+        seed_alerts = expired_caps()
+    except Exception as e:  # noqa: BLE001 — a report must never stop publishing
+        seed_alerts = []
+        print(f"[seeds] check failed: {type(e).__name__}: {e}")
+    for al in seed_alerts:
+        print(f"::warning::Price-cap seed {al['seed']} ({al['cc']}) is {al['reason']} (age {al['age_days']} d, limit {al['limit_days']} d): the country publishes no regulated prices until it is renewed.")
     write_json(OUTPUT_DIR / "health.json", {
         "schema": SCHEMA_VERSION,
         "version": APP_VERSION,
@@ -497,6 +505,7 @@ async def run_all() -> None:
         "totals": {"stations": total, "priced": priced, "countries": len(metas),
                    "countries_with_failed_sources": failed_src_countries, **dict(status_counts)},
         "countries": {r["cc"]: r["health"] for r in results},
+        "seed_alerts": seed_alerts,
     })
 
     print(f"\nDone in {time.monotonic() - t0:.0f}s — {total} stations ({priced} priced) | "
