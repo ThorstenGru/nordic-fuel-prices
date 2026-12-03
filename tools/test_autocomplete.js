@@ -12,6 +12,7 @@ assert.strictEqual(acNorm('Straße'), 'strasse'); assert.strictEqual(acNorm('År
 assert(acScore('malmo', 'malmo') > acScore('malmo', 'malmo city')); assert(acScore('malmo', 'malmo city') > acScore('malmo', 'north malmo'));
 assert(acScore('malmo', 'north malmo') > acScore('malmo', 'xmalmox')); assert.strictEqual(acScore('malmo', 'lund'), 0);
 assert(acScore('aral got', 'aral gottingen koenigsallee') > 0); assert.strictEqual(acScore('aral xyz', 'aral gottingen'), 0);
+assert.strictEqual(acScore('a b c', 'bracke charlottenberg backaryd'), 0); assert(acScore('a b c', 'arvika bjorkvik cityvagen') > 0);
 
 // index from station data
 const data = {

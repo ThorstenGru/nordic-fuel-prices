@@ -5120,7 +5120,7 @@ function t(key, vars) {
 function applyStaticI18n() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
-  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); if (!el.labels || !el.labels.length) el.setAttribute('aria-label', el.placeholder); });   // a placeholder alone is not a reliable accessible name
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
   document.querySelectorAll('.lang-btn').forEach(b => { const on = b.dataset.lang === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const sortLbl = document.getElementById('mob-sort-lbl');
@@ -5151,7 +5151,7 @@ const map = L.map('map', { center:[62, 15], zoom:5, zoomControl:false });   // z
 // Bottom-left, under the peek card.
 map.attributionControl.setPosition('bottomleft');
 map.attributionControl.setPrefix(false);  // drop the non-required "Leaflet" self-credit to save width
-map.attributionControl.addAttribution('<a href="admin.html" style="color:inherit">Sources</a>');
+map.attributionControl.addAttribution('<a href="about.html#sources" style="color:inherit">Sources</a>');
 // FALLBACK basemaps (since 2026-11-17 the primary is the OpenFreeMap vector map below). Light: Esri grey canvas (legacy service, terms unclear). Dark: Esri dark-grey canvas. If the primary keeps failing we fall back
 // (Esri → OpenStreetMap, Esri dark → Esri light) so the map never stays blank; if everything fails (offline) say so once.
 const baseEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
@@ -6197,25 +6197,15 @@ function vehStrip(s) {
   return `<div class="veh-strip">${L.join('<br>')}</div>`;
 }
 
-// action row: report a wrong price · share · save · go (no backend: "report" opens a prefilled GitHub issue, no personal data)
+// action row: share · save · go
 function actRow(s) {
   const id = escId(s.id);
   return `<div class="acts4">
-    <button type="button" data-on-click="reportPrice('${id}')">${ico('flag')}<span>${t('actReport')}</span></button>
     <button type="button" data-on-click="shareStation('${id}')">${ico('share')}<span>${t('share')}</span></button>
     <button type="button" class="fav-btn${favs[s.id] ? ' on' : ''}" aria-pressed="${!!favs[s.id]}" data-fav="${esc(s.id)}" data-on-click="toggleFav('${id}')">${ico('star')}<span>${t('saved')}</span></button>
     ${(s.lat && s.lon) ? `<button type="button" class="go" data-on-click="doNav('${id}')">${ico('go')}<span>${t('go')}</span></button>` : '<span></span>'}
   </div>`;
 }
-function reportPrice(id) {
-  const s = findStation(id); if (!s) return;
-  const cp = cheapest(s);
-  const body = [`Station id: ${s.id}`, `Country: ${s.country}`, `Fuel: ${cp ? fuelLabel(cp) : (fFuel || 'n/a')}`,
-    `Displayed price: ${cp ? cp.price.toFixed(3) + ' ' + cp.currency : 'none'}`, `Source: ${cp ? srcName(cp.source) || 'n/a' : 'n/a'}`,
-    '', 'What the pump shows (optional):', '', '(Please do not add personal data.)'].join('\n');
-  window.open(`https://github.com/ThorstenGru/nordic-fuel-prices/issues/new?title=${encodeURIComponent('Wrong price: ' + s.id)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
-}
-
 // other options nearby: the 3 nearest stations (<= 15 km) with a trusted price for this fuel, shown as a price difference
 function nearOpts(s, key) {
   if (!s.lat || !s.lon || !key) return '';
@@ -6520,7 +6510,15 @@ function updLabel() {
   if (!el) return;
   const cc = centerCountry();
   ctyNote(cc);
-  const iso = (cc && metaOf[cc]?.fetched_at) || metaAt;
+  // ONE clock: the oldest data file among the loaded countries that are on screen (the page used to flip between the centre country's time and a global time as you panned)
+  let iso = null;
+  const vb = map.getBounds();
+  for (const c of loaded) {
+    if (CB[c] && !vb.intersects(CB[c])) continue;
+    const f = metaOf[c]?.fetched_at;
+    if (f && (!iso || tsDate(f) < tsDate(iso))) iso = f;
+  }
+  if (!iso) iso = (cc && metaOf[cc]?.fetched_at) || metaAt;
   if (!iso) { el.textContent = ''; return; }
   const h = (Date.now() - tsDate(iso)) / 3600000;
   el.textContent = h > 2 ? t('updOld', { t: fmtAgo(iso) }) : t('updAgo', { t: fmtAgo(iso) });
@@ -6966,6 +6964,7 @@ function acScore(q, key) {
     if (key.startsWith(t)) sum += 3;
     else if (!key.includes(t)) return 0;   // cheap reject first: nearly all of 50k+ keys end here without allocating
     else if ((ws || (ws = key.split(' '))).some(w => w.startsWith(t))) sum += 2;
+    else if (t.length < 2) return 0;   // a lone letter only counts at the start of a word ("a b c" matched half the country)
     else sum += 1;
   }
   return sum / qs.length + (key === q ? 5 : 0);
@@ -10545,7 +10544,8 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
 (async () => {
   applyStaticI18n(); applyTheme(); curUi();
   _wtc = wtcPeek(); typeSync();
-  try { if (!_wtc && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!_wtc) showStart(); }
+  // desktop (list and map are already side by side) goes straight to the map; the start screen is for phones, where it hides nothing useful
+  try { if (!_wtc && !DESK.matches && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!_wtc && !DESK.matches) showStart(); }
   if (_wtc) { goTab('charge'); wtcRender(); }
   metaReady = fetchMeta();
   await Promise.race([metaReady, _sleep(2500)]);
@@ -10702,7 +10702,7 @@ function litLabel(el) { el.nextElementSibling.textContent = el.value + ' L'; }
 const ACT = {
   carCur, carSet, cardSet, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
   cycleSort, doNav, evFcSel, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
-  loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData, reportPrice,
+  loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
   resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
   runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
