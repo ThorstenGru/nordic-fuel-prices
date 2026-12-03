@@ -257,7 +257,11 @@ class RomaniaScraper(BaseScraper):
         """GET the page once (sets the session cookie) and read the signed token it embeds."""
         import time
         tok = self._token
-        if tok and not force and int(tok.get("expires", 0)) - time.time() > 60:
+        try:
+            fresh = bool(tok) and int(tok.get("expires", 0)) - time.time() > 60
+        except (TypeError, ValueError):   # malformed expiry: treat the token as stale
+            fresh = False
+        if fresh and not force:
             return tok
         try:
             async with self.session.get(
@@ -334,6 +338,9 @@ class RomaniaScraper(BaseScraper):
         try:
             raw = json.loads(m.group(1))
         except (json.JSONDecodeError, ValueError):
+            raw = None
+        if not isinstance(raw, list):       # e.g. JS-escaped JSON: count it, do not silently return "no stations"
+            self._null_replies += 1
             return []
 
         entries = []

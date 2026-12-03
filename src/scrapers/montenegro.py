@@ -15,12 +15,14 @@ import asyncio
 import copy
 import html as _html
 import re
+from urllib.parse import quote
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 import aiohttp
 
 from ._anwb import ANWBScraper
+from .base import iso_utc
 try:
     from merge_engine import SourceResult, MergeConfig, merge_sources
 except ImportError:   # package-style import
@@ -120,7 +122,7 @@ def build_cap_stations(stations: List[dict], cap: Dict[str, Any], currency: str 
         if k not in cap["prices"]:
             continue
         e = {"fuel_type": k, "price": cap["prices"][k], "currency": currency, "unit": "L",
-             "updated_at": cap["date"], "source": "regulator_cap"}
+             "updated_at": iso_utc(cap["date"]), "source": "regulator_cap"}
         if k in ("95", "98"):
             e["octane"] = int(k)
         plist.append(e)
@@ -169,7 +171,7 @@ class MontenegroScraper(ANWBScraper):
                 title = a.get("title", "")
                 if not re.match(r"\s*Nove cijene goriva od", title, re.I):
                     continue
-                async with self.session.get(GOVME_ARTICLE.format(slug=a["slug"]), headers=hdr, timeout=to) as r:
+                async with self.session.get(GOVME_ARTICLE.format(slug=quote(str(a["slug"]), safe="")), headers=hdr, timeout=to) as r:
                     if r.status != 200:
                         return None
                     return parse_govme_article(await r.text(errors="replace"), title)

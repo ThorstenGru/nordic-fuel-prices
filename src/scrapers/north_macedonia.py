@@ -118,7 +118,6 @@ class NorthMacedoniaScraper(ANWBScraper):
     SOURCE     = "anwb.nl (ANWB POI API)"
     CONFIDENCE = 0.90
     merge_report: Dict[str, Any] = {}
-    cap_info: Dict[str, Any] = {}
 
     async def _fetch_cap(self) -> Optional[Dict[str, Any]]:
         try:
@@ -196,10 +195,6 @@ class NorthMacedoniaScraper(ANWBScraper):
         # The page does not state the date the prices are valid FROM; the decision link filename carries the
         # decision date (2026.10.05), the prices apply from the next day (RKE: effective 2026-10-06 00:01).
         # We publish the filename date (conservative, never too new).
-        self.cap_info = {"prices": {k[0] + (str(k[1]) if k[1] else ""): v for k, v in cap["prices"].items()},
-                         "date": cap["date"].isoformat(), "date_basis": "scrape_day" if cap.get("mirror") else "decision_filename",
-                         "source": "gorivo.mk (mirror of ERC decision)" if cap.get("mirror") else "erc.org.mk",
-                         "url": MIRROR_URL if cap.get("mirror") else ERC_URL, "decision_url": cap["decision_url"]}
         print(f"[MK] ERC legal-maximum fill: {report['regulated_fills']} price buckets (effective {cap['date']})"
               f" | final={report['final_station_count']} priced={report['priced_station_count']}")
         return merged

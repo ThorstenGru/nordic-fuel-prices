@@ -21,5 +21,19 @@ class UkAnwbLabels(unittest.TestCase):
         self.assertEqual(got, {("E10", 95), ("DIESEL", None)})
 
 
+class UkPenceSanity(unittest.TestCase):
+    def feed(self, v):
+        from datetime import datetime, timedelta, timezone
+        d = {"last_updated": datetime.now(timezone.utc).isoformat(),
+             "stations": [{"site_id": "1", "brand": "X", "location": {"latitude": 51.5, "longitude": -0.1}, "prices": {"E10": v, "B7": v}}]}
+        cutoff = datetime.now(timezone.utc) - timedelta(days=3)
+        return UnitedKingdomScraper(None)._retailer_result("Asda", d, cutoff)
+
+    def test_pence_accepted_pounds_rejected(self):
+        self.assertTrue(self.feed(145.9).ok)
+        r = self.feed(1.459)
+        self.assertFalse(r.ok); self.assertEqual(r.stations, [])
+
+
 if __name__ == "__main__":
     unittest.main()

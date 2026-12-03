@@ -94,6 +94,7 @@ class SpainScraper(BaseScraper):
             self.GRADE = "C"
             return await _ESAnwb(self.session).fetch_stations()
 
+        # shortcut: MINETUR only stamps the whole FILE (Fecha), not each price, so this file time is used as every price's updated_at
         as_of = _file_time(data.get("Fecha"))
         stations = []
         for s in data["ListaEESSPrecio"]:

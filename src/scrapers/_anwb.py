@@ -158,7 +158,9 @@ async def osm_fuel_locations(session: aiohttp.ClientSession, country: str, iso: 
     els = await overpass_elements(session, query, country, _OSM_MIRRORS)   # shared limiter: see scrapers/overpass.py
     if els is not None:
         out = []
-        for e in els:
+        for i, e in enumerate(els):
+            if i % 200 == 0:
+                await asyncio.sleep(0)   # O(OSM x known): let the event loop breathe
             lat = e.get("lat") or (e.get("center") or {}).get("lat")
             lon = e.get("lon") or (e.get("center") or {}).get("lon")
             if lat is None or lon is None or _near_known(lat, lon, known):
@@ -177,8 +179,12 @@ async def osm_fuel_locations(session: aiohttp.ClientSession, country: str, iso: 
         base = await resolve_pages_base(session)
         async with session.get(f"{base}/{country.lower()}.json", timeout=aiohttp.ClientTimeout(total=30)) as r:
             prev = (await r.json(content_type=None)).get("stations", []) if r.status == 200 else []
-        out = [dict(st, prices=[]) for st in prev if str(st.get("source", "")).startswith("OpenStreetMap")
-               and not _near_known(st["lat"], st["lon"], known)]
+        out = []
+        for i, st in enumerate(prev):
+            if i % 200 == 0:
+                await asyncio.sleep(0)
+            if str(st.get("source", "")).startswith("OpenStreetMap") and not _near_known(st["lat"], st["lon"], known):
+                out.append(dict(st, prices=[]))
         print(f"[{country}] Overpass unavailable - reusing {len(out)} OpenStreetMap stations from the last published file")
         return out
     except Exception as e:  # noqa: BLE001
@@ -199,6 +205,7 @@ class ANWBScraper(BaseScraper):
     REFRESH_MINUTES = 55                # unofficial feed: be gentle (about hourly)
 
     _CONCURRENCY = 8
+    _skipped_tiles = 0
 
     # ── ANWB access ───────────────────────────────────────────────────────────
 
@@ -228,6 +235,7 @@ class ANWBScraper(BaseScraper):
             if err.get("code") == "limit_exceeded":
                 if (max_lat - min_lat) <= _MIN_TILE_DEG * 2 and (max_lon - min_lon) <= _MIN_TILE_DEG * 2:
                     print(f"[{self.COUNTRY}] ANWB tile {bb} still over limit at minimum size — skipped")
+                    self._skipped_tiles += 1
                     return []
                 mid_lat, mid_lon = (min_lat + max_lat) / 2, (min_lon + max_lon) / 2
                 quads = [
@@ -262,7 +270,10 @@ class ANWBScraper(BaseScraper):
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
         sem = asyncio.Semaphore(self._CONCURRENCY)
+        self._skipped_tiles = 0
         parts = await asyncio.gather(*(self._query(t, sem) for t in self._initial_tiles()))
+        if self._skipped_tiles:
+            print(f"[{self.COUNTRY}] WARNING: {self._skipped_tiles} ANWB tile(s) skipped at minimum size - coverage incomplete")
         raw: Dict[str, Dict[str, Any]] = {}
         for part in parts:
             for s in part:

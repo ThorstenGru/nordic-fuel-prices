@@ -54,5 +54,27 @@ class ApplyGeocoding(unittest.TestCase):
         self.assertEqual(saved, []); self.assertIsNone(stations[0]["lat"])
 
 
+    def run_geo(self, cache, answer):
+        async def load(*a, **k): return cache
+        async def one(*a, **k): return answer
+        stations = [{"id": "a", "lat": None, "lon": None}]
+        with mock.patch.object(geocoder, "_load_cache", load), mock.patch.object(geocoder, "_save_cache", lambda *a: None), mock.patch.object(geocoder, "_geocode_one", one), mock.patch.object(geocoder, "_used", 0):
+            asyncio.run(geocoder.apply_geocoding(stations, "SE", None, key_fn=lambda s: s["id"], query_fn=lambda s: ("c", "s", "p")))
+        return stations[0]
+
+    def test_negative_timestamped_and_retried_after_ttl(self):
+        import time
+        cache = {}
+        self.run_geo(cache, (None, None, True))
+        self.assertIsNotNone(cache["a"]["ts"])
+        fresh = {"a": dict(cache["a"])}
+        self.assertIsNone(self.run_geo(fresh, (1.0, 2.0, True))["lat"])        # still cached as not found
+        old = {"a": {"lat": None, "lon": None, "ts": time.time() - 31 * 86400}}
+        self.assertEqual(self.run_geo(old, (1.0, 2.0, True))["lat"], 1.0)      # expired: retried
+
+    def test_non_dict_entry_does_not_raise(self):
+        self.assertEqual(self.run_geo({"a": "junk"}, (3.0, 4.0, True))["lat"], 3.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -81,7 +81,6 @@ class LuxembourgScraper(ANWBScraper):
     SOURCE     = "anwb.nl (ANWB POI API)"
     CONFIDENCE = 0.90
     merge_report: Dict[str, Any] = {}
-    cap_info: Dict[str, Any] = {}
 
     async def _get(self, url: str) -> str:
         async with self.session.get(url, headers={"User-Agent": UA},
@@ -140,8 +139,6 @@ class LuxembourgScraper(ANWBScraper):
                    self.build_cap_result(anwb, cap)]
         merged, report = merge_sources(results, MergeConfig(country="LU"))
         self.merge_report = report
-        self.cap_info = {"prices": {k[0] + (str(k[1]) if k[1] else ""): v[0] for k, v in cap["series"].items()},
-                         "dates": {k[0]: v[1].isoformat() for k, v in cap["series"].items()}, "url": cap["url"]}
         print(f"[LU] legal-maximum fill: {report['regulated_fills']} price buckets"
               f" | final={report['final_station_count']} priced={report['priced_station_count']}")
         return merged

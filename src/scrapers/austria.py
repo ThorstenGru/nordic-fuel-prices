@@ -143,8 +143,9 @@ class AustriaScraper(BaseScraper):
             asked += len(batch)
             res = await asyncio.gather(*(self._near(lat, lon, fuel, sem) for lat, lon in batch for fuel in FUEL_MAP if fuel != "GAS"),
                                        return_exceptions=True)
+            nf = sum(1 for f in FUEL_MAP if f != "GAS")
             for k, (lat, lon) in enumerate(batch):            # results are ordered place by place, one answer per fuel
-                ans = [x for r in res[k * 2:k * 2 + 2] if not isinstance(r, Exception) and r for x in r if x.get("lat") is not None]
+                ans = [x for r in res[k * nf:(k + 1) * nf] if not isinstance(r, Exception) and r for x in r if x.get("lat") is not None]
                 if ans:
                     discs.append((lat, lon, 0.9 * max(dist_m(lat, lon, x["lat"], x["lon"]) for x in ans)))
             for r in res:
@@ -168,6 +169,8 @@ class AustriaScraper(BaseScraper):
             pairs = []
             idx: Dict[tuple, List[Dict]] = {}
             for s in stations:
+                if s.get("lat") is None or s.get("lon") is None:
+                    continue
                 idx.setdefault((round(s["lat"] / 0.002), round(s["lon"] / 0.002)), []).append(s)
             import zlib
             for a in anwb:
@@ -228,9 +231,12 @@ class AustriaScraper(BaseScraper):
             print(f"[AT] regions fetch: {type(e).__name__}: {e} — falling back to BL")
             return []
 
+        if not isinstance(regions, list):
+            print("[AT] regions reply is not a list — falling back to BL")
+            return []
         codes = []
         for bl in regions:
-            for pb in bl.get("subRegions", []):
+            for pb in (bl.get("subRegions", []) if isinstance(bl, dict) else []):
                 code = pb.get("code")
                 if code is not None:
                     try:
@@ -249,14 +255,19 @@ class AustriaScraper(BaseScraper):
         region_type, code = params.get("type", "ADDR"), params.get("code", params.get("latitude"))
         async with sem:
             try:
-                async with self.session.get(
-                    url, params=params,
-                    timeout=aiohttp.ClientTimeout(total=30),
-                    headers={"Accept": "application/json"},
-                ) as resp:
-                    if resp.status != 200:
-                        raise RuntimeError(f"HTTP {resp.status}")
-                    raw = await resp.json(content_type=None)
+                for attempt in range(2):          # one retry, with backoff, on 429
+                    async with self.session.get(
+                        url, params=params,
+                        timeout=aiohttp.ClientTimeout(total=30),
+                        headers={"Accept": "application/json"},
+                    ) as resp:
+                        if resp.status == 429 and attempt == 0:
+                            await asyncio.sleep(5)
+                            continue
+                        if resp.status != 200:
+                            raise RuntimeError(f"HTTP {resp.status}")
+                        raw = await resp.json(content_type=None)
+                        break
             except Exception as e:
                 print(f"[AT] {region_type}={code} fuel={fuel}: {type(e).__name__}: {e}")
                 raise

@@ -89,9 +89,8 @@ def parse(html: str, max_age_days: Optional[int] = MAX_AGE_DAYS) -> List[Dict[st
 async def fetch(session: aiohttp.ClientSession) -> List[Dict[str, Any]]:
     async with session.get(URL, headers={"User-Agent": UA}, timeout=aiohttp.ClientTimeout(total=30)) as r:
         if r.status != 200:
-            print(f"[FI/hintatutka] HTTP {r.status}")
-            return []
+            raise RuntimeError(f"hintatutka HTTP {r.status}")
         out = parse(await r.text())
-        if not out:   # 2026-11-16: the page no longer carries prices (stations only, no price fields); this says so in the log instead of silently giving 0
-            print("[FI/hintatutka] 0 stations with prices: the page format has probably changed (the /about blob has no price fields any more)")
+        if not out:   # 2026-11-16: the page carries no price fields any more; fail the source (visible in failed_sources) instead of a silent "ok" with 0 stations
+            raise RuntimeError("hintatutka: 0 stations with prices - page format has probably changed (no price fields)")
         return out

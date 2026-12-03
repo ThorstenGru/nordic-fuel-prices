@@ -1,5 +1,6 @@
 import json
 import math
+import zlib
 import aiohttp
 from typing import List, Dict, Any, Optional
 from .base import BaseScraper
@@ -121,7 +122,7 @@ class MoldovaScraper(BaseScraper):
                 city = (item.get("lev1") or "").strip()
 
             stations.append({
-                "id":         f"md_{item.get('idno', '')}_{len(stations)}",
+                "id":         f"md_{item.get('idno', '')}_{zlib.crc32(f'{lat:.5f},{lon:.5f}'.encode()):08x}",
                 "country":    "MD",
                 "name":       name,
                 "brand":      brand,
