@@ -408,3 +408,8 @@ Source: comp-fr, comp-de, comp-intl. P1 is highest.
 
 ## P6 country-file tiling: skipped (2026-12-02)
 Measured on the wire (brotli): IT 1.05 MB, DE 711 KB, FR 460 KB, rest below 400 KB. A field diet saves about 5%. Views: SE 52, DE 35, BE 30, FR 21, IT 6. Tiling would touch about 25 `data[cc]` call sites for little gain. If revisited: tile only IT + DE behind a loader that still builds the same `data[cc]` list.
+
+
+## Later (added 2026-12-03)
+
+- **Renew the Israel and Albania price-cap seeds** (`src/seed/il_cap.json`, `al_cap.json`). Both are expired (IL since 2026-11-19, AL since 2026-10-21), so Israel publishes no prices and the seed alert warns on every run. Needs a confirmed official figure: Israel from the Ministry of Energy decision for the current month, Albania from the government decision (the 19 Nov figures of 201 lek diesel and 160 lek petrol are unclear on retail versus wholesale). Do not enter approximate values.
