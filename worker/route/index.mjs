@@ -100,8 +100,6 @@ export async function stats(req, env, now = Date.now()) {
 // Nearby facilities (/api/fac?la=&lo=): the browser's direct Overpass calls often time out, so this Worker asks the public mirrors in turn and caches the answer a week
 // per ~100 m cell. Coordinates are rounded and never logged; the query is fixed here (the browser cannot send its own).
 // Checked 2026-12-03: overpass.openstreetmap.fr answered in about 1 s while the three older mirrors returned 502 or timed out; it goes first. (overpass.osm.ch only holds Switzerland: do not add it.)
-const OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const FAC_TTL = 7 * 86400, FAC_EMPTY_TTL = 86400;
 const MAX_BODY = 2e6;                                            // characters; a real answer is far smaller
 // Pure: is this upstream body worth caching? Overpass answers 200 with a "remark" when it ran out of time or memory: that is not "no facilities".
 export function validFac(text) {   // 'full' | 'empty' | null
@@ -121,41 +119,8 @@ export function facQuery(la, lo) {   // Pure: the fixed Overpass query for round
   la = Math.round(la * 1000) / 1000; lo = Math.round(lo * 1000) / 1000;
   return { la, lo, q: `[out:json][timeout:8];(nwr(around:200,${la},${lo})[amenity~"^(cafe|restaurant|fast_food|toilets)$"];nwr(around:200,${la},${lo})[shop~"^(convenience|supermarket|kiosk)$"];);out center tags 60;` };
 }
-async function facility(req, ctx) {
-  const u = new URL(req.url), f = facQuery(parseFloat(u.searchParams.get('la')), parseFloat(u.searchParams.get('lo')));
-  if (!f) return json({ error: 'request' }, 400);
-  const key = new Request(`https://eurofuelprices.com/api/fac/c?la=${f.la}&lo=${f.lo}`);
-  const hit = await caches.default.match(key);
-  if (hit) return new Response(hit.body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'HIT' } });
-  const bad = new Request(`https://eurofuelprices.com/api/fac/f?la=${f.la}&lo=${f.lo}`);   // a search that is still running or just failed: do not start another one for this cell
-  const bm = await caches.default.match(bad);
-  if (bm) return json({ error: 'upstream', tried: await bm.json().catch(() => []) }, 502, { 'retry-after': '30' });
-  if (await overLimit(req) || await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) return json({ error: 'rate' }, 429, { 'retry-after': '60' });
-  await caches.default.put(bad, new Response('1', { headers: { 'cache-control': 'max-age=30' } }));   // 30 s guard; the search itself can take 21 s
-  // The mirrors are often at capacity. The search keeps going after the browser was answered (waitUntil) and fills the cache, so the browser's retry button finds it.
-  const tried = [];   // what each mirror said: returned with the 502 so a failure can be diagnosed without log access
-  const work = (async () => {
-    for (const [i, m] of OVERPASS.entries()) {
-      try {
-        if (i && await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) { tried.push('upstream limit'); break; }   // the check above counted mirror 1; every further mirror is one more upstream call
-        const r = await fetch(m, { method: 'POST', body: 'data=' + encodeURIComponent(f.q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'eurofuelprices.com facilities proxy' }, signal: AbortSignal.timeout(6000) });
-        if (!r.ok) { tried.push(new URL(m).host + ' ' + r.status); continue; }
-        const text = await r.text();
-        const v = validFac(text);
-        if (!v) { tried.push(new URL(m).host + ' bad-body'); continue; }
-        await caches.default.put(key, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + (v === 'full' ? FAC_TTL : FAC_EMPTY_TTL) } }));
-        await caches.default.delete(bad);
-        return text;
-      } catch (e) { tried.push(new URL(m).host + ' ' + ((e && e.name) || 'error')); }
-    }
-    await caches.default.put(bad, new Response(JSON.stringify(tried), { headers: { 'cache-control': 'max-age=60' } }));   // all mirrors failed: leave this cell alone for a minute
-    return null;
-  })();
-  ctx.waitUntil(work);
-  const text = await Promise.race([work, new Promise(res => setTimeout(() => res(null), 8000))]);
-  if (text) return new Response(text, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-cache': 'MISS' } });
-  return json({ error: 'upstream', tried }, 502);   // never cached; the browser then tries the mirrors itself
-}
+// Retired 2026-12-03: the public Overpass mirrors refuse this Worker's address (502/403/HTML error pages), so the browser asks them itself (web/app.js loadFac).
+function facility() { return json({ error: 'moved' }, 410); }
 
 // /open-data/*: Cloudflare kept serving a CSV that was 11 hours old (zone cache outlives the file's own max-age, and our token cannot purge). The Worker asks for the file under a key that changes every 10 minutes, so the copy is never older than that.
 async function openData(req) {

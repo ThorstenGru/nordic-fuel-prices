@@ -6254,7 +6254,7 @@ function facCacheSet(id, items) {
 try { Object.keys(localStorage).filter(k => k.startsWith('efp_fac_')).forEach(k => localStorage.removeItem(k)); } catch (_) {}   // per-station keys of the first version
 const FAC_TTL = 7 * 864e5;   // facilities hardly change: a good answer is kept a week on this device (nothing about the user is stored, only the station id and what was found around it)
 const FAC_G = [['food', ['cafe', 'restaurant', 'fast_food']], ['shops', ['convenience', 'supermarket', 'kiosk']], ['toilets', ['toilets']]];
-const FAC_MIRRORS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const FAC_MIRRORS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter'];   // the Worker no longer asks Overpass (the mirrors refuse its address); the two others answered HTML error pages with status 200
 async function loadFac(s, body) {
   if (!s) return;
   track('facilities_opened');
@@ -6264,14 +6264,16 @@ async function loadFac(s, body) {
     const t0 = Date.now();
     try {
       const q = `[out:json][timeout:6];(nwr(around:200,${s.lat},${s.lon})[amenity~"^(cafe|restaurant|fast_food|toilets)$"];nwr(around:200,${s.lat},${s.lon})[shop~"^(convenience|supermarket|kiosk)$"];);out center tags 60;`;
-      // first our own /api/fac Worker (cached a week); when it cannot reach a mirror (Cloudflare egress is blocked by some), the browser asks the public mirrors itself. Needs the mirrors in the site's connect-src (meta CSP and the Cloudflare header).
-      let r = await fetch(`/api/fac?la=${s.lat}&lo=${s.lon}`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
-      for (const m of (r && r.ok ? [] : FAC_MIRRORS)) {
-        r = await fetch(`${m}?data=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-        if (r && r.ok) break;
+      // The browser asks the public mirrors itself (they refuse the Worker's address). A mirror's HTML error page arrives with status 200, so the body must parse as JSON with an elements list, else the next mirror is tried. Needs the mirrors in connect-src (meta CSP and the Cloudflare header).
+      let j = null;
+      for (const m of FAC_MIRRORS) {
+        try {
+          const r = await fetch(`${m}?data=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) });
+          const x = r.ok ? await r.json() : null;
+          if (x && Array.isArray(x.elements) && !x.remark) { j = x; break; }
+        } catch (_) {}
       }
-      if (!r || !r.ok) throw new Error('overpass');
-      const j = await r.json();
+      if (!j) throw new Error('overpass');
       _fac.set(s.id, (j.elements || []).map(e => {
         const la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon, tg = e.tags || {};
         return la == null ? null : { n: tg.name || '', k: tg.amenity || tg.shop, d: dist(s.lat, s.lon, la, lo) };

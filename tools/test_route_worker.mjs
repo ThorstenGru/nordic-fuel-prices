@@ -76,31 +76,13 @@ assert.deepEqual(seen, ['valhalla']);
 seen.length = 0; r = await w.fetch(new Request(url, { headers: sameSite }), { ORS_KEY: 'k' }, ctx);
 assert.equal(r.status, 200); assert.equal(r.headers.get('x-src'), 'ors'); assert.deepEqual(seen, ['valhalla', 'ors']);
 assert.equal(JSON.parse(await r.text()).trip.legs[0].summary.has_ferry, true);
-// facilities proxy: fixed query, rounded cell, first working mirror, cached a week, bad input refused
+// facilities proxy retired: no upstream call at all, answer 410 "moved"; the pure helpers stay tested
 assert.equal(facQuery(40.7, -74), null); assert.equal(facQuery(NaN, 10), null);
 assert.match(facQuery(55.60491, 13.00381).q, /around:200,55\.605,13\.004/);
 store.clear(); pending.length = 0; seen.length = 0;
-globalThis.fetch = async (u) => { seen.push(String(u).split('/')[2]); return String(u).includes('overpass.openstreetmap.fr') ? new Response('x', { status: 504 }) : new Response(JSON.stringify({ elements: [{ lat: 1, lon: 2, tags: { amenity: 'cafe' } }] })); };
-const furl = 'https://eurofuelprices.com/api/fac?la=55.6049&lo=13.0038';
-r = await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx);
-assert.equal(r.status, 200); assert.equal(r.headers.get('x-cache'), 'MISS'); assert.deepEqual(seen, ['overpass.openstreetmap.fr', 'overpass-api.de']);   // first mirror failed, second answered
-assert.equal(JSON.parse(await r.text()).elements.length, 1);
-await Promise.all(pending);
-seen.length = 0; r = await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx);
-assert.equal(r.headers.get('x-cache'), 'HIT'); assert.deepEqual(seen, []);
-assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/fac?la=1&lo=1', { headers: sameSite }), {}, ctx)).status, 400);
-assert.equal((await w.fetch(new Request(furl), {}, ctx)).status, 403);                         // not from our pages
-// all mirrors down: 502, and the same cell is not searched again right away
-store.clear(); pending.length = 0; seen.length = 0;
-globalThis.fetch = async (u) => { seen.push(String(u).split('/')[2]); return new Response('x', { status: 502 }); };
-assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); await Promise.all(pending);
-const calls = seen.length; assert.equal(calls, 5);
-assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); assert.equal(seen.length, calls);   // guard: no new upstream calls
-// every mirror attempt counts against the shared upstream ceiling: with 117 used, the pre-check makes 118 and the 2nd and 3rd mirror 119 and 120, the 4th is refused
-store.clear(); pending.length = 0; seen.length = 0;
-store.set('https://eurofuelprices.com/api/route/ug/all/' + Math.floor(Date.now() / 60000), '117');
-assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); await Promise.all(pending);
-assert.equal(seen.length, 3);
+globalThis.fetch = async (u) => { seen.push(String(u)); return new Response('x', { status: 200 }); };
+r = await w.fetch(new Request('https://eurofuelprices.com/api/fac?la=55.6049&lo=13.0038', { headers: sameSite }), {}, ctx);
+assert.equal(r.status, 410); assert.deepEqual(seen, []);
 // /open-data/*: always fetched under a 10-minute cache key, never older than that, served with a short max-age
 {
   const urls = []; globalThis.fetch = async (u) => { urls.push(String(u)); return new Response('a,b', { status: 200, headers: { age: '40000', 'cache-control': 'max-age=14400' } }); };
