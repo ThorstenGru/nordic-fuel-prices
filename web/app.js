@@ -10237,13 +10237,16 @@ function tripToggleVia(cc) { const i = trip.via.indexOf(cc); if (i >= 0) trip.vi
 function tripStep(d) { trip.cons = Math.min(20, Math.max(2, Math.round((trip.cons + d) * 2) / 2)); tripSave(); renderTrip(); }
 function tripLive(k, v) { trip[k] = +v || 0; tripSave(); tripCalc(); }
 
+// Land borders (plus the Öresund bridge) for the border-run default; AD/GB/UK both spellings are harmless
+const LAND_BORDERS = { AD:['ES','FR'], AT:['CH','CZ','DE','HU','IT','LI','SI','SK'], BE:['DE','FR','LU','NL'], BA:['HR','ME','RS'], BG:['GR','MK','RO','RS','TR'], HR:['BA','HU','RS','SI','ME'], CZ:['AT','DE','PL','SK'], DK:['DE','SE'], EE:['LV'], FI:['NO','SE'], FR:['AD','BE','CH','DE','ES','IT','LU'], DE:['AT','BE','CH','CZ','DK','FR','LU','NL','PL'], GR:['BG','MK','TR'], HU:['AT','HR','RS','RO','SK','SI'], IE:['GB','UK'], GB:['IE'], UK:['IE'], IT:['AT','CH','FR','SI'], LV:['EE','LT'], LI:['AT','CH'], LT:['LV','PL'], LU:['BE','DE','FR'], ME:['BA','HR','RS','MK'], MK:['BG','GR','ME','RS'], NL:['BE','DE'], NO:['FI','SE'], PL:['CZ','DE','LT','SK'], PT:['ES'], RO:['BG','HU','RS'], RS:['BA','BG','HR','HU','ME','MK','RO'], SK:['AT','CZ','HU','PL'], SI:['AT','HR','HU','IT'], ES:['AD','FR','PT'], SE:['DK','FI','NO'], CH:['AT','DE','FR','IT','LI'], TR:['BG','GR'] };
 function renderTrip() {
   const el = document.getElementById('cmp-body'); if (!el) return;
   const list = tripList();
   if (list.length < 2) { el.innerHTML = `<p class="empty">${t('cmpNoData')}</p>`; return; }
   if (!list.includes(trip.from)) trip.from = (centerCountry() && list.includes(centerCountry())) ? centerCountry() : (list.includes(myCountry) ? myCountry : list[0]);
   if (!list.includes(trip.to) || trip.to === trip.from) {
-    const nb = list.filter(c => c !== trip.from && CB[c] && CB[trip.from] && CB[c].intersects(CB[trip.from]));
+    const lb = LAND_BORDERS[trip.from] || [], nb0 = list.filter(c => lb.includes(c));   // real borders first: bounding boxes overlap for SE/LT, which a driver cannot cross
+    const nb = nb0.length ? nb0 : list.filter(c => c !== trip.from && CB[c] && CB[trip.from] && CB[c].intersects(CB[trip.from]));
     const pool = nb.length ? nb : list.filter(c => c !== trip.from);
     trip.to = pool.sort((a, b) => (tripPrice(a) ?? 9) - (tripPrice(b) ?? 9))[0];
   }
