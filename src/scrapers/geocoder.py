@@ -13,6 +13,7 @@ Rate limit: 1 request per second (Nominatim policy).
 import asyncio
 import json
 import os
+import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -21,7 +22,7 @@ import aiohttp
 NOMINATIM_URL  = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_UA   = "EuroFuelPrices/1.0 (https://eurofuelprices.com)"
 _DATA_DIR      = Path(__file__).parent.parent.parent / "data"
-GEOCODE_LIMIT  = 250   # max new Nominatim calls per country per scrape run
+NEGATIVE_TTL_S = 30 * 86400   # a "no such address" answer is retried after ~30 days
 
 # Custom domain first; falls back to the GitHub Pages project URL. This makes the cutover to the
 # custom domain self-healing — no code change/redeploy needed the moment DNS + the GitHub Pages
@@ -93,7 +94,7 @@ async def _load_cache(country_code: str, session: aiohttp.ClientSession) -> Opti
                 data = json.load(f)
             if isinstance(data, dict):
                 return data
-        except Exception:
+        except (OSError, ValueError):   # unreadable/corrupt local file: fall back to the Pages copy
             pass
 
     base = await resolve_pages_base(session)
@@ -169,6 +170,13 @@ async def _geocode_one(
         return None, None, False
 
 
+def _negative_expired(entry) -> bool:
+    """True for a cached "not found" that is old enough (or has no timestamp, or is malformed) to retry."""
+    if not isinstance(entry, dict) or entry.get("lat") is not None:
+        return not isinstance(entry, dict)
+    return time.time() - (entry.get("ts") or 0) > NEGATIVE_TTL_S
+
+
 # ── Main entry point ──────────────────────────────────────────────────────────
 
 async def apply_geocoding(
@@ -178,7 +186,7 @@ async def apply_geocoding(
     *,
     key_fn: Callable[[Dict], str],
     query_fn: Callable[[Dict], Tuple[str, str, str]],
-    limit: int = GEOCODE_LIMIT,
+    limit: int = 150,   # per-country cap; the process-wide GLOBAL_BUDGET is the binding limit
 ) -> None:
     """Geocode stations in-place that have lat=None.
 
@@ -198,7 +206,7 @@ async def apply_geocoding(
         if not k:
             continue
         entry = cache.get(k)
-        if entry and entry.get("lat") is not None:
+        if isinstance(entry, dict) and entry.get("lat") is not None:
             s["lat"] = entry["lat"]
             s["lon"] = entry["lon"]
 
@@ -207,7 +215,7 @@ async def apply_geocoding(
     to_geocode: List[Dict] = []
     for s in stations:
         k = key_fn(s)
-        if not k or s["lat"] is not None or k in cache or k in seen:
+        if not k or s["lat"] is not None or k in seen or (k in cache and not _negative_expired(cache[k])):
             continue
         seen.add(k)
         to_geocode.append(s)
@@ -228,6 +236,8 @@ async def apply_geocoding(
         lat, lon, definitive = await _geocode_one(session, city, street, postal, country_code)
         if definitive:
             cache[k] = {"lat": lat, "lon": lon}     # None/None = Nominatim says it does not exist
+            if lat is None:
+                cache[k]["ts"] = int(time.time())
         if lat is not None:
             s["lat"] = lat
             s["lon"] = lon

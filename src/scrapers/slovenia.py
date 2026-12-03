@@ -1,7 +1,8 @@
 import asyncio
 import aiohttp
 from typing import List, Dict, Any, Optional
-from .base import BaseScraper
+import zlib
+from .base import BaseScraper, cheapest_per_slot
 
 # Slovenia: mandatory fuel price reporting via goriva.si (Ministry-backed portal)
 # Working endpoint: /api/v1/search/ (public, no auth) — paginated DRF response
@@ -97,10 +98,7 @@ class SloveniaScraper(BaseScraper):
 
             prices_raw = item.get("prices") or {}
             prices = []
-            seen: set = set()
             for key, (ft, unit, octane) in _PRICE_MAP.items():
-                if (ft, octane) in seen:
-                    continue
                 val = prices_raw.get(key)
                 if val is None:
                     continue
@@ -113,7 +111,7 @@ class SloveniaScraper(BaseScraper):
                     dropped += 1
                     continue
                 prices.append(self.price_entry(ft, price, unit, octane=octane))
-                seen.add((ft, octane))
+            prices = cheapest_per_slot(prices)     # dizel/dizel-premium and 98/100 share a slot: keep the cheapest
 
             if not prices:
                 continue
@@ -127,7 +125,8 @@ class SloveniaScraper(BaseScraper):
                 lat = lon = None
 
             name = (item.get("name") or "").strip()
-            sid = item.get("pk") or len(stations)
+            # no source id: hash name+address so the id does not depend on list position
+            sid = item.get("pk") or zlib.crc32(f"{name}|{item.get('address')}".encode()).to_bytes(4, "big").hex()
 
             stations.append({
                 "id":         f"si_{sid}",
@@ -135,7 +134,7 @@ class SloveniaScraper(BaseScraper):
                 "name":       name,
                 "brand":      name,
                 "address":    (item.get("address") or "").strip(),
-                "city":       (item.get("zip_code") or "").strip(),
+                "city":       str(item.get("city") or item.get("zip_code") or "").strip(),
                 "lat":        lat,
                 "lon":        lon,
                 "source":     self.SOURCE,

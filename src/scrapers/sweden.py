@@ -187,12 +187,7 @@ class SwedenScraper(BaseScraper):
             else:
                 unmatched.append(p)
 
-        # Geocode the rest (cached across runs), then snap to a nearby OSM pin or keep as own pin
-        await _geo.apply_geocoding(
-            unmatched, "SE", self.session,
-            key_fn=lambda s: s.get("geo_key", ""),
-            query_fn=lambda s: (s["city"], s["street_q"], ""),
-        )
+        # (no geocoding step: bensinpriser rows carry no geo_key, so it was a no-op)
         osm_cells: Dict[Tuple[int, int], List[Dict]] = defaultdict(list)
         for s in osm_stations:
             osm_cells[(round(s["lat"] / 0.002), round(s["lon"] / 0.002))].append(s)

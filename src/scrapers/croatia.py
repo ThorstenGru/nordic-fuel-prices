@@ -1,6 +1,7 @@
 import aiohttp
 from typing import List, Dict, Any, Optional
-from .base import BaseScraper
+import zlib
+from .base import BaseScraper, cheapest_per_slot
 
 # Croatia: mandatory fuel price reporting via Ministry of Economy (MZOE)
 # Data published at the "GOR" (Gorivo/Fuel) portal: mzoe-gor.hr/data.json
@@ -96,7 +97,6 @@ class CroatiaScraper(BaseScraper):
                 continue
 
             prices = []
-            seen: set = set()
             for c in item.get("cjenici", []):
                 gid = c.get("gorivo_id")
                 if gid is None:
@@ -105,7 +105,7 @@ class CroatiaScraper(BaseScraper):
                 if vrsta_id is None:
                     continue
                 ft_info = _VRSTA_MAP.get(vrsta_id)
-                if not ft_info or (ft_info[0], ft_info[2]) in seen:
+                if not ft_info:
                     continue
                 try:
                     price = float(str(c.get("cijena", 0)).replace(",", "."))
@@ -113,16 +113,18 @@ class CroatiaScraper(BaseScraper):
                     continue
                 if price > 0:
                     prices.append(self.price_entry(ft_info[0], price, ft_info[1], octane=ft_info[2]))
-                    seen.add((ft_info[0], ft_info[2]))
+            prices = cheapest_per_slot(prices)     # variants (with/without additives, 98/100) share a slot: keep the cheapest
 
             if not prices:
                 continue
 
             lat, lon = self._coords(item)
             brand = (item.get("naziv") or item.get("brand") or "").strip()
+            # no source id: hash name+address so the id does not depend on list position
+            sid = item.get("id") or zlib.crc32(f"{brand}|{item.get('adresa')}|{item.get('mjesto')}".encode()).to_bytes(4, "big").hex()
 
             stations.append({
-                "id":         f"hr_{item.get('id', len(stations))}",
+                "id":         f"hr_{sid}",
                 "country":    "HR",
                 "name":       brand,
                 "brand":      brand,

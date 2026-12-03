@@ -9,51 +9,23 @@ Merge: delegated to merge_engine.merge_sources with a single 'aggregator' Source
 The scraper raises when ANWB fails.
 """
 
-import asyncio
-import collections
-import heapq
-from collections import defaultdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 
 import aiohttp
 
-from .base import BaseScraper, cheapest_per_slot, dist_m_flat, octane_of
-
-
-def _hav_km(a_lat, a_lon, b_lat, b_lon) -> float:
-    return dist_m_flat(a_lat, a_lon, b_lat, b_lon) / 1000.0
+from .base import BaseScraper, cheapest_per_slot, octane_of
 from ._anwb import ANWBScraper
 from merge_engine import MergeConfig, SourceResult, merge_sources
-
-GR_TZ = "Europe/Athens"
-UA = "EuroFuelPrices/1.0 (+https://eurofuelprices.com)"
 
 # fuelGR (athanasso/fuelGR-scraper) was REMOVED 2026-11-07: no licence, and the fuelGR app backend is closed to
 # third parties. Its code lives in git history only.
 # fuel-prices.eu serves the ministry's PREFECTURE AVERAGES as "station prices" for Greece (verified
 # 2026-10-07: 219 Attica stations share 2.182/2.14/1.038 = Attica average). Such prices are dropped.
-AVG_REPEAT_MIN = 8   # prefecture-average detector: same (fuel, price, ts) on >= 8 stations
-FPEU_URL = "https://www.fuel-prices.eu/live/api.php"
-
-FPEU_MAX_REQUESTS = 55          # hard limit of the service is 120 station requests per hour per IP
-FPEU_SLEEP_S = 1.2
-FPEU_MAX_RADIUS_KM = 50.0       # server-side cap
-FPEU_PAGE_LIMIT = 100           # server-side cap per call
-
 SOURCE_LABEL = {"fpeu": "fuel-prices.eu", "anwb": "anwb.nl"}
 
-# plausible EUR bands per fuel type (litre; CNG per kg)
-BANDS = {"E5": (0.9, 3.2), "DIESEL": (0.9, 3.2), "LPG": (0.4, 1.6), "CNG": (0.5, 3.0)}
 LAT_RANGE, LON_RANGE = (34.5, 42.0), (19.0, 30.0)
 
-FPEU_MAP = {"sp95": ("E5", "L"), "diesel": ("DIESEL", "L"), "gpl": ("LPG", "L"), "lpg": ("LPG", "L"),
-            "cng": ("CNG", "kg")}
-
 SOURCE_STRING = "anwb.nl (ANWB POI API)"
-
-# last-resort planning centres if no source delivered coordinates (Athens, Thessaloniki, Patras, ...)
-FALLBACK_CENTRES = [(37.98, 23.73), (40.64, 22.94), (38.25, 21.73), (35.34, 25.14), (39.66, 20.85),
-                    (39.64, 22.42), (35.51, 24.02), (36.43, 28.22), (39.62, 19.92), (37.08, 22.42)]
 
 def _in_greece(lat, lon) -> bool:
     return (isinstance(lat, (int, float)) and isinstance(lon, (int, float))
@@ -133,13 +105,3 @@ class GreeceScraper(BaseScraper):
             s["prices"] = cheapest_per_slot(s["prices"])   # one price per octane bucket (95 / 98+): keep the lower
         return out
 
-    # ── helpers / merge ──────────────────────────────────────────────────────
-
-    @staticmethod
-    def _ok_price(fuel_type: str, val: Any) -> Optional[float]:
-        try:
-            v = float(val)
-        except (TypeError, ValueError):
-            return None
-        lo, hi = BANDS.get(fuel_type, (0.4, 4.5))
-        return v if lo <= v <= hi else None

@@ -291,6 +291,10 @@ class DenmarkScraper(BaseScraper):
                     prices.append(self.price_entry(ft, price, "L", updated_at=p.get("priceChangeDate"), tz=DK_TZ,
                                                    octane=95 if ft in ("E10", "E5") else None))
 
+            diesel = [p for p in prices if p["fuel_type"] == "DIESEL"]   # "Diesel" and "Diesel Extra" share the slot: keep the lower
+            if len(diesel) > 1:
+                low = min(diesel, key=lambda p: p["price"])
+                prices = [p for p in prices if p["fuel_type"] != "DIESEL"] + [low]
             if not prices:
                 continue
 

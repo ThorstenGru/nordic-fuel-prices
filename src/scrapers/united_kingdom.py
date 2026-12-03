@@ -29,6 +29,7 @@ SDV (premium diesel) is not published: the site only has one DIESEL class (B7).
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
+import statistics
 from typing import Any, Dict, List, Optional
 
 from merge_engine import MergeConfig, SourceResult, merge_sources
@@ -89,6 +90,7 @@ class UnitedKingdomScraper(ANWBScraper):
             print(f"[GB] {name}: stale/undated feed ({data.get('last_updated')}) skipped")
             return res([], False, f"stale/undated feed ({data.get('last_updated')})")
         by_id: Dict[str, Dict[str, Any]] = {}
+        seen_pence: List[float] = []
         for s in data.get("stations") or []:
             try:
                 loc = s.get("location") or {}
@@ -105,6 +107,7 @@ class UnitedKingdomScraper(ANWBScraper):
                     continue
                 if pence <= 0:
                     continue
+                seen_pence.append(pence)
                 prices.append(self.price_entry(ft, round(pence / 100.0, 3), "L", ts,
                                                octane=_FUEL_OCTANE.get(ft)))
             site = str(s.get("site_id") or f"{lat:.5f}_{lon:.5f}")
@@ -122,6 +125,9 @@ class UnitedKingdomScraper(ANWBScraper):
                 "confidence": 0.90,
                 "prices": prices,
             }
+        if seen_pence and statistics.median(seen_pence) < 20:   # pence/litre are ~100-250; ~1.5 means the feed switched to pounds
+            print(f"[GB] {name}: median price {statistics.median(seen_pence)} looks like pounds, not pence - feed rejected")
+            return res([], False, "prices not in pence")
         print(f"[GB] {name}: {len(by_id)} stations, last_updated {data.get('last_updated')}")
         return res(list(by_id.values()))
 

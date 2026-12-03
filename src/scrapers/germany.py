@@ -286,7 +286,7 @@ class GermanyScraper(BaseScraper):
         self.max_req = _num("TANKERKOENIG_MAX_REQ", 400, int)
         self.concurrency = _num("TANKERKOENIG_CONCURRENCY", 4, int)
         self.budget_s = _num("TANKERKOENIG_BUDGET_S", 420, float)
-        self.scraper_timeout_s = _num("SCRAPER_TIMEOUT_S", 900, float)   # same default as main.py
+        self.scraper_timeout_s = _num("SCRAPER_TIMEOUT_S", 600, float)   # keep equal to SCRAPER_TIMEOUT_S in main.py (default 600)
         # injectable for tests
         self._sleep = asyncio.sleep
         self._clock = time.monotonic
