@@ -198,6 +198,15 @@ class Bot(unittest.TestCase):
         self.assertIn("Another town? Just comment it.", g.replies[0][1])             # keeps the conversation going
         self.assertEqual(g.likes, ["c1", "c2"])                                      # the Page likes what it reads, never its own comment, once
 
+    def test_daily_reply_cap_counts_replied_rows_of_today(self):
+        self.log.write_text("date,format,key,post_id\n2026-11-21,local-ask,local-ask,123_456\n", encoding="utf-8")
+        rows = "".join(f"x{i},2026-11-22,replied\n" for i in range(fb_bot.MAX_REPLIES_PER_DAY - 1)) + "y,2026-11-21,replied\nz,2026-11-22,no-match\n"
+        fb_bot.REPLIED.write_text("comment_id,date,outcome\n" + rows, encoding="utf-8")
+        self.assertEqual(fb_bot.replied_on(date(2026, 11, 22)), fb_bot.MAX_REPLIES_PER_DAY - 1)
+        g = Graph([{"id": "c1", "message": "Hamburg, Germany", "from": {"id": "42"}}, {"id": "c2", "message": "Hamburg", "from": {"id": "43"}}])
+        fb_bot.run_replies(False, g, fetch, date(2026, 11, 22))
+        self.assertEqual([r[0] for r in g.replies], ["c1"])                          # one left of today's budget, the second waits for tomorrow
+
     def test_every_recent_post_is_read_not_only_the_saturday_ask(self):
         self.log.write_text("date,format,key,post_id\n2026-11-21,weekly-video,2026-W46,777\n2026-11-10,ranking,europe,555\n", encoding="utf-8")
         seen = []

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOG = fb_daily.LOG
 REPLIED = ROOT / "docs" / "facebook" / "replied.csv"
 MAX_REPLIES = 15
+MAX_REPLIES_PER_DAY = 60        # all runs of one day together (replied.csv rows of today); commenters are not stored, so there is no per-person cap
 MAX_LIKES = 40                  # per hourly run
 LOG_FIELDS = ["date", "format", "key", "post_id"]
 
@@ -53,6 +54,13 @@ def read_replied() -> set:
         return set()
     with REPLIED.open(encoding="utf-8", newline="") as f:
         return {r["comment_id"] for r in csv.DictReader(f)}
+
+
+def replied_on(day) -> int:
+    if not REPLIED.exists():
+        return 0
+    with REPLIED.open(encoding="utf-8", newline="") as f:
+        return sum(1 for r in csv.DictReader(f) if r.get("outcome") == "replied" and r.get("date") == day.isoformat())
 
 
 def append_replied(comment_id: str, outcome: str):
@@ -121,6 +129,7 @@ def run_replies(dry: bool, graph=fb_graph, fetch=fb_daily.fetch, today=None) -> 
         print("fb_bot: no recent post to read comments on")
         return 0
     graph.verify_page(pid, tok)
+    budget = min(MAX_REPLIES, MAX_REPLIES_PER_DAY - replied_on(today))
     done, sent, cache, likes = read_replied(), 0, {}, 0      # one download per country file per run, not one per comment
     for post in asks:
         for cm in graph.get_comments(post["post_id"], tok):
@@ -135,7 +144,7 @@ def run_replies(dry: bool, graph=fb_graph, fetch=fb_daily.fetch, today=None) -> 
                 if not dry:
                     append_replied(cid, "no-match")
                 continue
-            if sent >= MAX_REPLIES:
+            if sent >= budget:
                 return 0
             print(f"fb_bot: reply to {cid}: {text[:80]}...")
             if not dry:
