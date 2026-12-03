@@ -9,7 +9,7 @@ The old route through henrikhjelm.se ended in 2026-11 (its author stopped it). T
 Joined on the station page link, so the stations come with coordinates and need no geocoding.
 
 Politeness: honest user agent, one request at a time with a pause before each, a page cap, the site's own freshness rule (a price counts for 3 days),
-and a stop at the first sign of "too many requests" (HTTP 429: the run ends, the other sources carry on). About 190 requests a run (95 only);
+and a stop at the first sign of "too many requests" (HTTP 429: the run ends, the other sources carry on). About 210 requests a run (95 and 98);
 the scraper that calls this runs every 3 hours.
 """
 import asyncio
@@ -23,12 +23,12 @@ import aiohttp
 BASE = "https://bensinpriser.nu"
 UA = {"User-Agent": "EuroFuelPrices/2.0 (+https://eurofuelprices.com; non-commercial)", "Accept-Language": "sv,en;q=0.5"}
 # site fuel -> (our fuel type, unit, octane)
-FUELS = {"95": ("E10", "L", 95), "diesel": ("DIESEL", "L", None)}
-TIER_KEY = {"95": "price95", "diesel": "priceDiesel"}   # key of the overview's price tier; 0 = no current price
+FUELS = {"95": ("E10", "L", 95), "98": ("E5", "L", 98), "diesel": ("DIESEL", "L", None)}
+TIER_KEY = {"95": "price95", "98": "price98", "diesel": "priceDiesel"}   # key of the overview's price tier; 0 = no current price
 MAX_PAGES = 8            # the biggest commune has 26 priced stations (2 pages); the cap only stops a runaway loop
 DELAY_S = 1.0            # pause before every request
 CONCURRENCY = 1          # one request at a time: with three at once the site answered 429 (too many requests)
-ACTIVE_FUELS = ("95",)   # diesel stays with ANWB, whose diesel list prices follow the chains (95 is the one that lagged); add "diesel" to read it here too
+ACTIVE_FUELS = ("95", "98")   # 98 adds about 16 communes (the only Swedish 98 source: ANWB 98 is hidden by the guard); diesel stays with ANWB, whose diesel list prices follow the chains (95 is the one that lagged); add "diesel" to read it here too
 MAX_AGE = timedelta(days=3)   # the site's own rule: a price is current for at most 3 days
 PRICE_MIN, PRICE_MAX = 8.0, 45.0   # SEK per litre, plausibility band
 

@@ -51,6 +51,13 @@ class BuildStations(unittest.TestCase):
         self.assertTrue(next(p for p in st["prices"] if p["fuel_type"] == "E10")["octane"] == 95)
         self.assertEqual(st["prices"][0]["updated_at"][:10], "2026-11-29")   # start of the stated day, never fresher than it is
 
+    def test_98_rows_become_e5_with_octane_98_and_communes_come_from_price98(self):
+        (st,) = b.build_stations({"98": b.parse_rows(row(p="19,89"))}, self.IDX, entry, self.TODAY)
+        self.assertEqual([(p["fuel_type"], p["octane"], p["price"]) for p in st["prices"]], [("E5", 98, 19.89)])
+        idx = {"/s/1": {"county_link": "c", "commune_link": "k", "tiers": {"price98": 19.9}},
+               "/s/2": {"county_link": "c", "commune_link": "j", "tiers": {"price95": 18.0, "price98": 0}}}
+        self.assertEqual(b.communes_with_price(idx, "98"), [("c", "k")])
+
     def test_price_older_than_three_days_or_out_of_band_or_from_the_future_is_dropped(self):
         rows = b.parse_rows(row(dt="27/11-26") + row(link="/station/b", p="3,10") + row(link="/station/c", p="99,00") + row(link="/station/d", dt="05/12-26"))
         self.assertEqual(self.build(rows), [])
@@ -75,7 +82,7 @@ class Politeness(unittest.TestCase):
     def test_one_request_at_a_time_and_a_pause_and_no_diesel_by_default(self):
         self.assertEqual(b.CONCURRENCY, 1)
         self.assertGreaterEqual(b.DELAY_S, 1.0)
-        self.assertEqual(b.ACTIVE_FUELS, ("95",))
+        self.assertEqual(b.ACTIVE_FUELS, ("95", "98"))
 
     def test_a_429_ends_the_run(self):
         class Resp:
