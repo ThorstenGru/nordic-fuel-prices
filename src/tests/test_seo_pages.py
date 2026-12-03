@@ -222,3 +222,25 @@ class History(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TownGrace(unittest.TestCase):
+    """C-13: a town that stops qualifying keeps its page for GRACE_DAYS, then falls to the redirect stub."""
+    def town(self, name, rows=1, slug=None):
+        t = {"name": name, "rows": [({"id": i}, 0) for i in range(rows)], "display": name}
+        if slug:
+            t["slug"] = slug
+        return t
+
+    def test_grace_window(self):
+        ok, thin = self.town("Kiruna", 3, "kiruna"), self.town("Arvidsjaur", 1)
+        kept, st = sp.apply_grace([ok], [ok, thin], {"arvidsjaur": "2026-12-01"}, "2026-12-03", "sv")
+        self.assertEqual([t["slug"] for t in kept], ["kiruna", "arvidsjaur"])
+        self.assertEqual(st, {"kiruna": "2026-12-03", "arvidsjaur": "2026-12-01"})   # graced town keeps its old date
+        kept, st = sp.apply_grace([ok], [ok, thin], {"arvidsjaur": "2026-11-25"}, "2026-12-03", "sv")   # 8 days: over
+        self.assertEqual([t["slug"] for t in kept], ["kiruna"])
+        self.assertNotIn("arvidsjaur", st)
+        kept, _ = sp.apply_grace([ok], [ok, self.town("Nowhere", 0)], {"nowhere": "2026-12-02"}, "2026-12-03", "sv")   # no station left: nothing to show
+        self.assertEqual(len(kept), 1)
+        kept, _ = sp.apply_grace([ok], [ok, thin], {"arvidsjaur": "junk"}, "2026-12-03", "sv")
+        self.assertEqual(len(kept), 1)

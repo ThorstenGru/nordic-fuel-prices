@@ -78,6 +78,22 @@ _REZULTATE_RE = re.compile(r"var rezultate\s*=\s*JSON\.parse\('(\[.*?\])'\)", re
 _TOKEN_RE = re.compile(r"locationTokenPayload\s*=\s*(\{.*?\})\s*;?\s*\n", re.DOTALL)
 
 
+def stalest_counties(counties: List[str], stations, n: int) -> List[str]:
+    """The n counties refreshed longest ago (never refreshed first, ties in list order). Stateless rotation: the carried-over stations remember their
+    county and when they were last seen, so a skipped run or a wall-clock cut-off just means those counties come first next time."""
+    last: Dict[str, datetime] = {}
+    for st in stations:
+        try:
+            seen = datetime.fromisoformat(str(st.get("seen_at")))
+        except ValueError:
+            continue
+        c = st.get("county")
+        if c in counties and (c not in last or seen > last[c]):
+            last[c] = seen
+    floor = datetime.min.replace(tzinfo=timezone.utc)
+    return [c for _, _, c in sorted((last.get(c, floor).astimezone(timezone.utc), i, c) for i, c in enumerate(counties))][:n]
+
+
 def expire_carried_fuels(stations, cutoff) -> int:
     """A fuel price that vanishes at peco-online (the pump stopped selling it) is carried over from the previous file with its old time. The station's
     other fuels keep refreshing it, so only the fuel's own time can retire it: drop peco prices not refreshed since `cutoff`. Official prices carry
@@ -160,8 +176,7 @@ class RomaniaScraper(BaseScraper):
         self.SOURCE = {"peco": "peco-online.ro", "official": OFFICIAL_SOURCE,
                        "both": f"{OFFICIAL_SOURCE} + peco-online.ro"}[mode]
         slot = int(time.time() // (self.REFRESH_MINUTES * 60))
-        cycle = slot % self.NSLICES
-        counties = _COUNTIES[cycle::self.NSLICES] if mode != "official" else []
+        counties = stalest_counties(_COUNTIES, stations_by_key.values(), -(-len(_COUNTIES) // self.NSLICES)) if mode != "official" else []
         t0 = time.monotonic()
         done = 0
         for county in counties:
@@ -189,6 +204,7 @@ class RomaniaScraper(BaseScraper):
                         }
                     st["_prices"][ft] = (price, unit)       # refreshed value replaces the old one
                     st["seen_at"] = now_iso
+                    st["county"] = county
                 await asyncio.sleep(_PACE_S)   # bursts get throttled -> JSON.parse('null')
             done += 1
         if mode != "peco":   # after the peco pass, so an official station replaces a peco one at the same place
@@ -197,7 +213,7 @@ class RomaniaScraper(BaseScraper):
             found = await MonitorulSource(self.session, budget=budget).fetch(known, slot)
             self._merge_official(stations_by_key, found, now_iso)
         if mode != "official":
-            print(f"[RO] slice {cycle + 1}/{self.NSLICES}: {done}/{len(counties)} counties refreshed, "
+            print(f"[RO] stalest slice: {done}/{len(counties)} counties refreshed, "
               f"{n_prev} stations carried over")
 
         # Convert to final format. A station that has not been seen at the source for MAX_CARRY_DAYS (closed, or no longer reporting) is dropped;

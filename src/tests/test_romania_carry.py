@@ -42,3 +42,15 @@ class CarryOver(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StalestCounties(unittest.TestCase):
+    def test_never_seen_first_then_oldest_and_junk_ignored(self):
+        from scrapers.romania import stalest_counties
+        sts = [{"county": "B", "seen_at": "2026-12-03T10:00:00+00:00"}, {"county": "B", "seen_at": "2026-12-01T10:00:00+00:00"},
+               {"county": "C", "seen_at": "2026-12-02T10:00:00+00:00"}, {"county": "X", "seen_at": "2026-12-01T00:00:00+00:00"},
+               {"county": "A", "seen_at": "junk"}, {"seen_at": "2026-12-03T00:00:00+00:00"}]
+        # A never usable (junk date) -> first; then D never seen (list order after A); C (12-02) before B (newest 12-03)
+        self.assertEqual(stalest_counties(["A", "B", "C", "D"], sts, 3), ["A", "D", "C"])
+        self.assertEqual(stalest_counties(["A", "B"], [], 5), ["A", "B"])
+

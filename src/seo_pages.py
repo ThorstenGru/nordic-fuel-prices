@@ -47,6 +47,7 @@ SITE = "https://eurofuelprices.com"
 FACEBOOK = "https://www.facebook.com/eurofuelprices"
 
 MIN_STATIONS = 3          # below this a town page would be thin content -> no page
+GRACE_DAYS = 7            # a town that stops qualifying keeps its page this long (if it still has a station), so pages do not flap to a redirect stub and back
 ASSIGN_RADIUS_KM = 12     # places mode: a station belongs to the nearest centre within this radius
 CITY_SPREAD_KM = 25       # city mode: same-name stations further than this from the median are another town
 NEARBY_PRICED_KM = 50     # fallback radius for "nearest priced stations"
@@ -613,6 +614,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
     trend = load_trend(cc)
     today_s = now.date().isoformat()
     towns = towns_from_places(stations, cc) if cfg["mode"] == "places" else towns_from_city(stations, lang)
+    all_towns = towns
     towns = [t for t in towns if len(t["rows"]) >= MIN_STATIONS]
     priced_all = [(s, t) for t in towns for s, _ in t["rows"] if has_price(s, now, cfg)]
     if cfg["fallback_nearby"]:
@@ -623,6 +625,8 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
         print(f"seo_pages[{cc}]: no eligible towns - skipped")
         return None
     assign_slugs(towns, lang, x["near"])
+    ok_dates = load_town_state(cc)
+    towns, ok_dates = apply_grace(towns, all_towns, ok_dates, today_s, lang)
     town_of = {s["id"]: t["name"] for t in towns for s, _ in t["rows"]}
 
     out = DATA_DIR / cc
@@ -751,6 +755,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
     cutoff = sorted({d for h in trend_out.values() for d in h})[-TREND_DAYS:]
     (out / "trend.json").write_text(json.dumps({"v": 1, "d": {k: {d: v for d, v in h.items() if d in cutoff} for k, h in trend_out.items()}},
                                                separators=(",", ":")), encoding="utf-8")
+    (out / "towns.json").write_text(json.dumps(ok_dates, sort_keys=True, separators=(",", ":")), encoding="utf-8")
     retire_missing(cc, out, hub_url)
     write_sitemap(DATA_DIR / f"sitemap-{cc}.xml", urls)
     print(f"seo_pages[{cc}]: {len(urls) - 1} town pages + hub ({len(priced_all)} priced stations)")
@@ -777,6 +782,40 @@ def _prev_json(url: str) -> Optional[str]:
             time.sleep(2 * (attempt + 1))
     print(f"seo_pages: could not read {url} after 3 tries (redirect pages for retired towns may be incomplete this run)")
     return None
+
+
+def load_town_state(cc: str) -> Dict[str, str]:
+    """{slug: date the town last qualified on}, from the file published yesterday; empty on the first run or an unreadable file."""
+    body = _prev_json(f"{TREND_BASE}/{cc}/towns.json") if TREND_BASE else None
+    try:
+        d = json.loads(body) if body else {}
+    except ValueError:
+        d = {}
+    return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(d, dict) else {}
+
+
+def apply_grace(towns: List[Town], all_towns: List[Town], ok_dates: Dict[str, str], today_s: str, lang: str) -> Tuple[List[Town], Dict[str, str]]:
+    """Qualifying towns stamp today. A town that qualified within GRACE_DAYS and still has at least one station keeps its page (slug = plain name slug,
+    only when no qualifying town already uses it). Returns the towns to build and the new state (graced towns keep their old date, so the grace ends)."""
+    from datetime import date as _date
+    today = _date.fromisoformat(today_s)
+    state = {t["slug"]: today_s for t in towns}
+    used = set(state)
+    for t in all_towns:
+        if t in towns or not t["rows"]:
+            continue
+        slug = slugify(t["name"], lang) or "ort"
+        try:
+            age = (today - _date.fromisoformat(ok_dates.get(slug, ""))).days
+        except ValueError:
+            continue
+        if slug in used or not 0 <= age <= GRACE_DAYS:
+            continue
+        t["slug"], t["display"] = slug, t["name"]
+        towns = towns + [t]
+        state[slug] = ok_dates[slug]
+        used.add(slug)
+    return towns, state
 
 
 def retire_missing(cc: str, out: Path, hub_url: str) -> None:
