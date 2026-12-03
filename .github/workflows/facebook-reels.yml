@@ -41,7 +41,7 @@ jobs:
 
       - name: Install Pillow and ffmpeg
         run: |
-          pip install Pillow==11.1.0
+          pip install Pillow==13.0.0   # same version as requirements.txt
           command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core)
 
       - name: Render and post the Reel

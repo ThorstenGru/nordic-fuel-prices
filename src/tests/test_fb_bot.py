@@ -162,6 +162,30 @@ class Bot(unittest.TestCase):
         self.assertEqual(len(g.posts), 1)
         self.assertIn("123_456", self.log.read_text(encoding="utf-8"))
 
+    def test_i12_a_post_already_on_the_page_is_logged_not_repeated(self):
+        class G(Graph):
+            def photo_posted_on(self, pid, tok, day):
+                return "123_777" if day == "2026-11-20" else ""
+        g = G()
+        orig = fb_daily.build
+        fb_daily.build = lambda today, out, audience=None, download=True, force=None, nolink=False: (
+            {"text": "hello", "image_url": "https://x/y.png", "format": "feature", "key": "k", "date": today.isoformat()})
+        try:
+            fb_bot.run_post(False, g, date(2026, 11, 20))
+            self.assertEqual(g.posts, [])                                  # nothing new posted
+            self.assertIn("123_777", self.log.read_text(encoding="utf-8"))  # the log row that was lost is back
+            fb_bot.run_post(False, g, date(2026, 11, 21))                  # another day: posts normally
+        finally:
+            fb_daily.build = orig
+        self.assertEqual(len(g.posts), 1)
+
+    def test_i12_feed_check_only_counts_todays_photo_posts(self):
+        feed = {"data": [{"id": "a", "created_time": "2026-11-20T16:00:05+0000", "status_type": "added_video"},
+                         {"id": "b", "created_time": "2026-11-19T16:00:05+0000", "status_type": "added_photos"},
+                         {"id": "c", "created_time": "2026-11-20T16:01:00+0000", "status_type": "added_photos"}]}
+        self.assertEqual(fb_graph.photo_posted_on("1", "t", "2026-11-20", call_fn=lambda *a, **k: feed), "c")
+        self.assertEqual(fb_graph.photo_posted_on("1", "t", "2026-11-18", call_fn=lambda *a, **k: feed), "")
+
     def test_replies_once_per_comment_and_never_to_the_page(self):
         self.log.write_text("date,format,key,post_id\n2026-11-21,local-ask,local-ask,123_456\n", encoding="utf-8")
         g = Graph([{"id": "c1", "message": "Hamburg, Germany", "from": {"id": "42"}},

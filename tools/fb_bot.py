@@ -92,7 +92,17 @@ def run_post(dry: bool, graph=fb_graph, today=None, force=None, nolink=False) ->
     print(f"fb_bot: {res['format']} / {res['key']}\n{res['text']}")
     if dry:
         return 0
-    post_id =graph.post_photo(pid, tok, res["text"], res["image_url"])
+    if not force:   # a one-off forced format is meant to be an extra post
+        try:
+            existing = graph.photo_posted_on(pid, tok, today.isoformat())
+        except Exception as e:  # noqa: BLE001 - the check is a safety net: if it cannot run, post as before
+            existing = ""
+            print(f"fb_bot: could not check the Page feed ({type(e).__name__}); posting")
+        if existing:
+            append_log({**res, "post_id": existing})
+            print(f"fb_bot: the Page already has a photo post today ({existing}); logged it, not posting again")
+            return 0
+    post_id = graph.post_photo(pid, tok, res["text"], res["image_url"])
     append_log({**res, "post_id": post_id})
     print(f"fb_bot: posted {post_id}")
     return 0

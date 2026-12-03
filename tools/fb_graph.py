@@ -128,6 +128,16 @@ def recent_posts(page_id: str, token: str, limit: int = 50, call_fn=call) -> lis
     return r.get("data", [])
 
 
+def photo_posted_on(page_id: str, token: str, day_iso: str, call_fn=call) -> str:
+    """Id of a photo post the Page made on `day_iso` (UTC), or "". The daily post is a photo; Reels and the weekly video are videos, so they
+    never count. Lets the bot see its own post when the log row got lost (cancelled job, failed push) instead of posting a second time."""
+    r = call_fn("GET", f"{page_id}/posts", token, {"fields": "id,created_time,status_type", "limit": "10"})
+    for p in r.get("data", []):
+        if p.get("status_type") == "added_photos" and str(p.get("created_time", ""))[:10] == day_iso:
+            return str(p.get("id", ""))
+    return ""
+
+
 def get_comments(object_id: str, token: str, call_fn=call) -> list:
     r = call_fn("GET", f"{object_id}/comments", token, {"fields": "id,message,from,created_time", "limit": "100", "filter": "stream"})
     return r.get("data", [])
