@@ -6434,6 +6434,7 @@ async function loadCC(cc, opts) {
     data[cc] = j.stations || [];
     metaOf[cc] = j.meta || {};
     loaded.add(cc);
+    loading.delete(cc);   // before onNewData(): its "loading is done, rebuild the list" test never passed for a big country, leaving the list on its empty first render
     prepStations(data[cc]);
     for (const k in _qCache) if (k.startsWith(cc + '|')) delete _qCache[k];
     delete _cs[cc];
