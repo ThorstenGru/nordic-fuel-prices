@@ -5099,6 +5099,14 @@ Object.assign(I18N.es, { mcMissConsEv:'consumo de gasolina de un coche de gasoli
 Object.assign(I18N.nl, { mcMissConsEv:'benzineverbruik van een vergelijkbare benzineauto' });
 Object.assign(I18N.it, { mcMissConsEv:'consumo di benzina di un’auto a benzina comparabile' });
 const mcMissTxt = k => t(k === 'Cons' && car.type === 'ev' ? 'mcMissConsEv' : 'mcMiss' + k);
+// Fuel with stations but no trusted price (e.g. 98 octane priced below 95 by one source)
+Object.assign(I18N.en, { fuelNoTrust:"{n} stations list this fuel, but none of the prices passed our plausibility check, so no price is shown." });
+Object.assign(I18N.de, { fuelNoTrust:"{n} Tankstellen führen diesen Kraftstoff, aber keiner der Preise hat unsere Plausibilitätsprüfung bestanden, daher wird kein Preis angezeigt." });
+Object.assign(I18N.sv, { fuelNoTrust:"{n} stationer anger det här bränslet, men inget av priserna klarade vår trovärdighetskontroll, så inget pris visas." });
+Object.assign(I18N.fr, { fuelNoTrust:"{n} stations proposent ce carburant, mais aucun des prix n’a passé notre contrôle de plausibilité : aucun prix n’est affiché." });
+Object.assign(I18N.es, { fuelNoTrust:"{n} estaciones indican este combustible, pero ninguno de los precios superó nuestra comprobación de plausibilidad, así que no se muestra ningún precio." });
+Object.assign(I18N.nl, { fuelNoTrust:"{n} tankstations vermelden deze brandstof, maar geen van de prijzen kwam door onze plausibiliteitscontrole, dus er wordt geen prijs getoond." });
+Object.assign(I18N.it, { fuelNoTrust:"{n} distributori indicano questo carburante, ma nessun prezzo ha superato il nostro controllo di plausibilità, quindi non viene mostrato alcun prezzo." });
 function t(key, vars) {
   let s = (I18N[lang] && I18N[lang][key]) ?? I18N.en[key] ?? key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m);   // one pass with a function: '$&' or '{n}' inside a value is never re-read as a pattern or a placeholder
@@ -6582,6 +6590,7 @@ function setFuel(chipEl, val, noSave) {
   $id('chip-more')?.classList.toggle('on', ['HVO100', 'E85', 'LPG', 'CNG'].includes(val));
   ['mobFuel'].forEach(id => { const e=document.getElementById(id); if(e) e.value=val; });
   applyFilters();
+  ctyNote(centerCountry());
 }
 
 function applyFilters() {
@@ -7280,6 +7289,11 @@ function ctyNote(cc) {
   const when = String(m.newest_price_at || m.fetched_at || '').slice(0, 10);
   if (m.status === 'stale' && when) h += `<div class="stale">${esc(t('staleCty', { c: CNAMES[cc] || cc, d: when }))}</div>`;
   if (m.station_count >= 50 && m.priced_count > 0 && m.priced_count / m.station_count < 0.7) h += `<div><b>${esc(CNAMES[cc] || cc)}</b>: ${esc(t('covLow', { p: Math.round(100 * m.priced_count / m.station_count), n: m.station_count }))}</div>`;   // locations-only countries (0 priced) have their own wording
+  if (fFuel && data[cc]) {   // stations list this fuel but every price failed the plausibility check: say why the map shows no tags
+    let n = 0, ok = false;
+    for (const s of data[cc]) if ((s.prices || []).some(p => inFuel(p, fFuel))) { n++; if (minOf(s, fFuel)) { ok = true; break; } }
+    if (n >= 5 && !ok) h += `<div><b>${esc(CNAMES[cc] || cc)}</b>: ${esc(t('fuelNoTrust', { n }))}</div>`;
+  }
   if (Array.isArray(m.source_gap)) for (const g of m.source_gap) {
     if (!g || (g.fuel !== 'p95' && g.fuel !== 'diesel') || typeof g.median_pct !== 'number' || !isFinite(g.median_pct) || !(g.n > 0) || !g.primary || !g.other) continue;
     h += `<div>${esc(t('gapLine', { f: t(g.fuel === 'p95' ? 'gapP95' : 'gapDiesel'), n: g.n, o: g.other, p: g.primary, x: (g.median_pct > 0 ? '+' : '') + (+g.median_pct).toFixed(1) + '%' }))}</div>`;
