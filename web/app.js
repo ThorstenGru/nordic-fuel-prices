@@ -5953,13 +5953,17 @@ function declutter() {
   const els = mc.querySelectorAll(mc.classList.contains('hide-prices') ? '.mk.reg .lbl' : '.mk .lbl');
   els.forEach(e => e.classList.remove('off'));
   const rects = Array.from(els, e => e.getBoundingClientRect());
-  const kept = [], order = rects.map((_, i) => i);
-  const bi = Array.prototype.findIndex.call(els, e => e.parentNode.classList.contains('best'));
+  // Map chrome (buttons, peek card, chips, tab bar) and the screen edge are obstacles too: a tag under a button or half cut off is noise.
+  const kept = [...mc.ownerDocument.querySelectorAll('#rcol > *, #peek:not([hidden]), #chips, #tabbar, #brandbar')]
+    .map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  const mr = mc.getBoundingClientRect(), order = rects.map((_, i) => i);
+  const bi =Array.prototype.findIndex.call(els, e => e.parentNode.classList.contains('best'));
   if (bi > 0) { order.splice(bi, 1); order.unshift(bi); }
   for (const i of order) {
     const r = rects[i];
     if (!r.width) continue;
-    let hit = false;
+    let hit = r.left < mr.left || r.right > mr.right || r.top < mr.top || r.bottom > mr.bottom;
+    if (hit) { els[i].classList.add('off'); continue; }
     for (const k of kept) { if (r.left < k.right + 2 && r.right + 2 > k.left && r.top < k.bottom + 1 && r.bottom + 1 > k.top) { hit = true; break; } }
     if (hit) els[i].classList.add('off'); else kept.push(r);
   }
