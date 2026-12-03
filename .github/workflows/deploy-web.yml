@@ -5,6 +5,7 @@ name: EuroFuelPrices — Deploy Web
 # without waiting for the next scrape (which also re-publishes web/ every ~15 min).
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
