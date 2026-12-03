@@ -348,8 +348,8 @@ async function load() {
 
 function render(meta, health) {
   const countries = meta.countries || [];
-  const total = meta.total_stations || 0;
-  const totalPriced = meta.total_priced != null ? meta.total_priced : countries.reduce((s, c) => s + (c.priced_count || 0), 0);
+  const total = Number(meta.total_stations) || 0;   // numbers from meta.json go into innerHTML: always coerce
+  const totalPriced = meta.total_priced != null ? Number(meta.total_priced) || 0 : countries.reduce((s, c) => s + (Number(c.priced_count) || 0), 0);
   const fetchedAt = meta.fetched_at;
   const states = countries.map(countryState);
   const count = (s) => states.filter(x => x === s).length;
@@ -380,7 +380,7 @@ function render(meta, health) {
   const order = { failed: 0, stale: 1, warn: 2, nodata: 3, live: 4 };
   const idx = countries.map((c, i) => i).sort((a, b) =>
     (order[states[a]] - order[states[b]]) || (countries[b].station_count - countries[a].station_count));
-  const maxN = Math.max(1, ...countries.map(c => c.station_count || 0));
+  const maxN = Math.max(1, ...countries.map(c => Number(c.station_count) || 0));
   document.getElementById('tableHint').textContent =
     `${total.toLocaleString()} stations · ${totalPriced.toLocaleString()} priced` +
     (health && health.run_seconds != null ? ` · run took ${Math.round(health.run_seconds)}s` : '');
@@ -391,13 +391,13 @@ function render(meta, health) {
     const h = (health && health.countries && health.countries[c.country]) || {};
     const err = c.last_error || h.error || '';
     const trCls = (st === 'failed' || st === 'stale') ? ' class="fail"' : st === 'warn' ? ' class="warn"' : '';
-    const ts = c.with_timestamp_pct != null ? c.with_timestamp_pct : 0;
+    const ts = Number(c.with_timestamp_pct) || 0;
     const priceAge = c.newest_price_at
       ? `${ago(c.newest_price_at)}<br><span style="color:var(--t3);font-size:0.62rem">${ts}% have source time</span>`
       : `<span style="color:var(--amber)">no source timestamp</span><br><span style="color:var(--t3);font-size:0.62rem">pulled by us ${ago(c.fetched_at)}</span>`;
     return `<tr${trCls}>
       <td style="white-space:nowrap">${FLAGS[c.country]||''} <strong>${esc(c.country)}</strong></td>
-      <td>${barHtml(c.station_count || 0, c.priced_count || 0, maxN)}<div style="font-size:0.62rem;color:var(--t3)">${(c.priced_count||0).toLocaleString()} priced</div></td>
+      <td>${barHtml(Number(c.station_count) || 0, Number(c.priced_count) || 0, maxN)}<div style="font-size:0.62rem;color:var(--t3)">${(Number(c.priced_count)||0).toLocaleString()} priced</div></td>
       <td style="max-width:230px;font-size:0.72rem;color:var(--t2)"><span class="src-chip ${gi.chip}">${gi.txt}</span><br><span style="font-size:0.66rem">${esc((c.source||'').split('(')[0].trim())}</span></td>
       <td style="white-space:nowrap;font-size:0.72rem;color:var(--t2)">${priceAge}</td>
       <td style="white-space:nowrap;font-size:0.72rem;color:var(--t2)">${ago(c.fetched_at)}</td>

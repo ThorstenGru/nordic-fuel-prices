@@ -12,6 +12,7 @@ export function judge(meta, nowMs) {
   const t = Date.parse(meta.fetched_at);
   if (!isFinite(t)) return { ok: false, ageMin: null, why: 'meta.json has no valid fetched_at' };
   const ageMin = Math.round((nowMs - t) / 60000);
+  if (ageMin < -5) return { ok: false, ageMin, why: 'meta.json fetched_at lies in the future (clock or file error)' };   // 5 min of clock skew is fine
   return ageMin > STALE_MIN ? { ok: false, ageMin, why: `no new price data for ${(ageMin / 60).toFixed(1)} h` } : { ok: true, ageMin, why: 'fresh' };
 }
 
@@ -56,7 +57,9 @@ async function watchSet(env, key, list, nowMs, title, okTitle, note) {
 }
 
 async function push(env, title, body, tags) {
-  await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, { method: 'POST', body, headers: { Title: title, Tags: tags, Priority: tags === 'rotating_light' ? 'high' : 'default' } });
+  if (!env.NTFY_TOPIC) throw new Error('NTFY_TOPIC secret is not set');   // never post to the public ntfy.sh/undefined
+  const r = await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, { method: 'POST', body, headers: { Title: title, Tags: tags, Priority: tags === 'rotating_light' ? 'high' : 'default' } });
+  if (!r.ok) throw new Error('ntfy push failed: HTTP ' + r.status);
 }
 
 export async function check(env, nowMs = Date.now()) {

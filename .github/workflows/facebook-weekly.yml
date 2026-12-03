@@ -18,7 +18,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: facebook-bot
@@ -27,6 +27,9 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
     timeout-minutes: 15
     steps:
       - name: Checkout main
@@ -74,4 +77,16 @@ jobs:
             ok=0
             for i in 1 2 3; do if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi; sleep 5; done
             if [ "$ok" != 1 ]; then echo "::error::the log row could not be saved - the next run may post again"; exit 1; fi
+          fi
+
+      - name: Alert on failure (one open issue per workflow; later failures add nothing until it is closed)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          T: "Workflow failed: ${{ github.workflow }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$(gh issue list --state open --search "$T in:title" --json number,title --jq '.[] | select(.title == env.T) | .number')" ]; then
+            gh issue create --title "$T" --body "A run failed: $RUN_URL"
           fi

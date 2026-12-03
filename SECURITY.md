@@ -10,7 +10,7 @@ Useful details: what you found, the URL or file, how to reproduce it, and what y
 You will get an answer as soon as possible; this is a one-person project, so please allow a few days.
 
 ## Scope
-- The website and its API routes (`/api/route`, `/api/fac`, `/api/poll`)
+- The website and its API routes (`/api/route`, `/api/fac`, `/api/poll`, `/api/stats`, and the proxied `/open-data/*` files)
 - The code and workflows in this repository
 
 Not in scope: weaknesses of third-party data sources or services (for example the sites we read prices from), and automated scanner output without a demonstrated impact.

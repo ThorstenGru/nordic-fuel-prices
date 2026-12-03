@@ -47,4 +47,13 @@ meta = cn(400); await check(env, T3); meta = { ...cn(400), ...at(5, T3 + 30 * 60
 meta = { ...cn(100), ...at(5, T3 + 60 * 60000) }; await check(env, T3 + 60 * 60000); assert.equal(pushes.length, 0);                                           // first sighting: wait
 meta = { ...cn(100), ...at(5, T3 + 90 * 60000) }; await check(env, T3 + 90 * 60000); assert.equal(pushes.length, 1); assert.match(pushes[0], /lost stations/);
 meta = { ...cn(390), ...at(5, T3 + 120 * 60000) }; await check(env, T3 + 120 * 60000); assert.equal(pushes.length, 2); assert.match(pushes[1], /recovered/);
+// a fetched_at in the future is not "fresh"; 5 min of skew is tolerated
+assert.equal(judge(at(-30), NOW).ok, false);
+assert.equal(judge(at(-3), NOW).ok, true);
+// push(): no topic means no request at all; a failed push throws
+{ const calls = []; const f0 = globalThis.fetch; globalThis.fetch = async u => (calls.push(u), new Response('x', { status: 500 }));
+  meta = at(400); const e2 = { STATE: env.STATE };
+  await assert.rejects(check(e2, NOW), /NTFY_TOPIC/); assert.equal(calls.some(u => u.startsWith('https://ntfy.sh/')), false);
+  await assert.rejects(check({ ...e2, NTFY_TOPIC: 't' }, NOW), /HTTP 500/);
+  globalThis.fetch = f0; }
 console.log('test_watchdog: all passed');

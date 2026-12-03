@@ -96,6 +96,11 @@ globalThis.fetch = async (u) => { seen.push(String(u).split('/')[2]); return new
 assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); await Promise.all(pending);
 const calls = seen.length; assert.equal(calls, 5);
 assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); assert.equal(seen.length, calls);   // guard: no new upstream calls
+// every mirror attempt counts against the shared upstream ceiling: with 117 used, the pre-check makes 118 and the 2nd and 3rd mirror 119 and 120, the 4th is refused
+store.clear(); pending.length = 0; seen.length = 0;
+store.set('https://eurofuelprices.com/api/route/ug/all/' + Math.floor(Date.now() / 60000), '117');
+assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).status, 502); await Promise.all(pending);
+assert.equal(seen.length, 3);
 // /open-data/*: always fetched under a 10-minute cache key, never older than that, served with a short max-age
 {
   const urls = []; globalThis.fetch = async (u) => { urls.push(String(u)); return new Response('a,b', { status: 200, headers: { age: '40000', 'cache-control': 'max-age=14400' } }); };
@@ -103,6 +108,10 @@ assert.equal((await w.fetch(new Request(furl, { headers: sameSite }), {}, ctx)).
   assert.equal(od.status, 200); assert.equal(await od.text(), 'a,b');
   assert.match(urls[0], /national-averages\.csv\?_=\d+$/); assert.equal(od.headers.get('cache-control'), 'public, max-age=600'); assert.equal(od.headers.get('age'), null);
   assert.equal((await w.fetch(new Request('https://eurofuelprices.com/open-data/x.csv', { method: 'POST' }), {}, ctx)).status, 405);
+  urls.length = 0; await w.fetch(new Request('https://eurofuelprices.com/open-data/national-averages.csv?bust=123&_=9'), {}, ctx);
+  assert.match(urls[0], /national-averages\.csv\?_=\d+$/); assert.ok(!urls[0].includes('bust'));   // visitor's query string is dropped
+  globalThis.fetch = async () => new Response('nope', { status: 404 });
+  assert.equal((await w.fetch(new Request('https://eurofuelprices.com/open-data/missing.csv'), {}, ctx)).headers.get('cache-control'), 'no-store');   // errors are not cached
 }
 // counters: only whitelisted names, POST only, same-origin only, one upsert each
 const dbCalls = []; const env2 = { DB: { prepare: sql => ({ bind: (...a) => ({ run: async () => { dbCalls.push([sql.split(' ')[2], ...a]); } }) }) } };
@@ -135,6 +144,10 @@ assert.equal((await getStats({})).status, 401); assert.equal((await getStats({ A
 const okRes = await getStats({ Authorization: 'Bearer secret-token' }); assert.equal(okRes.status, 200);
 const okBody = await okRes.json(); assert.equal(okBody.events[0].name, 'visit'); assert.equal(okBody.poll[0].a, 'route');
 assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/stats', { headers: { Authorization: 'Bearer x' } }), { DB: sdb.DB }, ctx)).status, 401);   // no secret set: always closed
+assert.equal((await getStats({ Authorization: 'Bearer secret-token-longer' })).status, 401);   // different length: still a plain 401
+store.clear(); let st; for (let i = 0; i < 11; i++) st = await getStats({ Authorization: 'Bearer wrong-token' });
+assert.equal(st.status, 429);                                                                   // guessing is throttled before the token check
+store.clear();
 store.clear(); let last2; for (let i = 0; i < 41; i++) last2 = await post('e=nearby_used');
 assert.equal(last2.status, 429);
 // the old Where-to-charge page is gone: its origin and its events are refused

@@ -83,10 +83,13 @@ export async function tally(req, env, now = Date.now()) {
 
 // Read-only export of the counters for the weekly usage report (GET /api/stats?days=N, header Authorization: Bearer <STATS_TOKEN>, a Worker secret).
 // Nothing personal is in these tables, but the endpoint is closed anyway so that nobody can hammer the database.
-function safeEq(a, b) { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+async function safeEq(a, b) {   // compare SHA-256 digests: constant length, so no early return on a length mismatch
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
 export async function stats(req, env, now = Date.now()) {
   const tok = env.STATS_TOKEN || '';
-  if (!tok || !safeEq(req.headers.get('Authorization') || '', 'Bearer ' + tok)) return json({ error: 'auth' }, 401);
+  if (!tok || !(await safeEq(req.headers.get('Authorization') || '', 'Bearer ' + tok))) return json({ error: 'auth' }, 401);
   const days = Math.min(Math.max(parseInt(new URL(req.url).searchParams.get('days'), 10) || 90, 1), 400);
   const since = new Date(now - days * 864e5).toISOString().slice(0, 10);
   const ev = await env.DB.prepare('SELECT day, name, n FROM events WHERE day >= ? ORDER BY day, name').bind(since).all();
@@ -132,8 +135,9 @@ async function facility(req, ctx) {
   // The mirrors are often at capacity. The search keeps going after the browser was answered (waitUntil) and fills the cache, so the browser's retry button finds it.
   const tried = [];   // what each mirror said: returned with the 502 so a failure can be diagnosed without log access
   const work = (async () => {
-    for (const m of OVERPASS) {
+    for (const [i, m] of OVERPASS.entries()) {
       try {
+        if (i && await overLimit(req, Date.now(), UP_MAX, 'ug', 'all')) { tried.push('upstream limit'); break; }   // the check above counted mirror 1; every further mirror is one more upstream call
         const r = await fetch(m, { method: 'POST', body: 'data=' + encodeURIComponent(f.q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'eurofuelprices.com facilities proxy' }, signal: AbortSignal.timeout(6000) });
         if (!r.ok) { tried.push(new URL(m).host + ' ' + r.status); continue; }
         const text = await r.text();
@@ -156,15 +160,18 @@ async function facility(req, ctx) {
 // /open-data/*: Cloudflare kept serving a CSV that was 11 hours old (zone cache outlives the file's own max-age, and our token cannot purge). The Worker asks for the file under a key that changes every 10 minutes, so the copy is never older than that.
 async function openData(req) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method', { status: 405 });
-  const o = new URL(req.url); o.searchParams.set('_', String(Math.floor(Date.now() / 600000)));
+  const o = new URL(new URL(req.url).pathname, req.url); o.searchParams.set('_', String(Math.floor(Date.now() / 600000)));   // path only: a visitor's own query string never reaches the origin
   const r = await fetch(o.toString(), { method: req.method });
-  const h = new Headers(r.headers); h.set('cache-control', 'public, max-age=600'); h.delete('age');
+  const h = new Headers(r.headers); h.set('cache-control', r.ok ? 'public, max-age=600' : 'no-store'); h.delete('age');
   return new Response(r.body, { status: r.status, headers: h });
 }
 export default {
   async fetch(req, env, ctx) {
     if (new URL(req.url).pathname.startsWith('/open-data/')) return openData(req);
-    if (new URL(req.url).pathname.startsWith('/api/stats')) return req.method === 'GET' ? stats(req, env) : json({ error: 'method' }, 405);
+    if (new URL(req.url).pathname.startsWith('/api/stats')) {
+      if (req.method !== 'GET') return json({ error: 'method' }, 405);
+      return (await overLimit(req, Date.now(), 10, 'st')) ? json({ error: 'rate' }, 429, { 'retry-after': '60' }) : stats(req, env);   // throttle before the token check: guessing is capped per visitor and minute
+    }
     const poll = new URL(req.url).pathname.startsWith('/api/poll');
     if (req.method !== (poll ? 'POST' : 'GET')) return json({ error: 'method' }, 405);
     const from = req.headers.get('Origin') || req.headers.get('Referer') || '';

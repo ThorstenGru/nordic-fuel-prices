@@ -22,13 +22,14 @@ on:
         default: ""
 
 permissions:
-  contents: write
-  pages: write
-  actions: write
+  contents: read
 
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the gh-pages deploy step
+      issues: write     # failure alert
     # 100 = normal run (about 20) + two ChargeFinder crawls at their 40 min budget each (src/chargefinder.py), so the Deploy step is always reached
     timeout-minutes: 100
     concurrency:
@@ -38,6 +39,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          persist-credentials: false   # the deploy step brings its own token
 
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.3.0
@@ -46,7 +49,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyflakes==3.2.0
+        run: pip install -r requirements.txt -r requirements-ci.txt
 
       - name: Guards that block the scrape and deploy (broken page, stale data versions, shrink guard, undefined name)
         run: |
@@ -129,7 +132,7 @@ jobs:
           CHARGEFINDER_KEY: ${{ secrets.CHARGEFINDER_KEY }}
           FORCE_REFRESH: ${{ inputs.force && '1' || '0' }}
           ALLOW_SHRINK: ${{ inputs.allow_shrink }}
-        run: pip install cryptography==44.0.2 && python src/chargefinder.py
+        run: python src/chargefinder.py
 
       - name: Keep last good ev_*.json if this run produced none
         continue-on-error: true
@@ -138,8 +141,10 @@ jobs:
             test -f data/ev_$cc.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/ev_$cc.json -o data/ev_$cc.json || rm -f data/ev_$cc.json
           done
 
-      - name: Copy web files to data dir
-        run: cp -r web/* data/
+      - name: Copy web files to data dir (cp web/* skips dot-folders, so .well-known is copied by name)
+        run: |
+          cp -r web/* data/
+          cp -r web/.well-known data/
 
       - name: EU Weekly Oil Bulletin price history (data/wob_history.json; downloads the 4.5 MB workbook at most every 6 days; never fails the run)
         continue-on-error: true
@@ -191,7 +196,21 @@ jobs:
           GSC_SA_KEY: ${{ secrets.GSC_SA_KEY }}
         run: python src/gsc_submit.py
 
+      - name: Alert on failure (one open issue per workflow; later failures add nothing until it is closed)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          T: "Workflow failed: ${{ github.workflow }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$(gh issue list --state open --search "$T in:title" --json number,title --jq '.[] | select(.title == env.T) | .number')" ]; then
+            gh issue create --title "$T" --body "A run failed: $RUN_URL"
+          fi
+
   chain:
+    permissions:
+      actions: write   # gh workflow run
     # Keeps the cadence close to 15 minutes regardless of GitHub's cron delays.
     needs: scrape
     if: always() && github.event_name != 'pull_request'

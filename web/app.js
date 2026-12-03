@@ -8075,45 +8075,6 @@ function kommunFind() {
   say('kmWait'); navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude), () => say('kmDenied'), { timeout: 12000 });
 }
 
-// ── Import from Where-to-charge: its page links here with #wtc=<base64url JSON>. Nothing is applied before the driver taps Import; the fragment never leaves the device ──
-let _wtc = null;
-function wtcPeek() {
-  try {
-    const m = /^#wtc=([A-Za-z0-9_-]{1,20000})$/.exec(location.hash); if (!m) return null;
-    const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), j = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
-    return mcWtc(j) ? j : null;
-  } catch (_) { return null; }
-}
-function wtcRender(done) {
-  const el = $id('wtc-import'); if (!el) return;
-  if (!_wtc && !done) { el.hidden = true; return; }
-  el.hidden = false;
-  el.innerHTML = done ? `<p class="ev-note"><b>${esc(t('wtcDone'))}</b></p>`
-    : `<h3 class="mc-h">${esc(t('wtcTitle'))}</h3><p class="ev-note">${esc(t('wtcBody'))}</p><div class="lang-row"><button type="button" class="mc-btn" data-on-click="wtcApply()">${esc(t('wtcImport'))}</button><button type="button" class="btn-line" data-on-click="wtcSkip()">${esc(t('wtcSkip'))}</button></div>`;
-}
-function wtcClean() { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} _wtc = null; }
-function wtcSkip() { wtcClean(); wtcRender(); }
-function wtcApply() {
-  const m = mcWtc(_wtc); if (!m) { wtcSkip(); return; }
-  vehLoad();
-  const t0 = Date.now(), iv = setInterval(() => {
-    if (!_veh && Date.now() - t0 < 8000) return;
-    clearInterval(iv);
-    if (m.vehId && _veh && _veh.by[m.vehId]) vehPick(m.vehId);
-    carSet('type', m.type);
-    for (const [k, v] of Object.entries(m.car)) if (v != null) car[k] = v;
-    car.kwhBasis = 'wall'; delete car.eff;
-    if (m.home != null) { car.elec = m.home; car.elecCur = 'SEK'; }
-    for (const [k, v] of Object.entries(m.ev)) if (v != null) ev[k] = v;
-    if (m.log.length) { const d = todayStr(); xlog = m.log.map(x => ({ ...x, d })); store.set('efp_log', xlog); }
-    tf = tfClean({ ...tf, area: m.area || tf.area, transfer: m.grid != null ? m.grid / 100 : tf.transfer, tax: m.taxRed ? 0.264 : 0.36 }); store.set('efp_tariff', tf);
-    store.set('efp_car', car); store.set('efp_ev', ev);
-    const fin = () => { const f = $id('tf-form'); if (f) f._k = null; wtcClean(); carInit(); evAll(); wtcRender(true); };
-    if (m.komm) fetch('kommun.json').then(r => r.ok ? r.json() : null).then(d => { const k = d && d.k.find(x => x.c === m.komm); if (k) { xkom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; store.set('efp_kommun', xkom); } }).catch(() => {}).then(fin);
-    else fin();
-  }, 200);
-}
-
 // Step 4: next days exact, 12 months as an estimate, marginal price against petrol
 function opSel(i) { ev.fcm = +i; store.set('efp_ev', ev); evAll(); $id('op-b' + i)?.focus(); }
 function opRender() {
@@ -10548,10 +10509,9 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
 // ════════════════════════════════════════════════════
 (async () => {
   applyStaticI18n(); applyTheme(); curUi();
-  _wtc = wtcPeek(); typeSync();
+  typeSync();
   // desktop (list and map are already side by side) goes straight to the map; the start screen is for phones, where it hides nothing useful
-  try { if (!_wtc && !DESK.matches && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!_wtc && !DESK.matches) showStart(); }
-  if (_wtc) { goTab('charge'); wtcRender(); }
+  try { if (!DESK.matches && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!DESK.matches) showStart(); }
   metaReady = fetchMeta();
   await Promise.race([metaReady, _sleep(2500)]);
   setFuel(null, fFuel, true); carInit();
@@ -10712,7 +10672,7 @@ const ACT = {
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
   runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
   setWorthKey, shareStation, showFavs, spZone, startGo, startSearch, tankPick, tfReset, tfSet, tfUse, tmpAllow, tmpMode, tmpPosUpdate, tmpSetT,
-  toggleColorBy, toggleFac, toggleFav, toggleMore, tripLive, tripSet, tripStep, tripToggleVia, typePick, vehBuild, vehPick, wtcApply, wtcSkip, xlogAdd,
+  toggleColorBy, toggleFac, toggleFav, toggleMore, tripLive, tripSet, tripStep, tripToggleVia, typePick, vehBuild, vehPick, xlogAdd,
   xlogDel, xlogUse,
 };
 const _actCache = new Map();

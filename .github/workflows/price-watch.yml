@@ -11,8 +11,11 @@ permissions:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          persist-credentials: false
       - name: Check the price pages
         id: watch
         continue-on-error: true
@@ -24,7 +27,7 @@ jobs:
         run: |
           if [ -z "$(gh issue list --state open --label price-watch --json number --jq '.[0].number')" ]; then
             gh label create price-watch --description "Charging list prices changed" --color e08a00 || true
-            gh issue create --label price-watch --title "Charging list prices changed or unreadable" --body "$(printf 'The weekly price watch found a difference. Re-check the operator pages by hand, then update XT_PUBLIC in web/index.html and tools/wtc/price_watch.py.\n\n```\n%s\n```\n' "$(cat watch.txt)")"
+            gh issue create --label price-watch --title "Charging list prices changed or unreadable" --body "$(printf 'The weekly price watch found a difference. Re-check the operator pages by hand, then update XT_PUBLIC in web/index.html and tools/wtc/price_watch.py.\n\n~~~~~~~~\n%s\n~~~~~~~~\n' "$(tr -d '`~<>' < watch.txt | head -c 4000)")"
           else
             echo "an issue is already open"
           fi
