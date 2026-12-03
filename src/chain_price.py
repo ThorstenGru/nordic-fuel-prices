@@ -14,6 +14,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from plausibility import octane_int
+
 MIN_STATIONS = 15
 MIN_SHARE = 0.5
 
@@ -22,7 +24,7 @@ def _bucket(p: Dict) -> Optional[str]:
     ft = p.get("fuel_type")
     if ft == "DIESEL":
         return "D"
-    if ft in ("95", "E5", "E10") and int(p.get("octane") or 95) == 95:
+    if ft in ("95", "E5", "E10") and octane_int(p.get("octane"), 95) == 95:
         return "P"
     return None
 

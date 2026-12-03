@@ -112,3 +112,18 @@ class StaleLow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OctaneInt(unittest.TestCase):
+    """C-5: a label such as "95+" must not raise (it froze a whole country on stale data)."""
+    def test_labels(self):
+        from plausibility import octane_int
+        self.assertEqual([octane_int(x, 95) for x in (None, "", 95, "98", "95+", 95.5, "E5", "RON 100")], [95, 95, 95, 98, 95, 95, 95, 95])
+        self.assertEqual(octane_int("x"), 0)
+
+    def test_callers_survive_a_text_octane(self):
+        import chain_price, source_gap, data_checks
+        p = {"fuel_type": "E5", "octane": "95+", "price": 1.7}
+        self.assertEqual(chain_price._bucket(p), "P"); self.assertEqual(source_gap._bucket(p), "p95")
+        data_checks._sig({"prices": [p, {"fuel_type": "E5", "octane": 98, "price": 1.8}]})   # mixed str/int sorts
+        data_checks.quality_report([{"id": "a", "prices": [p]}])

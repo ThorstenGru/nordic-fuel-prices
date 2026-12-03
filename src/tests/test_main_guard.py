@@ -24,12 +24,12 @@ class Bad:
 class RunOneGuard(unittest.TestCase):
     def test_bad_data_fails_one_country_not_the_run(self):
         async def none(*a, **k):
-            return None
+            return None, True
 
         async def base(*a, **k):
             return "x"
 
-        with mock.patch.object(main, "fetch_json", none), mock.patch.object(main, "resolve_pages_base", base), \
+        with mock.patch.object(main, "fetch_prev_json", none), mock.patch.object(main, "resolve_pages_base", base), \
                 mock.patch.object(main, "OUTPUT_DIR", Path(tempfile.mkdtemp())):
             r = asyncio.run(main.run_one(Bad, None, {}))
         self.assertEqual(r["meta"]["status"], "failed")
@@ -57,13 +57,13 @@ def good_scraper(n, price=1.8, error=None):
 
 def run_one_with(scraper, old=None, prev_meta=None, allow=()):
     async def fj(*a, **k):
-        return old
+        return old, True
 
     async def base(*a, **k):
         return "x"
 
     out = Path(tempfile.mkdtemp())
-    with mock.patch.object(main, "fetch_json", fj), mock.patch.object(main, "resolve_pages_base", base),             mock.patch.object(main, "OUTPUT_DIR", out), mock.patch.object(main, "ALLOW_SHRINK", set(allow)), mock.patch.object(main, "FORCE_REFRESH", True):
+    with mock.patch.object(main, "fetch_prev_json", fj), mock.patch.object(main, "resolve_pages_base", base),             mock.patch.object(main, "OUTPUT_DIR", out), mock.patch.object(main, "ALLOW_SHRINK", set(allow)), mock.patch.object(main, "FORCE_REFRESH", True):
         r = asyncio.run(main.run_one(scraper, None, prev_meta or {}))
     return r, json.loads((out / "xx.json").read_text(encoding="utf-8"))
 
@@ -227,3 +227,75 @@ class FxBlock(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewFixes(unittest.TestCase):
+    """2026-12-03 backend review: C-2, C-3, C-4."""
+    OLD = {"meta": {"currency": "EUR", "station_count": 30, "priced_count": 30, "fetched_at": "2026-10-01T00:00:00+00:00"},
+           "stations": [st(i) for i in range(30)]}
+
+    def _run(self, scraper, fp, inner=None):
+        async def base(*a, **k):
+            return "x"
+        out = Path(tempfile.mkdtemp())
+        patches = [mock.patch.object(main, "fetch_prev_json", fp), mock.patch.object(main, "resolve_pages_base", base),
+                   mock.patch.object(main, "OUTPUT_DIR", out), mock.patch.object(main, "FORCE_REFRESH", True)]
+        if inner:
+            patches.append(mock.patch.object(main, "_run_one", inner))
+        for pt in patches:
+            pt.start()
+        try:
+            r = asyncio.run(main.run_one(scraper, None, {}))
+        finally:
+            mock.patch.stopall()
+        return r, out
+
+    def test_c3_unexpected_error_keeps_last_good_and_does_not_raise(self):
+        async def boom(*a, **k):
+            raise KeyError("meta")
+
+        async def fp(*a, **k):
+            return self.OLD, True
+        r, out = self._run(good_scraper(0), fp, boom)
+        f = json.loads((out / "xx.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["meta"]["status"], "stale"); self.assertEqual(len(f["stations"]), 30)
+        self.assertIn("KeyError", f["meta"]["last_error"]); self.assertFalse(r["prev_unknown"])
+
+    def test_c2_unreadable_last_good_is_not_published_as_failed(self):
+        async def fp(*a, **k):
+            return None, False
+        r, out = self._run(good_scraper(0, error="boom"), fp)
+        self.assertTrue(r["prev_unknown"])
+
+    def test_c2_clean_404_is_an_ordinary_first_failure(self):
+        async def fp(*a, **k):
+            return None, True
+        r, out = self._run(good_scraper(0, error="boom"), fp)
+        self.assertEqual(r["meta"]["status"], "failed"); self.assertFalse(r["prev_unknown"])
+
+    def test_c2_run_all_stops_when_a_country_is_unknown(self):
+        async def base(*a, **k):
+            return "x"
+
+        async def fp(*a, **k):
+            return {}, True
+
+        async def ro(sc, session, pm):
+            return {"cc": "XX", "meta": {"status": "failed", "station_count": 0, "currency": "EUR"}, "health": {}, "prev_unknown": True}
+        with mock.patch.object(main, "resolve_pages_base", base), mock.patch.object(main, "fetch_prev_json", fp),                 mock.patch.object(main, "run_one", ro), mock.patch.object(main, "ALL_SCRAPERS", [1]),                 mock.patch.object(main, "OUTPUT_DIR", Path(tempfile.mkdtemp())):
+            with self.assertRaises(SystemExit) as e:
+                asyncio.run(main.run_all())
+        self.assertEqual(e.exception.code, 1)
+
+    def test_c4_nan_and_infinity_prices_are_dropped(self):
+        out, dropped = main.clean_stations([{"id": "n", "country": "DE", "lat": 50, "lon": 10, "prices": [
+            {"fuel_type": "DIESEL", "price": float("nan"), "currency": "XXX"}, {"fuel_type": "DIESEL", "price": float("inf"), "currency": "XXX"}]}])
+        self.assertEqual(out[0]["prices"], []); self.assertEqual(dropped["price_unparsable"], 2)
+
+    def test_c3_write_json_is_atomic_and_strict(self):
+        d = Path(tempfile.mkdtemp()); f = d / "a.json"
+        main.write_json(f, {"a": 1})
+        with self.assertRaises(ValueError):
+            main.write_json(f, {"a": float("nan")})
+        self.assertEqual(json.loads(f.read_text(encoding="utf-8")), {"a": 1})   # the good file survives
+        self.assertEqual(sorted(p.name for p in d.iterdir()), ["a.json"])        # no leftover temp file after success

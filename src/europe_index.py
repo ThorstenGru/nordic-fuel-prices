@@ -17,6 +17,8 @@ import csv
 import io
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -87,14 +89,23 @@ def eligible(meta: Dict[str, Any], now: datetime) -> Dict[str, Dict[str, Dict[st
     return out
 
 
-def load_history() -> List[Dict[str, Any]]:
-    try:
-        with urllib.request.urlopen(HISTORY_URL, timeout=20) as r:
-            h = json.loads(r.read().decode("utf-8"))
-        return h if isinstance(h, list) else []
-    except Exception as e:   # first run, offline test, 404: start empty
-        print(f"europe_index: no history ({type(e).__name__})")
-        return []
+def load_history() -> Optional[List[Dict[str, Any]]]:
+    """Published history. [] when there is none yet (404); None when the read failed, so the caller
+    keeps the previous page instead of overwriting up to 400 days of history with one snapshot."""
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(HISTORY_URL, timeout=20) as r:
+                h = json.loads(r.read().decode("utf-8"))
+            return h if isinstance(h, list) else None
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return []
+            print(f"europe_index: history HTTP {e.code} (try {attempt + 1})")
+        except Exception as e:
+            print(f"europe_index: history {type(e).__name__} (try {attempt + 1})")
+        if attempt < 2:
+            time.sleep(2)
+    return None
 
 
 def update_history(hist: List[Dict[str, Any]], elig: Dict[str, Any], today: str) -> List[Dict[str, Any]]:
@@ -467,7 +478,11 @@ def main(data_dir: Path = DATA_DIR) -> int:
         print(f"europe_index: only {len(elig)} eligible countries - skipped (keeps the previous page)")
         return 0
     today, updated = now.date().isoformat(), now.strftime("%Y-%m-%d %H:%M")
-    hist = update_history(load_history(), elig, today)
+    prev_hist = load_history()
+    if prev_hist is None:
+        print("europe_index: history unreadable - skipped (keeps the previous page and history)")
+        return 0
+    hist = update_history(prev_hist, elig, today)
     write(data_dir / "index_history.json", json.dumps(hist, separators=(",", ":")))
 
     lo = min(((v["p95"]["median"], cc) for cc, v in elig.items() if "p95" in v), default=None)

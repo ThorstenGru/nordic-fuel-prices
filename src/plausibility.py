@@ -25,6 +25,7 @@ country, so "far from the country median" is meaningless for them.
 """
 from __future__ import annotations
 
+import re
 import statistics
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -43,13 +44,20 @@ MIN_RATIO_STATIONS = 30
 DEVIATION_MIN = 0.10            # ...and the culprit must itself be at least this far from its group median
 
 
+def octane_int(value: Any, default: int = 0) -> int:
+    """Octane as int. Sources send 95, "95", "95+" or 95.5; a label that is not a number gives `default`
+    instead of raising (one odd label must not freeze a whole country on stale data)."""
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        m = re.match(r"\s*(\d{2,3})", str(value))
+        return int(m.group(1)) if m else default
+
+
 def fuel_group(p: Dict[str, Any]) -> Optional[str]:
     ft = p.get("fuel_type")
     if ft in ("E10", "E5", "95", "98"):
-        try:
-            o = int(p.get("octane") or 0)
-        except (TypeError, ValueError):
-            o = 0
+        o = octane_int(p.get("octane"))
         return "P98" if (o >= 97 or ft == "98") else "P95"
     return ft
 

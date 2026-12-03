@@ -1,6 +1,6 @@
 // Run: node tools/test_route_worker.mjs   (needs Node 18+)
 import assert from 'node:assert/strict';
-import w, { normalise, facQuery, tally, EVENTS, POLL, DIMS, stats } from '../worker/route/index.mjs';
+import w, { validFac, validRoute, normalise, facQuery, tally, EVENTS, POLL, DIMS, stats } from '../worker/route/index.mjs';
 
 const ok = { locations: [{ lat: 55.6049, lon: 13.0038 }, { lat: 53.5511, lon: 9.9937 }], alternates: 2 };
 const n = normalise(JSON.stringify(ok));
@@ -22,7 +22,7 @@ assert.equal(Object.keys(normalise(JSON.stringify({ ...ok, costing: 'bus', date_
 // fetch handler with a fake cache and a fake upstream
 const store = new Map(); let upstream = 0, mode = 'ok';
 globalThis.caches = { default: { match: async k => store.get(k.url) && new Response(store.get(k.url)), put: async (k, r) => { store.set(k.url, await r.text()); }, delete: async k => store.delete(k.url) } };
-globalThis.fetch = async () => { upstream++; return mode === 'ok' ? new Response('{"trip":{"status":0}}') : new Response('x', { status: 500 }); };
+globalThis.fetch = async () => { upstream++; return mode === 'ok' ? new Response('{"trip":{"status":0,"legs":[{"shape":"abc"}]}}') : new Response('x', { status: 500 }); };
 const pending = []; const ctx = { waitUntil: p => pending.push(p) };
 const call = (h, url) => w.fetch(new Request(url, { headers: h }), {}, ctx);
 const url = 'https://eurofuelprices.com/api/route?json=' + encodeURIComponent(JSON.stringify(ok));
@@ -147,3 +147,13 @@ const failing = { DB: { prepare: () => ({ bind: () => ({ run: async () => { thro
 assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/poll?e=visit', { method: 'POST', headers: { Origin: 'https://eurofuelprices.com' } }), failing, ctx)).status, 204);
 assert.equal((await w.fetch(new Request('https://eurofuelprices.com/api/poll?e=nope', { method: 'POST', headers: { Origin: 'https://eurofuelprices.com' } }), failing, ctx)).status, 400);   // bad names are still refused
 console.log('test_route_worker: all passed');
+
+// I-6: only well-formed upstream bodies are cached
+assert.equal(validFac('{"elements":[{"id":1}]}'), 'full');
+assert.equal(validFac('{"elements":[]}'), 'empty');
+assert.equal(validFac('{"elements":[],"remark":"runtime error: Query timed out"}'), null);   // Overpass timeout is not "no facilities"
+assert.equal(validFac('{"error":"x"}'), null); assert.equal(validFac('nope'), null); assert.equal(validFac('null'), null);
+assert.equal(validRoute('{"trip":{"legs":[{"shape":"abc"}]}}'), true);
+assert.equal(validRoute('{"trip":{"status":0}}'), false); assert.equal(validRoute('{"error":"x"}'), false); assert.equal(validRoute('{"trip":{"legs":[{"shape":""}]}}'), false);
+assert.equal(validRoute('x'.repeat(2e6 + 1)), false);
+console.log('validFac/validRoute ok');

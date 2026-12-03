@@ -12,6 +12,7 @@ Reliability rules (the product lives on its data):
 
 import asyncio
 import json
+import math
 import os
 import sys
 import time
@@ -103,6 +104,9 @@ def clean_stations(stations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]]
             try:
                 val = float(p.get("price"))
             except (TypeError, ValueError):
+                dropped["price_unparsable"] += 1
+                continue
+            if not math.isfinite(val):   # NaN/inf pass every band test below and would publish invalid JSON
                 dropped["price_unparsable"] += 1
                 continue
             band = PRICE_BANDS.get(p.get("currency", ""))
@@ -234,13 +238,51 @@ async def fetch_json(session: aiohttp.ClientSession, url: str, timeout: int = 60
 
 
 def write_json(path: Path, obj: Any) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    """Atomic (temp file + replace) and strict (no NaN/Infinity): a crash never leaves half a file."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)   # the data dir is published as is: no stray .tmp
+        raise
 
 
 # ── per-country run ──────────────────────────────────────────────────────────
 
 async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[str, Dict]) -> Dict[str, Any]:
+    """One country, never raising: an unexpected error keeps the last published file (stale) instead of
+    taking the other countries down with it."""
+    cc = scraper_cls.COUNTRY
+    started = time.monotonic()
+    try:
+        return await _run_one(scraper_cls, session, prev_meta)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        reason = f"internal {type(e).__name__}: {e}"
+        try:
+            base = await resolve_pages_base(session)
+            old, known = await fetch_prev_json(session, f"{base}/{cc.lower()}.json")
+        except Exception:  # noqa: BLE001
+            old, known = None, False
+        old_meta = (old or {}).get("meta") if isinstance((old or {}).get("meta"), dict) else {}
+        stations = (old or {}).get("stations") or []
+        if stations and old_meta:
+            meta = {**old_meta, "country": cc, "status": "stale", "last_error": reason, "last_attempt_at": now_iso(),
+                    "stale_since": old_meta.get("stale_since") or old_meta.get("fetched_at") or now_iso()}
+        else:
+            stations = []
+            meta = {"country": cc, "currency": getattr(scraper_cls, "CURRENCY", ""), "source": getattr(scraper_cls, "SOURCE", ""),
+                    "grade": getattr(scraper_cls, "GRADE", "C"), "confidence": getattr(scraper_cls, "CONFIDENCE", 0),
+                    "fetched_at": now_iso(), "status": "failed", "last_error": reason, "station_count": 0, "priced_count": 0,
+                    "price_entries": 0, "with_timestamp_pct": 0, "newest_price_at": None, "oldest_price_at": None}
+        write_json(OUTPUT_DIR / f"{cc.lower()}.json", {"meta": meta, "stations": stations})
+        return {"cc": cc, "meta": meta, "prev_unknown": not known and not stations,
+                "health": {"seconds": round(time.monotonic() - started, 1), "error": reason, **{k: v for k, v in meta.items() if k != "country"}}}
+
+
+async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[str, Dict]) -> Dict[str, Any]:
     cc = scraper_cls.COUNTRY
     started = time.monotonic()
 
@@ -251,7 +293,7 @@ async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[s
             and (datetime.now(timezone.utc) - fetched).total_seconds() / 60 < scraper_cls.REFRESH_MINUTES * 0.9):
         base = await resolve_pages_base(session)
         old = await fetch_json(session, f"{base}/{cc.lower()}.json")
-        if old and old.get("stations"):
+        if old and old.get("stations") and isinstance(old.get("meta"), dict):
             write_json(OUTPUT_DIR / f"{cc.lower()}.json", old)
             print(f"[{cc}] re-published (refreshed {int((datetime.now(timezone.utc) - fetched).total_seconds() / 60)} min ago, "
                   f"cadence {scraper_cls.REFRESH_MINUTES} min)")
@@ -354,9 +396,11 @@ async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[s
         health["merge"] = report
 
     old: Optional[Dict[str, Any]] = None
+    prev_unknown = False
     if reason or (cc in DATA_CHECKS and clean):
         base = await resolve_pages_base(session)
-        old = await fetch_json(session, f"{base}/{cc.lower()}.json")
+        old, old_known = await fetch_prev_json(session, f"{base}/{cc.lower()}.json")
+        prev_unknown = bool(reason) and not old_known   # failed read is not "no previous data": do not publish "failed" over it
     if not reason and cc in DATA_CHECKS and clean:
         try:
             tr = track_changes(clean, (old or {}).get("stations"), int(time.time() // 60))
@@ -394,7 +438,7 @@ async def run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[s
 
     write_json(OUTPUT_DIR / f"{cc.lower()}.json", {"meta": meta, "stations": clean})
     health.update({k: v for k, v in meta.items() if k != "country"})
-    return {"cc": cc, "meta": meta, "health": health}
+    return {"cc": cc, "meta": meta, "health": health, "prev_unknown": prev_unknown and not meta.get("status") == "stale"}
 
 
 # ── main ─────────────────────────────────────────────────────────────────────
@@ -420,6 +464,10 @@ async def run_all() -> None:
             print(f"[stats] no FX rates: {type(e).__name__}: {e}")
         results = await asyncio.gather(*(run_one(sc, session, prev_meta) for sc in ALL_SCRAPERS))
 
+    unknown_cc = [r["cc"] for r in results if r.get("prev_unknown")]
+    if unknown_cc:   # scrape failed AND the last good file could not be read: publishing would blank the country
+        print(f"::error::Last published data unreadable for {', '.join(unknown_cc)}; not publishing this run.")
+        sys.exit(1)
     failed_cc = [r["cc"] for r in results if r["meta"]["status"] == "failed"]
     if len(failed_cc) > MAX_FAILED_COUNTRIES:   # e.g. the live site was unreachable all run: publishing this would blank the map
         print(f"::error::{len(failed_cc)} countries have no data ({', '.join(failed_cc)}); not publishing this run.")

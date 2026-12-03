@@ -8,6 +8,8 @@ import statistics
 from collections import defaultdict
 from typing import Any, Dict, List
 
+from plausibility import octane_int
+
 MIN_PAIRS = 30
 MAX_RATIO = 2.0  # alt/primary outside 1/2..2 is treated as a mislabelled reading, not a source gap
 
@@ -15,7 +17,7 @@ MAX_RATIO = 2.0  # alt/primary outside 1/2..2 is treated as a mislabelled readin
 def _bucket(p: Dict[str, Any]):
     ft = p.get("fuel_type")
     if ft in ("E10", "E5", "95", "98"):
-        return "p95" if int(p.get("octane") or (98 if ft == "98" else 95)) == 95 else None
+        return "p95" if octane_int(p.get("octane"), 98 if ft == "98" else 95) == 95 else None
     return "diesel" if ft == "DIESEL" else None
 
 

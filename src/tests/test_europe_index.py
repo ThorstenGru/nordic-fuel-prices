@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -110,3 +111,39 @@ class Pairs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LoadHistory(unittest.TestCase):
+    """C-1: an unreadable history must not become an empty one that overwrites 400 days."""
+    def _with(self, urlopen):
+        import urllib.request
+        with unittest.mock.patch.object(urllib.request, "urlopen", urlopen), unittest.mock.patch.object(ei.time, "sleep", lambda s: None):
+            return ei.load_history()
+
+    def test_404_means_no_history_yet(self):
+        import urllib.error
+        def u(*a, **k):
+            raise urllib.error.HTTPError("u", 404, "nf", {}, None)
+        self.assertEqual(self._with(u), [])
+
+    def test_failure_is_none_not_empty(self):
+        def u(*a, **k):
+            raise OSError("net")
+        self.assertIsNone(self._with(u))
+
+    def test_main_keeps_everything_when_history_unreadable(self):
+        countries = [country(cc, 1.5 + i / 20, 1.7 + i / 20) for i, cc in
+                     enumerate(["SE", "DK", "DE", "PL", "NL", "AT", "CZ", "FR", "ES", "PT"])]
+        for c in countries:
+            c["fetched_at"] = datetime.now(timezone.utc).isoformat()
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "meta.json").write_text(json.dumps({"countries": countries}), encoding="utf-8")
+            orig = ei.load_history
+            ei.load_history = lambda: None
+            try:
+                self.assertEqual(ei.main(d), 0)
+            finally:
+                ei.load_history = orig
+            self.assertFalse((d / "index_history.json").exists()); self.assertFalse((d / "europe").exists())

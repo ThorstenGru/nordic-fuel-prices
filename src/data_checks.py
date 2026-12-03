@@ -8,7 +8,7 @@
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
-from plausibility import fuel_group
+from plausibility import fuel_group, octane_int
 
 STALE_H = 48
 BAND = (1.0, 3.5)             # EUR; report-only (plausibility.py flags the wider 0.8-3.4 bands)
@@ -19,7 +19,7 @@ JUMP_PCT = 3.0                # median moving > 3 % between two runs (<= 30 min 
 
 
 def _sig(s: Dict[str, Any]) -> tuple:
-    return tuple(sorted((p.get("fuel_type") or "", p.get("octane") or 0, p.get("price") or 0) for p in s.get("prices") or []))
+    return tuple(sorted((p.get("fuel_type") or "", str(p.get("octane") or 0), p.get("price") or 0) for p in s.get("prices") or []))
 
 
 def track_changes(stations: List[Dict[str, Any]], prev: Optional[List[Dict[str, Any]]], now_min: int,
@@ -58,7 +58,7 @@ def quality_report(stations: List[Dict[str, Any]]) -> Dict[str, Any]:
             g = fuel_group(p)
             if g in BAND_GROUPS and not BAND[0] <= v <= BAND[1]:
                 band[g] += 1
-            if p.get("fuel_type") == "E5" and int(p.get("octane") or 95) == 95:
+            if p.get("fuel_type") == "E5" and octane_int(p.get("octane"), 95) == 95:
                 e5 = v if e5 is None else min(e5, v)
             elif p.get("fuel_type") == "E10":
                 e10 = v if e10 is None else min(e10, v)

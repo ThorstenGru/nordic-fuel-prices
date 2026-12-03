@@ -98,7 +98,21 @@ export async function stats(req, env, now = Date.now()) {
 // per ~100 m cell. Coordinates are rounded and never logged; the query is fixed here (the browser cannot send its own).
 // Checked 2026-12-03: overpass.openstreetmap.fr answered in about 1 s while the three older mirrors returned 502 or timed out; it goes first. (overpass.osm.ch only holds Switzerland: do not add it.)
 const OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const FAC_TTL = 7 * 86400;
+const FAC_TTL = 7 * 86400, FAC_EMPTY_TTL = 86400;
+const MAX_BODY = 2e6;                                            // characters; a real answer is far smaller
+// Pure: is this upstream body worth caching? Overpass answers 200 with a "remark" when it ran out of time or memory: that is not "no facilities".
+export function validFac(text) {   // 'full' | 'empty' | null
+  let j; try { j = JSON.parse(text); } catch (_) { return null; }
+  if (!j || !Array.isArray(j.elements) || j.remark || text.length > MAX_BODY) return null;
+  return j.elements.length ? 'full' : 'empty';
+}
+// Pure: a Valhalla-shaped route with a polyline, or false.
+export function validRoute(text) {
+  if (typeof text !== 'string' || text.length > MAX_BODY) return false;
+  let j; try { j = JSON.parse(text); } catch (_) { return false; }
+  const l = j && j.trip && j.trip.legs;
+  return Array.isArray(l) && l.length > 0 && typeof l[0].shape === 'string' && l[0].shape.length > 0;
+}
 export function facQuery(la, lo) {   // Pure: the fixed Overpass query for rounded numbers, or null
   if (!num(la, EUROPE.la) || !num(lo, EUROPE.lo)) return null;
   la = Math.round(la * 1000) / 1000; lo = Math.round(lo * 1000) / 1000;
@@ -123,8 +137,9 @@ async function facility(req, ctx) {
         const r = await fetch(m, { method: 'POST', body: 'data=' + encodeURIComponent(f.q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'eurofuelprices.com facilities proxy' }, signal: AbortSignal.timeout(6000) });
         if (!r.ok) { tried.push(new URL(m).host + ' ' + r.status); continue; }
         const text = await r.text();
-        JSON.parse(text);
-        await caches.default.put(key, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + FAC_TTL } }));
+        const v = validFac(text);
+        if (!v) { tried.push(new URL(m).host + ' bad-body'); continue; }
+        await caches.default.put(key, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + (v === 'full' ? FAC_TTL : FAC_EMPTY_TTL) } }));
         await caches.default.delete(bad);
         return text;
       } catch (e) { tried.push(new URL(m).host + ' ' + ((e && e.name) || 'error')); }
@@ -169,11 +184,12 @@ export default {
     try {
       const r = await fetch(UPSTREAM + '?json=' + encodeURIComponent(body), { headers: { 'user-agent': 'eurofuelprices.com route proxy' }, signal: AbortSignal.timeout(12000) });
       if (r.ok) text = await r.text();
-    } catch (_) {}
+      if (text != null && !validRoute(text)) text = null;           // 200 with an error or empty body: try the backup, never cache it
+    } catch (_) { text = null; }
     if (text == null && env.ORS_KEY) {            // backup router, only when the secret ORS_KEY is set (wrangler secret put ORS_KEY)
       try {
         const r = await fetch(ORS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: env.ORS_KEY }, body: JSON.stringify(orsBody(q)), signal: AbortSignal.timeout(12000) });
-        if (r.ok) { text = JSON.stringify(orsToValhalla(await r.json())); src = 'ors'; }
+        if (r.ok) { const t = JSON.stringify(orsToValhalla(await r.json())); if (validRoute(t)) { text = t; src = 'ors'; } }
       } catch (_) {}
     }
     if (text == null) return json({ error: 'upstream' }, 502);   // never cached: the client falls back to its own router chain
