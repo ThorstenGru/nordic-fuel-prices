@@ -68,3 +68,10 @@ Found and fixed during the loop:
 
 Checked and clean: JS errors in all tabs and 7 languages, horizontal overflow and clipped text in 7 languages at 375 px, colour contrast light and dark (5 tabs), `NaN/undefined` strings in all tabs and languages, 45 SEO pages of 8,301 (title, h1, canonical, 80 internal links all 200), widget, text search with script payloads (escaped).
 Not reproduced: one CSP-blocked inline event handler in the console from an earlier page load (no inline handlers in our templates except `admin.html`, which allows them).
+
+## Design round (2026-12-03)
+
+| ID | Result |
+|---|---|
+| F11 | Fixed: `declutter()` also treats the map buttons, the "cheapest" card, chips, tab bar and the screen edge as obstacles, so tags are hidden instead of sitting under controls or cut off. Verified live at 375 px: 15 tags visible, 0 overlapping. |
+| F14 | Fixed: route line, white casing and route pins live in their own map pane (z 605) above the price tags. Verified live (Malmö to Hamburg): line fully visible. |
