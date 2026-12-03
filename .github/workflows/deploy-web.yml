@@ -59,7 +59,7 @@ jobs:
           done
           exit 1
 
-      - name: Purge the Cloudflare cache (skipped until the secret CF_PURGE_TOKEN exists)
+      - name: Purge the Cloudflare cache (needs the secret CF_PURGE_TOKEN)
         env:
           CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
         run: |
