@@ -2284,7 +2284,7 @@ Object.assign(I18N.de, {
  "evNoSt": "Keine Benzinpreise in der Nähe in {c}. Verschiebe die Karte oder nutze deinen Standort.",
  "evFew": "In der Nähe wurden nur {n} Tankstelle(n) mit Preis gefunden.",
  "evAssume": "Wir nehmen {p} pro kWh an, einen typischen Preis für öffentliches Schnellladen in Schweden ({d}). Ändere ihn auf deinen eigenen Preis.",
- "evOld": "Dieser Richtwert ist älter als 90 Tage.",
+ "evOld": "Dieser Wert ist älter als 90 Tage.",
  "evNoRef": "Für {c} haben wir keinen typischen Preis. Gib deinen eigenen ein.",
  "evNeeds": "Für das Ergebnis fehlt noch: {x}.",
  "evOwnNote": "Eine Schätzung aus deinen Angaben und den Benzinpreisen in der Nähe.",
