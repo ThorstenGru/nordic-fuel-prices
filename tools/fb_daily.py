@@ -76,7 +76,7 @@ DE_TOWN_ASKS = [
 DE_RANKING_ASKS = ["Wo tankst du?", "Ist deine Tankstelle günstiger oder teurer als das hier?", "Würdest du dafür über die Grenze fahren?"]
 DE_CTA_NOLINK = "Die Live-Karte findest du über den Website-Button auf unserer Seite."
 DE_NAMES = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz", "PL": "Polen", "NL": "den Niederlanden", "CZ": "Tschechien"}
-DE_NOTE = "; Preise sind Richtwerte und nicht überall tagesaktuell"
+DE_NOTE = "; Medianpreise von heute, an einzelnen Tankstellen kann es abweichen"
 DE_LOCAL_ASK = ("Wo tankst du? Schreib deinen Ort (und das Land, z. B. “Hamburg, Deutschland”), dann antworten wir mit den günstigsten Benzin- und "
                 "Dieseltankstellen im Umkreis von 10 km, laut unserer Karte. Kostenlos, ohne Konto, ohne Werbung. Wir decken Deutschland, Österreich, die Schweiz und fast ganz Europa ab.")
 TEXTS = {"sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK)}

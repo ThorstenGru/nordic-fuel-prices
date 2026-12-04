@@ -163,7 +163,7 @@ class TestGermanTrack(TestSwedishTrack):
     def test_even_week_monday_is_german_dach_ranking(self):
         r = self._post(date(2026, 12, 7))   # ISO week 50
         self.assertEqual(r["key"], "de-dach")
-        self.assertIn("Richtwerte", r["text"])
+        self.assertIn("abweichen", r["text"])
 
     def test_wednesday_quiz_can_be_german_without_answer(self):
         keys = {self._post(date(2026, 12, 9) + timedelta(weeks=2 * i))["key"] for i in range(5)}
