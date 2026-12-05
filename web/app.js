@@ -10672,7 +10672,7 @@ const ACT = {
   loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
   resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
-  runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
+  findStation, runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,
   setWorthKey, shareStation, showFavs, spZone, startGo, startSearch, tankPick, tfReset, tfSet, tfUse, tmpAllow, tmpMode, tmpPosUpdate, tmpSetT,
   toggleColorBy, toggleFac, toggleFav, toggleMore, tripLive, tripSet, tripStep, tripToggleVia, typePick, vehBuild, vehPick, xlogAdd,
   xlogDel, xlogUse,

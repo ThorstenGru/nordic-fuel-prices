@@ -50,7 +50,7 @@ const used = new Set();
 for (const s of [js, html]) for (const x of s.matchAll(/\sdata-on-\w+=("([^"]*)"|'([^']*)')/g)) {
   const t = (x[2] ?? x[3]).replace(/\$\{[^}]*\}/g, '0');
   actCompile(t);                                                   // every handler text parses
-  for (const c of t.matchAll(/(^|[^\w$.'])([A-Za-z_$][\w$]*)\s*\(/g)) if (!['if', 'return'].includes(c[2])) used.add(c[2]);
+  for (const c of t.matchAll(/(?<![\w$.'])()([A-Za-z_$][\w$]*)\s*\(/g)) if (!['if', 'return'].includes(c[2])) used.add(c[2]);
 }
 for (const n of used) assert(allow.has(n), 'handler calls ' + n + ', which is not on the ACT allowlist');
 const WB = String.fromCharCode(92) + 'b';
