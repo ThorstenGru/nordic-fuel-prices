@@ -134,3 +134,68 @@ class OctaneInt(unittest.TestCase):
         self.assertEqual(chain_price._bucket(p), "P"); self.assertEqual(source_gap._bucket(p), "p95")
         data_checks._sig({"prices": [p, {"fuel_type": "E5", "octane": 98, "price": 1.8}]})   # mixed str/int sorts
         data_checks.quality_report([{"id": "a", "prices": [p]}])
+
+
+from plausibility import mark_suspicious  # noqa: E402
+
+
+def geo(i, price, lat=50.0, lon=8.0, name="X", fuel="DIESEL", src="a"):
+    return {"id": str(i), "name": name, "lat": lat, "lon": lon,
+            "prices": [{"fuel_type": fuel, "price": price, "currency": "EUR", "source": src}]}
+
+
+def town(n=30, base=1.90):
+    # 30 pumps in a 10 km square, prices 1.90-1.94 (all distinct, so no "repeated price" exemption)
+    return [geo(i, round(base + (i % 5) * 0.01 + i * 0.0003, 4), 50.0 + (i % 6) * 0.015, 8.0 + (i // 6) * 0.02) for i in range(n)]
+
+
+class Suspicious(unittest.TestCase):
+    def test_strong_and_mild_and_normal(self):
+        S = town() + [geo("hi", 2.60, 50.04, 8.05), geo("mid", 2.45, 50.05, 8.06), geo("ok", 2.00, 50.03, 8.04)]
+        c = mark_suspicious(S)
+        by = {s["id"]: s["prices"][0] for s in S}
+        self.assertEqual((c["strong"], c["mild"]), (1, 1))
+        self.assertEqual((by["hi"]["implausible_reason"], by["hi"]["plausible"], by["hi"]["suspicious_pct"]), ("suspicious_strong", False, 35))
+        self.assertEqual(by["mid"]["implausible_reason"], "suspicious_mild")
+        self.assertNotIn("plausible", by["ok"])
+
+    def test_cluster_is_a_real_price_level(self):
+        # three pumps together at +35 % (a motorway stop): not an outlier
+        S = town() + [geo(f"h{i}", 2.55 + i * 0.01, 50.04, 8.05 + i * 0.005) for i in range(3)]
+        self.assertEqual(mark_suspicious(S), {"mild": 0, "strong": 0})
+
+    def test_repeated_price_is_a_tariff(self):
+        S = town() + [geo(f"r{i}", 2.599, 50.0 + i * 0.1, 8.0) for i in range(5)]   # same price, 11 km apart (no cluster)
+        self.assertEqual(mark_suspicious(S), {"mild": 0, "strong": 0})
+
+    def test_lone_pump_and_motorway_name_cap_at_mild(self):
+        S = town() + [geo("lone", 2.60, 50.80, 8.80), geo("mw", 2.60, 50.04, 8.05, name="ARAL BAT Seeberg West")]
+        # "lone" is 90 km away: no neighbours -> unmarked; the motorway pump is strong by size but capped
+        c = mark_suspicious(S)
+        self.assertEqual(c["strong"], 0)
+        self.assertEqual(S[-1]["prices"][0]["implausible_reason"], "suspicious_mild")
+
+    def test_duty_free_and_sparse_and_no_coordinates(self):
+        livigno = [geo(f"l{i}", 1.10, 46.54, 10.13 + i * 0.001) for i in range(1)]
+        self.assertEqual(mark_suspicious(town(30, 1.90) + livigno)["strong"], 0)
+        self.assertEqual(mark_suspicious(town(5) + [geo("x", 3.0)]), {"mild": 0, "strong": 0})   # fewer than 10 neighbours
+        nocoord = town() + [{"id": "n", "prices": [{"fuel_type": "DIESEL", "price": 3.0}]}]
+        self.assertEqual(mark_suspicious(nocoord), {"mild": 0, "strong": 0})
+
+    def test_other_source_does_not_mark_a_biased_source(self):
+        # source b is 15 % lower than a; each is compared with its own source only
+        a = [geo(f"a{i}", 2.00 + i * 0.0005, 50.0 + (i % 6) * 0.015, 8.0 + (i // 6) * 0.02, src="a") for i in range(30)]
+        b = [geo(f"b{i}", 1.70 + i * 0.0005, 50.0 + (i % 6) * 0.015, 8.001 + (i // 6) * 0.02, src="b") for i in range(30)]
+        self.assertEqual(mark_suspicious(a + b), {"mild": 0, "strong": 0})
+
+
+class SuspiciousStationWide(unittest.TestCase):
+    def test_one_fuel_off_is_strong_all_fuels_off_is_capped(self):
+        both = lambda i, d, e, la, lo: {"id": i, "name": "X", "lat": la, "lon": lo, "prices": [
+            {"fuel_type": "DIESEL", "price": d, "source": "a"}, {"fuel_type": "E10", "price": e, "octane": 95, "source": "a"}]}
+        base = [both(f"b{i}", round(1.90 + i * 0.0003, 4), round(1.80 + i * 0.0003, 4), 50.0 + (i % 6) * 0.015, 8.0 + (i // 6) * 0.02) for i in range(30)]
+        typo = both("t", 2.60, 1.83, 50.04, 8.05)        # only diesel off
+        premium = both("p", 2.60, 2.45, 50.05, 8.06)     # diesel and petrol both off
+        mark_suspicious(base + [typo, premium])
+        self.assertEqual(typo["prices"][0]["implausible_reason"], "suspicious_strong")
+        self.assertEqual(premium["prices"][0]["implausible_reason"], "suspicious_mild")

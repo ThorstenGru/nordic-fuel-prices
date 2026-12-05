@@ -28,7 +28,7 @@ import aiohttp
 
 from chain_price import flag_chain_prices
 from data_checks import median_jump, quality_report, track_changes
-from plausibility import mark_implausible
+from plausibility import mark_implausible, mark_suspicious
 from seed_alerts import expired_caps
 from source_gap import source_gap
 from scrapers import ALL_SCRAPERS
@@ -332,11 +332,12 @@ async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[
         clean, dropped = clean_stations(stations)
         summ = summarize(clean, scraper_cls.CURRENCY)
         implausible = mark_implausible(clean, summ["currency"], FX)   # flagged, never deleted — the app shows "not plausible"
+        suspicious = await asyncio.to_thread(mark_suspicious, clean)   # off the event loop (~40 s for DE/IT); after all merging: far from the pumps around it, tiers mild/strong
         flag_chain_prices(clean)   # ANWB list prices shared by many stations of one chain: the app says so
     except Exception as e:  # noqa: BLE001 — one country's odd data must not stop the other countries
         error = error or f"post-processing {type(e).__name__}: {scrub(e)}"
         traceback.print_exc()
-        clean, dropped, implausible = [], {}, {}
+        clean, dropped, implausible, suspicious = [], {}, {}, {}
         summ = summarize([], scraper_cls.CURRENCY)
     prev = prev_meta.get(cc) or {}
     prev_count = int(prev.get("station_count") or 0)
@@ -378,6 +379,9 @@ async def _run_one(scraper_cls, session: aiohttp.ClientSession, prev_meta: Dict[
     if implausible:
         health["implausible"] = implausible
         meta["implausible_count"] = sum(implausible.values())
+    if any((suspicious or {}).values()):
+        health["suspicious"] = suspicious
+        meta["suspicious_count"] = sum(suspicious.values())
     try:
         gap = source_gap(clean)
     except Exception as e:  # noqa: BLE001 — report is optional

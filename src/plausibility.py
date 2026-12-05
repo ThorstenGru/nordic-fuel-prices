@@ -25,6 +25,7 @@ country, so "far from the country median" is meaningless for them.
 """
 from __future__ import annotations
 
+import math
 import re
 import statistics
 from collections import defaultdict
@@ -200,3 +201,90 @@ def _pair(s: Dict[str, Any]):
         elif g == "DIESEL" and (dsl is None or p["price"] < dsl["price"]):
             dsl = p
     return (pet, dsl) if pet and dsl else None
+
+
+# --- suspicious: a plausible-looking price that does not fit the pumps around it ---------------------------------
+# Runs after merge and mark_implausible. Marks only (never deletes); both tiers use the same exclusion path as
+# implausible prices (plausible=False) with implausible_reason "suspicious_mild" / "suspicious_strong" and
+# suspicious_pct = deviation from the local median in percent.
+NB_K, NB_KM, NB_MIN = 40, 40.0, 10       # neighbours: nearest 40 pumps of the same fuel within 40 km, at least 10
+SUS_MILD, SUS_STRONG, SUS_MAD = 0.25, 0.30, 4   # >= 25 % (mild) / >= 30 % (strong) off AND > 4 robust sigmas off
+CLUSTER_KM, CLUSTER_TOL, CLUSTER_MIN = 50.0, 0.08, 2   # >= 2 other pumps within 50 km as high/low (+-8 %) = real price level
+STATION_WIDE = 0.15   # another fuel of the same station is this far off in the same direction -> capped at mild
+REPEAT_TOL, REPEAT_MIN = 0.005, 4        # the same price (+-0.5 %) at >= 4 pumps in range = a tariff (motorway), not an error
+# shortcut: coordinates of duty-free / tax-border areas, extend when a new false alarm turns up
+DUTY_FREE = ((46.538, 10.135, 10.0), (46.95, 10.37, 8.0), (47.70, 8.69, 3.0))   # Livigno, Samnaun, Buesingen: (lat, lon, km)
+LONE_HINT = re.compile(r"autobahn|\bA\d+\b|\bBAT\b|rast|autogrill|aire\b|motorway|\b(?:nord|sud|est|ovest|ost|west)\b|isol[ae]", re.I)   # motorway / island words cap at mild
+_CELL_KM = CLUSTER_KM   # grid cell in km: a 3x3 block always covers the largest search radius
+
+
+def _km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> float:
+    return math.hypot((b_lat - a_lat) * 111.2, (b_lon - a_lon) * 111.2 * math.cos(math.radians(a_lat)))
+
+
+def mark_suspicious(stations: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Mark prices far from their local median. Returns {"mild": n, "strong": n}."""
+    counts = {"mild": 0, "strong": 0}
+    groups: Dict[str, List[tuple]] = defaultdict(list)
+    for s in stations:
+        if not isinstance(s.get("lat"), (int, float)) or not isinstance(s.get("lon"), (int, float)):
+            continue
+        for p in s.get("prices") or []:
+            g = fuel_group(p)
+            if g in ("P95", "P98", "DIESEL") and _station_price(p):
+                groups[g].append((s, p))
+    devs: Dict[int, Dict[str, float]] = defaultdict(dict)   # station -> fuel group -> deviation (all evaluated prices)
+    verdicts = []   # decide first, mark after: a mark must not change the neighbours of the next price
+    for lst in groups.values():
+        if len(lst) <= NB_MIN:
+            continue
+        kx0 = 111.2 * math.cos(math.radians(sum(s["lat"] for s, _p in lst) / len(lst)))
+        xy = [(s["lat"] * 111.2, s["lon"] * kx0) for s, _p in lst]
+        grid: Dict[tuple, List[int]] = defaultdict(list)
+        for i, (x, y) in enumerate(xy):
+            grid[(int(x // _CELL_KM), int(y // _CELL_KM))].append(i)
+        for i, (s, p) in enumerate(lst):
+            if any(_km(s["lat"], s["lon"], a, b) <= r for a, b, r in DUTY_FREE):
+                continue
+            cx, cy = int(xy[i][0] // _CELL_KM), int(xy[i][1] // _CELL_KM)
+            cand = []
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for j in grid.get((cx + dx, cy + dy), ()):
+                        if j != i:
+                            d = math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1])
+                            if d <= CLUSTER_KM:
+                                cand.append((d, lst[j][1]["price"], lst[j][1].get("source")))
+            cand.sort()
+            near_nb = [c for c in cand if c[0] <= NB_KM]
+            same = [c for c in near_nb if c[2] == p.get("source")][:NB_K]   # one biased source must not mark another
+            nb = same if len(same) >= NB_MIN else near_nb[:NB_K]
+            if len(nb) < NB_MIN:
+                continue
+            prices = [c[1] for c in nb]
+            med = statistics.median(prices)
+            mad = 1.4826 * statistics.median(abs(x - med) for x in prices)
+            dev = p["price"] / med - 1
+            devs[id(s)][fuel_group(p)] = dev
+            if abs(dev) < SUS_MILD or abs(p["price"] - med) <= SUS_MAD * mad:
+                continue
+            if sum(abs(c[1] / p["price"] - 1) <= REPEAT_TOL for c in near_nb) >= REPEAT_MIN:
+                continue
+            near = cand
+            if sum(abs(c[1] / p["price"] - 1) <= CLUSTER_TOL for c in near) >= CLUSTER_MIN:
+                continue
+            tier = "strong" if abs(dev) >= SUS_STRONG else "mild"
+            if tier == "strong" and (len(near) < 2 or LONE_HINT.search(f"{s.get('name') or ''} {s.get('city') or ''}")):
+                tier = "mild"   # a lone pump (island) or a motorway stop: expensive for a reason we cannot see
+            verdicts.append((p, tier, round(dev * 100), s, fuel_group(p), dev))
+    for p, tier, pct, s, g, dev in verdicts:
+        if p.get("plausible") is False:
+            continue
+        # every fuel of the station is off the same way: a station-wide premium (motorway, island, tourist spot), not a typo
+        if tier == "strong" and any(o != g and d * dev > 0 and abs(d) >= STATION_WIDE for o, d in devs[id(s)].items()):
+            tier = "mild"
+        p["plausible"] = False
+        p["implausible_reason"] = f"suspicious_{tier}"
+        p["suspicious_pct"] = pct
+        counts[tier] += 1
+    return counts
