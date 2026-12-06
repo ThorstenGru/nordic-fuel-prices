@@ -1,0 +1,50 @@
+name: ChargeFinder field probe
+
+# One-off: prints the field names/types of ChargeFinder station records from 3 small boxes (never the key), to map the DC plug fields.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install aiohttp cryptography
+      - name: Probe
+        env:
+          CHARGEFINDER_KEY: ${{ secrets.CHARGEFINDER_KEY }}
+        run: |
+          python - <<'PY'
+          import asyncio, json, os, sys, collections
+          sys.path.insert(0, "src")
+          import aiohttp, chargefinder as cf
+          key = os.environ["CHARGEFINDER_KEY"].strip()
+          boxes = {"DK-cph": (55.65, 55.72, 12.5, 12.6), "DE-berlin": (52.50, 52.54, 13.35, 13.42), "NL-ams": (52.35, 52.39, 4.85, 4.93)}
+          async def main():
+              async with aiohttp.ClientSession() as s:
+                  for name, b in boxes.items():
+                      async with s.get(cf.box_url(*b), headers=cf.UA) as r:
+                          print(name, "HTTP", r.status)
+                          if r.status != 200: continue
+                          lst = cf.decode(await r.json(content_type=None), key) or []
+                      lst = [x for x in lst if cf.inside(x, b)]
+                      print(name, "stations in box:", len(lst))
+                      keys = collections.defaultdict(collections.Counter)
+                      for x in lst:
+                          for k, v in x.items():
+                              keys[k][json.dumps(v, ensure_ascii=False)[:60] if not isinstance(v, (dict, list)) else type(v).__name__] += 1
+                      for k, c in sorted(keys.items()):
+                          print("  ", k, len(c), "distinct;", c.most_common(6))
+                      nt2 = [x for x in lst if not x.get("plugType2")][:2]
+                      for x in nt2:
+                          print("  NO-TYPE2 SAMPLE:", json.dumps(x, ensure_ascii=False)[:1500])
+                      await asyncio.sleep(1)
+          asyncio.run(main())
+          PY
