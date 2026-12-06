@@ -369,6 +369,15 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 .poll .fbgo { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:999px; background:var(--acc-btn); color:var(--on-acc); font-size:.84rem; font-weight:800; text-decoration:none; }
 .poll .px { background:none; border:none; color:var(--sub); font-size:.8rem; font-weight:600; margin-top:6px; padding:0 4px; min-height:40px; cursor:pointer; }
 .sec-h { font-size:.7rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--sub); padding:2px 4px 6px; }
+.dc-card { margin:0 0 12px; padding:12px 14px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); }
+.dc-h { margin:0 0 6px; font-family:var(--f-disp); font-weight:800; font-size:1rem; color:var(--ink); }
+.dc-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.dc-row > div { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.dc-l { font-weight:700; color:var(--ink); } .dc-p { font-family:var(--f-disp); font-variant-numeric:tabular-nums; color:var(--ink); } .dc-n { font-size:.72rem; color:var(--sub); }
+.dc-row[data-dcx] { cursor:pointer; } .dc-x { margin:0 0 8px; } .dc-tap { margin:6px 0 0; }
+.dc-b { flex:none; padding:5px 10px; border-radius:99px; font-size:.78rem; font-weight:800; color:var(--on-b); }
+.dc-g { background:var(--b-g); } .dc-y { background:var(--b-y); } .dc-r { background:var(--b-r); }
+.dc-own { margin-top:6px; font-size:.8rem; } .dc-own summary { cursor:pointer; color:var(--sub); } .dc-own input { width:100%; margin-bottom:6px; }
 .nearby-summary { background:var(--acc-soft); border:1px solid var(--acc); border-radius:var(--r-m); padding:12px 14px; font-size:.8rem; display:flex; flex-direction:column; gap:3px; }
 .nearby-summary .ns-label { color:var(--acc-t); font-weight:800; font-size:.66rem; text-transform:uppercase; letter-spacing:.07em; }
 .nearby-summary .ns-price { font-size:1.5rem; font-weight:800; line-height:1.15; }
@@ -914,6 +923,7 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
   </div>
   <div class="poll" id="poll-card" hidden></div>
   <div class="panel-scroll" id="list-scroll">
+    <section class="dc-card" id="dc-card" hidden aria-live="polite" data-i18n-aria="dcAria" aria-label="Fuel or charge summary"></section>
     <section class="nearby-sec" id="nearby-sec" aria-labelledby="nearby-h">
       <div class="sec-h" id="nearby-h" data-i18n="nearbyTitle">Cheapest Near You</div>
       <div id="nearby-summary" style="display:none" class="nearby-summary">
@@ -1200,6 +1210,6 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 <div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=77b2932e06"></script>
+<script src="app.js?v=cbfdd46167"></script>
 </body>
 </html>

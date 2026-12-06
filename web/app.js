@@ -7389,7 +7389,7 @@ function curChoices() { return [...new Set(['EUR', ...Object.values(CUR_DEF), ..
 function carCur(k, v) { car[k === 'elec' ? 'elecCur' : 'acpCur'] = v; store.set('efp_car', car); carUi(); }
 function curSelFill(id, cur) { const el = $id(id); if (!el) return; const want = cur || homeDefaultCur(), list = curChoices(); if (!list.includes(want)) list.push(want);
   const sig = list.join() + '|' + want; if (el.dataset.sig === sig) return; el.dataset.sig = sig; el.innerHTML = list.map(c => `<option value="${c}"${c === want ? ' selected' : ''}>${c}</option>`).join(''); }
-function renderCarCard() { mcStaticHelps(); mcSummary(); typeSync(); }
+function renderCarCard() { mcStaticHelps(); mcSummary(); typeSync(); dcRender(); }
 // What drives your car? Four cards (also on the start screen); the Charge tab only exists for cars that charge
 const TYPE_CARDS = [['ice', 'typeIce', 'typeIceD', ['petrol', 'diesel']], ['hev', 'typeHev', 'typeHevD', ['hev']], ['phev', 'typePhev', 'typePhevD', ['phev']], ['ev', 'typeEv', 'typeEvD', ['ev']]];
 function typePick(k) { if (k === 'ice') carSet('type', car.type === 'diesel' ? 'diesel' : 'petrol'); else carSet('type', k); const e = $id('car-type'); if (e) e.value = car.type || ''; }
@@ -7557,6 +7557,7 @@ function evSet(k, raw) {
   const v = String(raw).trim() === '' ? null : +String(raw).replace(',', '.');
   if (v === null) delete ev[k]; else if (!isFinite(v) || v <= 0 || (k === 'loss' && v < 1) || ((k === 'soc' || k === 'hold') && v >= 100) || (k === 'wk' && v > 21) || (k === 'tom' && v > 2000) || (k === 'trip' && v > 5000) || (k === 'stop' && v > 24)) { evRender(); return; } else ev[k] = v;
   if (k === 'pub') ev.pubCur = ctyCur();
+  if (k.startsWith('dc')) ev.dcCur = ctyCur();
   store.set('efp_ev', ev); evAll();
 }
 function evSetMode(m) { ev.mode = m; store.set('efp_ev', ev); evAll(); }
@@ -7573,6 +7574,54 @@ function evStations(cur) {
   const res = { ...evNearest(list, 5), mine: c.mine }, ref = seRef(cur);   // Sweden has no dated station prices since the crowd source ended (2026-11): a station average clearly below the national figure is not trusted
   if (ref && (res.avg == null || res.avg < ref.price - 1)) { res.avgStations = res.avg; res.avg = ref.price; res.ref = ref; }
   return res;
+}
+// ── Drive card on the first page: fuel, charge at home, charge on the road, each with its limit ──
+// DC-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_drive_card.js)
+// o = { fuel: price per litre, cons: L/100 km (0 = electric car), kwh: kWh/100 km at the wall, home / road: price per kWh (null = unknown), lim: { fuel, home, road } own limits (null = automatic) }
+// Automatic limits: electricity is worth it below the break-even price (cons * fuel / kwh); fuel is fine below the fuel price at which your cheaper electricity would break even.
+// Electric car (no cons): home and road are each other's limit. Status per row: 'g' good, 'y' within 10 % of the limit, 'r' not worth it (null = no price).
+function dcDecide(o) {
+  const L = o.lim || {}, e = o.kwh > 0 ? o.kwh : 0, c = o.cons > 0 ? o.cons : 0, ok = v => v != null && v > 0;
+  const be = e && c && ok(o.fuel) ? c * o.fuel / e : null, ref = ok(o.home) ? o.home : ok(o.road) ? o.road : null;
+  const auto = c ? { fuel: e && ref != null ? ref * e / c : null, home: be, road: be } : { fuel: null, home: o.road, road: o.home };
+  const lim = { fuel: ok(L.fuel) ? L.fuel : auto.fuel, home: ok(L.home) ? L.home : auto.home, road: ok(L.road) ? L.road : auto.road };
+  const st = (v, l) => !ok(v) || !ok(l) ? null : v <= l * 0.9 ? 'g' : v <= l * 1.1 ? 'y' : 'r';   // near the limit: within 10 %
+  return { lim, fuel: c ? st(o.fuel, lim.fuel) : null, home: st(o.home, lim.home), road: st(o.road, lim.road) };
+}
+// DC-PURE-END
+Object.assign(I18N.en, { dcTitle:'Fuel or charge today?', dcFuel:'Fuel', dcHome:'Charge at home', dcRoad:'Charge on the road', dcNow:'Now {p}', dcFuelLim:'Fuel is only worth it below {x}', dcChgLim:'Worth it below {x}', dcSetHome:'Add your home price', dcSetRoad:'Add a road price', dcFg:'Fine to drive on fuel', dcFy:'Close call', dcFr:'Avoid fuel', dcCg:'Charge here', dcCy:'Close call', dcCr:'Skip', dcOwn:'My own limits', dcOwnH:'Leave empty for the automatic break-even. Same currency as the prices above.', dcAria:'Fuel or charge summary', dcXFuel:'Your car: {c} L/100 km on fuel, {k} kWh/100 km on electricity. Fuel is fine while it costs less than {x}; above that, charging at your cheapest electricity price costs less per km. Green: well under the limit. Yellow: within 10 %. Red: over it.', dcXChg:'Break-even: {c} L/100 km x {f} per litre / {k} kWh/100 km = {x} per kWh. Below it, every km is cheaper on electricity than on fuel. Green: at least 10 % below. Yellow: within 10 %. Red: above.', dcXEv:'Home and road charging are compared with each other: charge where it is cheaper. Green: at least 10 % cheaper than the other. Yellow: about equal. Red: dearer.', dcXOwn:'You set this limit yourself.', dcTap:'Tap a row to see how it is worked out' });
+Object.assign(I18N.sv, { dcTitle:'Bränsle eller ladda idag?', dcFuel:'Bränsle', dcHome:'Ladda hemma', dcRoad:'Ladda på vägen', dcNow:'Nu {p}', dcFuelLim:'Bränsle lönar sig bara under {x}', dcChgLim:'Lönar sig under {x}', dcSetHome:'Lägg till ditt hempris', dcSetRoad:'Lägg till ett vägpris', dcFg:'Okej att köra på bränsle', dcFy:'Jämnt', dcFr:'Undvik bränsle', dcCg:'Ladda här', dcCy:'Jämnt', dcCr:'Hoppa över', dcOwn:'Mina egna gränser', dcOwnH:'Lämna tomt för automatisk break-even. Samma valuta som priserna ovan.', dcAria:'Sammanfattning bränsle eller ladda', dcXFuel:'Din bil: {c} l/100 km på bränsle, {k} kWh/100 km på el. Bränsle är okej så länge det kostar under {x}; över det är det billigare per km att ladda till ditt billigaste elpris. Grön: långt under gränsen. Gul: inom 10 %. Röd: över.', dcXChg:'Break-even: {c} l/100 km x {f} per liter / {k} kWh/100 km = {x} per kWh. Under det är varje km billigare på el än på bränsle. Grön: minst 10 % under. Gul: inom 10 %. Röd: över.', dcXEv:'Hemma och på vägen jämförs med varandra: ladda där det är billigast. Grön: minst 10 % billigare än den andra. Gul: ungefär lika. Röd: dyrare.', dcXOwn:'Du har satt den här gränsen själv.', dcTap:'Tryck på en rad för att se hur det räknas ut' });
+const dcOpen = new Set();
+document.addEventListener('click', e => {
+  const r = e.target.closest && e.target.closest('.dc-row[data-dcx]'); if (!r || e.target.closest('button')) return;
+  const k = r.dataset.dcx, o = !dcOpen.has(k); o ? dcOpen.add(k) : dcOpen.delete(k); dcRender();
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dc-row[data-dcx]')) { e.preventDefault(); e.target.click(); } });
+function dcRender() {
+  const el = $id('dc-card'); if (!el) return;
+  const hide = () => { el.hidden = true; el.innerHTML = ''; };
+  if (!isEl(car.type)) return hide();
+  const bev = car.type === 'ev', cur = ctyCur(), cc = ctyCc(), kwh = carKwh100(evLoss());
+  if (!(kwh > 0) || (!bev && !(car.cons > 0))) return hide();
+  let fuel = null; try { fuel = bev ? null : evStations(cur).avg; } catch (_) {}   // the map or data may not be ready yet
+  if (!bev && fuel == null) return hide();
+  const home = car.elec > 0 && (car.elecCur || cur) === cur ? car.elec : null, ref = EV_PUB[cc];
+  const road = ev.pub > 0 && ev.pubCur === cur ? ev.pub : ref && ref.cur === cur ? ref.p : null;
+  const own = ev.dcCur === cur ? { fuel: ev.dcFuel, home: ev.dcHome, road: ev.dcRoad } : {};
+  const d = dcDecide({ fuel, cons: bev ? 0 : car.cons, kwh, home, road, lim: own });
+  const row = (k, label, v, unit) => {
+    const s = d[k], kind = k === 'fuel' ? 'F' : 'C', lim = d.lim[k];
+    const badge = s ? `<b class="dc-b dc-${s}">${esc(t('dc' + kind + s))}</b>` : `<button type="button" class="rt-lnk" data-on-click="goTab('car')">${esc(t(k === 'home' ? 'dcSetHome' : 'dcSetRoad'))}</button>`;
+    const note = lim != null && v != null ? t(k === 'fuel' ? 'dcFuelLim' : 'dcChgLim', { x: money(lim, cur) + '/' + unit }) : '';
+    const own1 = ev.dcCur === cur && ev['dc' + k[0].toUpperCase() + k.slice(1)] > 0, why = t(bev ? 'dcXEv' : k === 'fuel' ? 'dcXFuel' : 'dcXChg', { c: dec(String(car.cons || 0)), k: dec(kwh.toFixed(1)), f: fuel != null ? money(fuel, cur) : '', x: lim != null ? money(lim, cur) : '' }) + (own1 ? ' ' + t('dcXOwn') : '');
+    return `<div class="dc-w"><div class="dc-row" role="button" tabindex="0" aria-expanded="${dcOpen.has(k)}" title="${esc(why)}" data-dcx="${k}"><div><span class="dc-l">${esc(label)}</span>${v != null ? `<span class="dc-p">${esc(t('dcNow', { p: money(v, cur) + '/' + unit }))}</span>` : ''}${note ? `<span class="dc-n">${esc(note)}</span>` : ''}</div>${badge}</div><p class="dc-x ev-note"${dcOpen.has(k) ? '' : ' hidden'}>${esc(why)}</p></div>`;
+  };
+  const inp = (k, id, name) => `<label for="${id}">${esc(t(name))}</label><input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="${d.lim[name === 'dcFuel' ? 'fuel' : name === 'dcHome' ? 'home' : 'road'] != null ? dec(d.lim[name === 'dcFuel' ? 'fuel' : name === 'dcHome' ? 'home' : 'road'].toFixed(2)) : ''}" value="${ev[k] > 0 && ev.dcCur === cur ? dec(String(ev[k])) : ''}" data-on-change="evSet('${k}',this.value)">`;
+  const ae = document.activeElement, keep = ae && el.contains(ae) ? ae.id : '';
+  el.innerHTML = `<h3 class="dc-h">${esc(t('dcTitle'))}</h3>` + (bev ? '' : row('fuel', t('dcFuel'), fuel, 'L')) + row('home', t('dcHome'), home, 'kWh') + row('road', t('dcRoad'), road, 'kWh')
+    + `<p class="dc-n dc-tap">${esc(t('dcTap'))}</p><details class="dc-own"><summary>${esc(t('dcOwn'))}</summary><p class="ev-note">${esc(t('dcOwnH'))}</p>${bev ? '' : inp('dcFuel', 'dc-lf', 'dcFuel')}${inp('dcHome', 'dc-lh', 'dcHome')}${inp('dcRoad', 'dc-lr', 'dcRoad')}</details>`;
+  el.hidden = false;
+  if (keep) { const f = $id(keep); if (f) f.focus(); }
 }
 // ── My car clarity layer: tap-to-open help, the answer card and step status (display only: every number comes from the functions above and below) ──
 const mcOpen = new Set();
@@ -7862,7 +7911,7 @@ const SE_TAX_STEPS = [{ from: '2026-12-01', add: 3.00 }, { from: '2027-01-01', a
 let _wob = null, _wobTried = false;      // EU Weekly Oil Bulletin history, written by tools/wob_history.py
 function wobLoad() { if (_wobTried) return; _wobTried = true; fetch('wob_history.json').then(r => r.ok ? r.json() : null).then(j => { _wob = j && j.c && j.dates ? j : null; if (_wob && carPanelOpen()) evAll(); }).catch(() => {}); }
 function seRef(cur) { return cur === 'SEK' && _wob ? mcNationalRef(_wob.c.SE && _wob.c.SE.p, _wob.dates, rateOf('SEK'), todayStr(), SE_TAX_STEPS) : null; }
-function evAll() { wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); spRender(); xtRender(); }
+function evAll() { dcRender(); wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); spRender(); xtRender(); }
 const evLoss = () => ev.loss || (car.eff ? 100 / car.eff : 1.15);
 const nowYM = () => todayStr().slice(0, 7);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
