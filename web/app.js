@@ -6615,15 +6615,17 @@ function applyFilters() {
 }
 
 // Reset to factory settings: first tap arms the button (6 s), the second deletes every efp_* key on this device and reloads the bare page
-function factoryReset() {
+async function factoryReset() {
   const b = $id('factory-btn'), l = $id('factory-lbl'); if (!b || !l) return;
   if (!b.dataset.arm) {
     b.dataset.arm = '1'; b.classList.add('danger'); l.removeAttribute('data-i18n'); l.textContent = t('factoryConfirm');
     setTimeout(() => { delete b.dataset.arm; b.classList.remove('danger'); l.dataset.i18n = 'factoryReset'; l.textContent = t('factoryReset'); }, 6000);
     return;
   }
-  try { Object.keys(localStorage).filter(k => k.startsWith('efp_')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
-  try { Object.keys(sessionStorage).filter(k => k.startsWith('efp_')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+  try { Storage.prototype.setItem = () => {}; } catch (_) {}   // nothing may write a setting back while the page unloads
+  try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}   // everything this site ever saved on the device, not only the efp_ keys
+  try { const rs = (await navigator.serviceWorker?.getRegistrations?.()) || []; await Promise.all(rs.map(r => r.unregister())); } catch (_) {}   // back to a first visit: no offline copy, no worker
+  try { const ks = (await window.caches?.keys?.()) || []; await Promise.all(ks.map(k => caches.delete(k))); } catch (_) {}
   location.replace(location.pathname);
 }
 function resetAll() {
