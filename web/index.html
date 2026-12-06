@@ -560,6 +560,7 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 :root[data-theme="dark"] { --chg:#B9A3F0; --on-chg:#1E1236; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chg:#B9A3F0; --on-chg:#1E1236; } }
 .chg-mk { width:26px; height:26px; border-radius:7px; background:var(--chg); color:var(--on-chg); border:2px solid var(--surf); box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center; }
+.chg-mk.dc { border-radius:50%; background:var(--bu-o); color:var(--on-b); }
 .chg-mk .ic { width:14px; height:14px; stroke-width:2.2; }
 .chg-dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:.84rem; margin:10px 0 0; line-height:1.4; }
 .chg-dl dt { color:var(--sub); } .chg-dl dd { margin:0; }
@@ -879,6 +880,7 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
       <button class="chip" data-f="LPG" type="button" data-on-click="chipTap(this,'LPG');toggleMore(false)">LPG</button>
       <button class="chip" data-f="CNG" type="button" data-on-click="chipTap(this,'CNG');toggleMore(false)">CNG</button>
       <button class="chip" id="chip-chg" type="button" aria-pressed="false" data-on-click="chgToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgChip">Charging posts (Type 2)</span></button>
+      <button class="chip" id="chip-dcf" type="button" aria-pressed="false" data-on-click="chgDcToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgDcChip">Fast charging (CCS, CHAdeMO)</span></button>
     </div>
     </div>
     <form id="sform" role="search" data-on-submit="runSearch(true);return false;">
@@ -1215,6 +1217,6 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 <div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=2abfb7ac33"></script>
+<script src="app.js?v=76c94b7fbf"></script>
 </body>
 </html>

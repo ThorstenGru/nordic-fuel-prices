@@ -7394,7 +7394,7 @@ function curSelFill(id, cur) { const el = $id(id); if (!el) return; const want =
 function renderCarCard() { mcStaticHelps(); mcSummary(); typeSync(); dcRender(); }
 // What drives your car? Four cards (also on the start screen); the Charge tab only exists for cars that charge
 const TYPE_CARDS = [['ice', 'typeIce', 'typeIceD', ['petrol', 'diesel']], ['hev', 'typeHev', 'typeHevD', ['hev']], ['phev', 'typePhev', 'typePhevD', ['phev']], ['ev', 'typeEv', 'typeEvD', ['ev']]];
-function typePick(k) { if (k === 'ice') carSet('type', car.type === 'diesel' ? 'diesel' : 'petrol'); else carSet('type', k); const e = $id('car-type'); if (e) e.value = car.type || ''; }
+function typePick(k) { if (k === 'ice') carSet('type', car.type === 'diesel' ? 'diesel' : 'petrol'); else carSet('type', k); chgAuto(); const e = $id('car-type'); if (e) e.value = car.type || ''; }
 function typeSync() {
   for (const id of ['mc-type', 'st-type']) {
     const el = $id(id); if (!el) continue;
@@ -7593,6 +7593,13 @@ function dcDecide(o) {
 // DC-PURE-END
 Object.assign(I18N.en, { dcTitle:'Fuel or charge today?', dcFuel:'Fuel', dcHome:'Charge at home', dcRoad:'Charge on the road', dcNow:'Now {p}', dcFuelLim:'Fuel is only worth it below {x}', dcChgLim:'Worth it below {x}', dcSetHome:'Add your home price', dcSetRoad:'Add a road price', dcFg:'Fine to drive on fuel', dcFy:'Close call', dcFr:'Avoid fuel', dcCg:'Charge here', dcCy:'Close call', dcCr:'Skip', dcOwn:'My own limits', dcOwnH:'Leave empty for the automatic break-even. Same currency as the prices above.', dcAria:'Fuel or charge summary', dcXFuel:'Your car: {c} L/100 km on fuel, {k} kWh/100 km on electricity. Fuel is fine while it costs less than {x}; above that, charging at your cheapest electricity price costs less per km. Green: well under the limit. Yellow: within 10 %. Red: over it.', dcXChg:'Break-even: {c} L/100 km x {f} per litre / {k} kWh/100 km = {x} per kWh. Below it, every km is cheaper on electricity than on fuel. Green: at least 10 % below. Yellow: within 10 %. Red: above.', dcXEv:'Home and road charging are compared with each other: charge where it is cheaper. Green: at least 10 % cheaper than the other. Yellow: about equal. Red: dearer.', dcXOwn:'You set this limit yourself.', dcTap:'Tap a row to see how it is worked out' });
 Object.assign(I18N.sv, { dcTitle:'Bränsle eller ladda idag?', dcFuel:'Bränsle', dcHome:'Ladda hemma', dcRoad:'Ladda på vägen', dcNow:'Nu {p}', dcFuelLim:'Bränsle lönar sig bara under {x}', dcChgLim:'Lönar sig under {x}', dcSetHome:'Lägg till ditt hempris', dcSetRoad:'Lägg till ett vägpris', dcFg:'Okej att köra på bränsle', dcFy:'Jämnt', dcFr:'Undvik bränsle', dcCg:'Ladda här', dcCy:'Jämnt', dcCr:'Hoppa över', dcOwn:'Mina egna gränser', dcOwnH:'Lämna tomt för automatisk break-even. Samma valuta som priserna ovan.', dcAria:'Sammanfattning bränsle eller ladda', dcXFuel:'Din bil: {c} l/100 km på bränsle, {k} kWh/100 km på el. Bränsle är okej så länge det kostar under {x}; över det är det billigare per km att ladda till ditt billigaste elpris. Grön: långt under gränsen. Gul: inom 10 %. Röd: över.', dcXChg:'Break-even: {c} l/100 km x {f} per liter / {k} kWh/100 km = {x} per kWh. Under det är varje km billigare på el än på bränsle. Grön: minst 10 % under. Gul: inom 10 %. Röd: över.', dcXEv:'Hemma och på vägen jämförs med varandra: ladda där det är billigast. Grön: minst 10 % billigare än den andra. Gul: ungefär lika. Röd: dyrare.', dcXOwn:'Du har satt den här gränsen själv.', dcTap:'Tryck på en rad för att se hur det räknas ut' });
+Object.assign(I18N.en, {"chgDcChip": "Fast charging (CCS, CHAdeMO)", "chgFastPost": "Fast charging post", "chgConn": "Connectors"});
+Object.assign(I18N.sv, {"chgDcChip": "Snabbladdning (CCS, CHAdeMO)", "chgFastPost": "Snabbladdstolpe", "chgConn": "Kontakter"});
+Object.assign(I18N.de, {"chgDcChip": "Schnellladen (CCS, CHAdeMO)", "chgFastPost": "Schnellladesäule", "chgConn": "Stecker"});
+Object.assign(I18N.fr, {"chgDcChip": "Recharge rapide (CCS, CHAdeMO)", "chgFastPost": "Borne de recharge rapide", "chgConn": "Connecteurs"});
+Object.assign(I18N.es, {"chgDcChip": "Carga rápida (CCS, CHAdeMO)", "chgFastPost": "Punto de carga rápida", "chgConn": "Conectores"});
+Object.assign(I18N.it, {"chgDcChip": "Ricarica rapida (CCS, CHAdeMO)", "chgFastPost": "Colonnina di ricarica rapida", "chgConn": "Connettori"});
+Object.assign(I18N.nl, {"chgDcChip": "Snelladen (CCS, CHAdeMO)", "chgFastPost": "Snellaadpaal", "chgConn": "Connectors"});
 Object.assign(I18N.en, {"dcAssume": "{p} (assumed)", "dcNoCar": "Pick your car in My car to see at a glance whether to fuel or charge, at home or on the road.", "dcNoCarBtn": "Pick my car", "dcNeed": "Add your car's fuel and electricity consumption in My car to see the verdict.", "dcNeedBtn": "Finish my car", "dcSFuel": "Fuel", "dcSHome": "Home", "dcSRoad": "Road", "dcMiniAria": "Fuel or charge: open the details"});
 Object.assign(I18N.sv, {"dcAssume": "{p} (antaget)", "dcNoCar": "Välj din bil under Min bil för att se på ett ögonkast om du ska tanka eller ladda, hemma eller på vägen.", "dcNoCarBtn": "Välj min bil", "dcNeed": "Lägg till bilens bränsle- och elförbrukning under Min bil för att se domen.", "dcNeedBtn": "Slutför min bil", "dcSFuel": "Bränsle", "dcSHome": "Hemma", "dcSRoad": "Vägen", "dcMiniAria": "Bränsle eller ladda: öppna detaljerna"});
 Object.assign(I18N.de, {"dcTitle": "Tanken oder laden heute?", "dcFuel": "Sprit", "dcHome": "Zu Hause laden", "dcRoad": "Unterwegs laden", "dcNow": "Jetzt {p}", "dcFuelLim": "Sprit lohnt sich nur unter {x}", "dcChgLim": "Lohnt sich unter {x}", "dcSetHome": "Heimpreis eintragen", "dcSetRoad": "Preis unterwegs eintragen", "dcFg": "Fahren mit Sprit ist okay", "dcFy": "Knapp", "dcFr": "Sprit meiden", "dcCg": "Hier laden", "dcCy": "Knapp", "dcCr": "Auslassen", "dcOwn": "Eigene Grenzen", "dcOwnH": "Leer lassen für den automatischen Break-even. Gleiche Währung wie die Preise oben.", "dcAria": "Zusammenfassung Tanken oder laden", "dcXFuel": "Dein Auto: {c} l/100 km mit Sprit, {k} kWh/100 km mit Strom. Sprit ist in Ordnung, solange er weniger als {x} kostet; darüber ist Laden zu deinem günstigsten Strompreis pro km billiger. Grün: deutlich unter der Grenze. Gelb: innerhalb von 10 %. Rot: darüber.", "dcXChg": "Break-even: {c} l/100 km x {f} pro Liter / {k} kWh/100 km = {x} pro kWh. Darunter ist jeder km mit Strom billiger als mit Sprit. Grün: mindestens 10 % darunter. Gelb: innerhalb von 10 %. Rot: darüber.", "dcXEv": "Laden zu Hause und unterwegs werden miteinander verglichen: lade dort, wo es billiger ist. Grün: mindestens 10 % billiger als das andere. Gelb: ungefähr gleich. Rot: teurer.", "dcXOwn": "Diese Grenze hast du selbst gesetzt.", "dcTap": "Tippe auf eine Zeile, um zu sehen, wie sie berechnet wird", "dcAssume": "{p} (angenommen)", "dcNoCar": "Wähle unter Mein Auto dein Auto, um auf einen Blick zu sehen, ob du tanken oder laden sollst, zu Hause oder unterwegs.", "dcNoCarBtn": "Mein Auto wählen", "dcNeed": "Trage unter Mein Auto den Spritverbrauch und den Stromverbrauch deines Autos ein, um das Ergebnis zu sehen.", "dcNeedBtn": "Auto vervollständigen", "dcSFuel": "Sprit", "dcSHome": "Zuhause", "dcSRoad": "Unterwegs", "dcMiniAria": "Tanken oder laden: Details öffnen"});
@@ -9009,9 +9016,9 @@ function chgDecode(j) {
     if (!Array.isArray(r) || !chgNum(r[0]) || !chgNum(r[1]) || Math.abs(r[0]) > 90 || Math.abs(r[1]) > 180) return;
     const oi = r[2] | 0;
     posts.push({ i, cc: String(j.cc || ''), lat: r[0], lon: r[1], op: oi > 0 && j.ops[oi - 1] ? String(j.ops[oi - 1]) : '', kw: +r[3] > 0 ? +r[3] : 0, pts: +r[4] > 0 ? +r[4] : 0,
-      f: r[5] | 0, yy: +r[6] > 0 ? +r[6] : 0, title: typeof r[7] === 'string' ? r[7] : '', note: notes[i] || '' });
+      f: r[5] | 0, yy: +r[6] > 0 ? +r[6] : 0, title: typeof r[7] === 'string' ? r[7] : '', note: notes[i] || '', dc: j.kind === 'dc', mask: r[8] | 0 });
   });
-  return { cc: String(j.cc || ''), generated: String(j.generated || '').slice(0, 10), sources: Array.isArray(j.sources) ? j.sources.map(String) : [], attribution: Array.isArray(j.attribution) ? j.attribution.map(String) : [], posts };
+  return { dc: j.kind === 'dc', conn: j.conn && typeof j.conn === 'object' ? j.conn : {}, cc: String(j.cc || ''), generated: String(j.generated || '').slice(0, 10), sources: Array.isArray(j.sources) ? j.sources.map(String) : [], attribution: Array.isArray(j.attribution) ? j.attribution.map(String) : [], posts };
 }
 // Which hand-kept tariff entry (web/ac_tariffs.json) belongs to an operator name in country cc: names compared after chgNorm, country must be listed. Null = no entry.
 function chgMatchTariff(entries, cc, op) {
@@ -9678,7 +9685,9 @@ Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, fal
 // ── Charging posts (Type 2): map layer, sheet, list near the destination. Posts: data/ev_<cc>.json (src/chargers.py, docs/CHARGERS_PIPELINE.md). Prices: web/ac_tariffs.json (docs/AC_TARIFFS.md), never from the post data. ──
 const CHG_CC = ['SE', 'NO', 'DK', 'DE', 'NL', 'BE', 'IE', 'IS', 'FR', 'GB'];                 // countries that have a data file: add one here when src/chargers.py gains it
 const CHG_ZOOM = 11, CHG_MAX_MARKERS = 400;
-const chg = { on: store.get('efp_chg', false) === true, files: {}, loading: {}, tariffs: null, tarP: null, tarDone: false, layer: L.layerGroup().addTo(map), told: new Set() };
+const CHG_DC_CC = ['SE', 'NO'];                                   // countries with a fast-charger file (data/ev_dc_<cc>.json, src/chargers.py)
+const chg = { on: store.get('efp_chg', false) === true, dcOn: store.get('efp_chgdc', false) === true, dcFiles: {}, dcLoading: {}, files: {}, loading: {}, tariffs: null, tarP: null, tarDone: false, layer: L.layerGroup().addTo(map), told: new Set() };
+const CHG_DC_ICON = L.divIcon({ className: '', html: `<div class="chg-mk dc">${ico('bolt')}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 const CHG_ICON = L.divIcon({ className: '', html: `<div class="chg-mk">${ico('bolt')}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 function chgTariffs() {
   return chg.tarP = chg.tarP || fetch('ac_tariffs.json').then(r => r.ok ? r.json() : null).then(j => { chg.tariffs = j && j.schema === 1 && Array.isArray(j.entries) ? j.entries : null; }).catch(() => {}).then(() => { chg.tarDone = true; });
@@ -9688,10 +9697,15 @@ function chgLoad(cc) {                                   // files[cc]: undefined
   return chg.loading[cc] = chg.loading[cc] || fetch('ev_' + cc.toLowerCase() + '.json').then(r => r.ok ? r.json() : null).then(chgDecode).catch(() => null)
     .then(f => { chg.files[cc] = f; if (!f) setTimeout(() => { delete chg.loading[cc]; delete chg.files[cc]; }, 60000); return f; });
 }
+function chgLoadDc(cc) {                                 // same states as chgLoad, for the fast-charger file
+  if (!CHG_DC_CC.includes(cc)) return Promise.resolve(null);
+  return chg.dcLoading[cc] = chg.dcLoading[cc] || fetch('ev_dc_' + cc.toLowerCase() + '.json').then(r => r.ok ? r.json() : null).then(chgDecode).catch(() => null)
+    .then(f => { chg.dcFiles[cc] = f; if (!f) setTimeout(() => { delete chg.dcLoading[cc]; delete chg.dcFiles[cc]; }, 60000); return f; });
+}
 const chgOwn = acpNow;
-const chgFind = (cc, i) => { const f = chg.files[cc]; return f && f.posts.find(x => x.i === i) || null; };
+const chgFind = (cc, i, dc) => { const f = (dc ? chg.dcFiles : chg.files)[cc]; return f && f.posts.find(x => x.i === i) || null; };
 function chgView(p) {                                    // everything the sheet and the list say about one post
-  const entry = chgMatchTariff(chg.tariffs, p.cc, p.op), own = chgOwn(), pcur = metaOf[p.cc]?.currency || CUR_DEF[p.cc] || 'EUR', pr = chgPrice(p, entry, own && own.cur === pcur ? own : null, Date.now()),   kwh = car.batt > 0 ? car.batt : null, carKw = rtChg();
+  const entry = p.dc ? null : chgMatchTariff(chg.tariffs, p.cc, p.op), own = p.dc ? null : chgOwn(), pcur = metaOf[p.cc]?.currency || CUR_DEF[p.cc] || 'EUR', pr = chgPrice(p, entry, own && own.cur === pcur ? own : null, Date.now()),   kwh = car.batt > 0 ? car.batt : null, cv = p.dc && car.veh && _veh && _veh.by[car.veh], carKw = p.dc ? (cv && cv.dc_kw > 0 ? cv.dc_kw : null) : rtChg();
   const min = chgMinutes(kwh, p.kw, carKw), cost = kwh ? chgCost(pr, kwh, min) : null;
   const rate = pr.cur ? rtToEur(pr.cur) : null;   // no rate: unknown, never 1:1
   return { pr, kwh, carKw, min, cost, eur: rate && cost && !cost.free ? (cost.lo + cost.hi) / 2 * rate : rate && (pr.kind === 'own' || pr.kind === 'list') ? (pr.lo + pr.hi) / 2 * rate : null };   // without a battery size there is no cost: rank by the price per kWh
@@ -9700,11 +9714,11 @@ const chgRng = (c, cur) => Math.abs(c.hi - c.lo) < 0.005 ? money(c.lo, cur) : t(
 const chgShort = v => v.pr.kind === 'free' ? t('chgShortFree') : v.cost ? t('chgShortCost', { c: chgRng(v.cost, v.pr.cur) }) : v.pr.kind === 'old' ? t('chgShortOld') : v.pr.kind === 'none' ? t('chgShortNone') : (v.pr.from ? t('chgFrom') + ' ' : '') + (v.pr.hi > v.pr.lo ? cTxt(v.pr.lo, v.pr.cur, 2) + '–' + cTxt(v.pr.hi, v.pr.cur, 2) : cTxt(v.pr.lo, v.pr.cur, 2)) + '/kWh';
 const CHG_KWK = { low: 'chgKwLow', mid: 'chgKwMid', high: 'chgKwHigh' };
 function chgHead(p, popup) {
-  const sub = [t('chgPost'), p.title, myLat != null ? fmtDist(dist(myLat, myLon, p.lat, p.lon)) : ''].filter(Boolean).join(' · ');
+  const sub = [t(p.dc ? 'chgFastPost' : 'chgPost'), p.title, myLat != null ? fmtDist(dist(myLat, myLon, p.lat, p.lon)) : ''].filter(Boolean).join(' · ');
   return `<div class="st-top"><div class="st-id"><div class="st-name"${popup ? '' : ' id="st-name"'} tabindex="-1">${esc(p.op || t('chgPost'))}</div><div class="st-sub">${esc(sub)}</div></div>${popup ? '' : `<button class="st-x" aria-label="${esc(t('close'))}" data-on-click="closeStation()">${ico('close')}</button>`}</div>`;
 }
 function chgBody(p) {
-  const v = chgView(p), pr = v.pr, cur = pr.cur, f = chg.files[p.cc], row = (k, x) => `<dt>${esc(t(k))}</dt><dd>${x}</dd>`;
+  const v = chgView(p), pr = v.pr, cur = pr.cur, f = (p.dc ? chg.dcFiles : chg.files)[p.cc], row = (k, x) => `<dt>${esc(t(k))}</dt><dd>${x}</dd>`;
   const rng = pr.hi > pr.lo ? t('chgCostRange', { a: cTxt(pr.lo, cur, 2), b: cTxt(pr.hi, cur, 2) }) : cTxt(pr.lo || 0, cur, 2), seen = esc(rtDay(pr.seen));
   const price = pr.kind === 'free' ? t('chgPrFree') : pr.kind === 'own' ? t('chgPrOwn', { p: cTxt(pr.lo, cur, 2) })
     : pr.kind === 'old' ? t('chgPrOld', { d: seen, p: rng })
@@ -9719,46 +9733,69 @@ function chgBody(p) {
   return `<div class="chg-pr${pr.kind === 'old' ? ' old' : ''}">${esc(price)}</div>${idle}${mem}
     <p class="chg-p">${esc(est)} ${esc(time)}</p>
     <dl class="chg-dl">${row('chgOp', esc(p.op || t('chgOpUnk')))}${row('chgPower', (p.kw ? esc(t('chgKwVal', { k: p.kw })) + (group !== 'unk' ? ' (' + esc(t(CHG_KWK[group])) + ')' : '') : esc(t('chgKwNone'))) + (car2 ? '<br>' + esc(car2) : ''))}
-      ${p.pts ? row('chgPoints', p.pts) : ''}${row('chgParking', esc(t(park === 'yes' ? 'chgParkYes' : park === 'hint' ? 'chgParkHint' : 'chgParkNone')))}</dl>
+      ${p.dc && f ? row('chgConn', esc(Object.entries(f.conn).filter(([b]) => p.mask & +b).map(([, n]) => n).join(', ') || '–')) : ''}${p.pts ? row('chgPoints', p.pts) : ''}${row('chgParking', esc(t(park === 'yes' ? 'chgParkYes' : park === 'hint' ? 'chgParkHint' : 'chgParkNone')))}</dl>
     ${tags ? `<p class="chg-p">${tags}.</p>` : ''}${p.note ? `<p class="chg-p">${esc(t('chgNote', { n: p.note }))}</p>` : ''}
     <p class="chg-p">${p.yy ? esc(t('chgVer', { y: 2000 + p.yy })) : ''} ${age ? esc(t('chgStale', { d: age })) : ''}</p>
     ${f && f.generated ? `<p class="chg-p">${esc(t('chgListed', { d: f.generated }))}</p>` : ''}
-    <div class="rt-navb"><button type="button" class="pri" data-on-click="chgNavPost('${p.cc}',${p.i})">${ico('go', 'sm')}&nbsp;${esc(t('chgNav'))}</button></div>
+    <div class="rt-navb"><button type="button" class="pri" data-on-click="chgNavPost('${p.cc}',${p.i},${p.dc ? 1 : 0})">${ico('go', 'sm')}&nbsp;${esc(t('chgNav'))}</button></div>
     ${mcQ('chgWhat')}${f ? `<p class="ev-note">${esc(t('chgSrc', { a: f.attribution.join('; ') }))}</p>` : ''}`;
 }
-function chgOpen(cc, i) {
-  const p = chgFind(cc, i); if (!p) return;
+function chgOpen(cc, i, dc) {
+  const p = chgFind(cc, i, dc); if (!p) return;
   chgTariffs().then(() => {                                // price table first, so the sheet never flashes 'not published'
     if (!DESK.matches) { chg.sel = p; openStationSheet(p, true, { head: chgHead(p), body: chgBody(p) }); return; }
     if (map.getZoom() < 14) map.setView([p.lat, p.lon], 14);
     L.popup({ maxWidth: 290, offset: [0, -6], autoPanPadding: [12, 70] }).setLatLng([p.lat, p.lon]).setContent(`<div class="pop">${chgHead(p, true)}${chgBody(p)}</div>`).openOn(map);
   });
 }
-function chgNavPost(cc, i) { const p = chgFind(cc, i); if (p) navTo({ lat: p.lat, lon: p.lon, name: p.op || t('chgPost') }); }
+function chgNavPost(cc, i, dc) { const p = chgFind(cc, i, dc); if (p) navTo({ lat: p.lat, lon: p.lon, name: p.op || t('chgPost') }); }
 let _chgT = null;
 function chgSched(ms = 120) { clearTimeout(_chgT); _chgT = setTimeout(chgRender, ms); }
 function chgRender() {
-  chg.layer.clearLayers(); if (!chg.on || map.getZoom() < CHG_ZOOM) return;
+  chg.layer.clearLayers(); if ((!chg.on && !chg.dcOn) || map.getZoom() < CHG_ZOOM) return;
   const bd = map.getBounds().pad(0.15), n = bd.getNorth(), s = bd.getSouth(), w = bd.getWest(), e = bd.getEast(), ccs = CHG_CC.filter(cc => CB[cc] && bd.intersects(CB[cc]));
   if (!ccs.length) { const c = centerCountry(); if (c && !chg.told.has('nd' + c)) { chg.told.add('nd' + c); toast(t('chgNoData', { c: CNAMES[c] || c })); } return; }
-  ccs.filter(cc => chg.files[cc] === undefined).forEach(cc => chgLoad(cc).then(f => { if (!f && !chg.told.has('lf')) { chg.told.add('lf'); toast(t('chgLoadFail')); } chgSched(0); }));
   let list = [];
-  for (const cc of ccs) { const f = chg.files[cc]; if (f) for (const p of f.posts) if (p.lat <= n && p.lat >= s && p.lon >= w && p.lon <= e) list.push(p); }
+  const take = (files, cc) => { const f = files[cc]; if (f) for (const p of f.posts) if (p.lat <= n && p.lat >= s && p.lon >= w && p.lon <= e) list.push(p); };
+  if (chg.on) { ccs.filter(cc => chg.files[cc] === undefined).forEach(cc => chgLoad(cc).then(f => { if (!f && !chg.told.has('lf')) { chg.told.add('lf'); toast(t('chgLoadFail')); } chgSched(0); })); for (const cc of ccs) take(chg.files, cc); }
+  if (chg.dcOn) {
+    const dcc = ccs.filter(cc => CHG_DC_CC.includes(cc));
+    if (!dcc.length) { const c = centerCountry(); if (c && !chg.told.has('nf' + c)) { chg.told.add('nf' + c); toast(t('chgNoData', { c: CNAMES[c] || c })); } }
+    dcc.filter(cc => chg.dcFiles[cc] === undefined).forEach(cc => chgLoadDc(cc).then(f => { if (!f && !chg.told.has('lf')) { chg.told.add('lf'); toast(t('chgLoadFail')); } chgSched(0); }));
+    for (const cc of dcc) take(chg.dcFiles, cc);
+  }
   if (list.length > CHG_MAX_MARKERS) {
     const c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     list = list.map(p => [(p.lat - c.lat) ** 2 + ((p.lon - c.lng) * k) ** 2, p]).sort((a, b) => a[0] - b[0]).slice(0, CHG_MAX_MARKERS).map(x => x[1]);
     if (!chg.told.has('cap')) { chg.told.add('cap'); toast(t('chgCap', { n: CHG_MAX_MARKERS }), 5000); }
   }
-  for (const p of list) L.marker([p.lat, p.lon], { icon: CHG_ICON, keyboard: false, zIndexOffset: -200 }).on('click', () => chgOpen(p.cc, p.i)).addTo(chg.layer);
+  for (const p of list) L.marker([p.lat, p.lon], { icon: p.dc ? CHG_DC_ICON : CHG_ICON, keyboard: false, zIndexOffset: p.dc ? -190 : -200 }).on('click', () => chgOpen(p.cc, p.i, p.dc)).addTo(chg.layer);
 }
-function chgUi() { const b = $id('chip-chg'); if (b) { b.classList.toggle('on', chg.on); b.setAttribute('aria-pressed', String(chg.on)); } }
+// The chip that fits the car comes first: slow charging (Type 2) for a plug-in hybrid, fast charging for an electric car
+function chgUi() {
+  for (const [id, on, first] of [['chip-chg', chg.on, car.type !== 'ev'], ['chip-dcf', chg.dcOn, car.type === 'ev']]) {
+    const b = $id(id); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.style.order = first ? -1 : 0; }
+  }
+}
+// Until the driver has used either chip, picking a car switches on the fitting one
+function chgAuto() {
+  if (store.get('efp_chg_touched', false) || !isEl(car.type)) return;
+  chg.on = car.type === 'phev'; chg.dcOn = car.type === 'ev'; store.set('efp_chg', chg.on); store.set('efp_chgdc', chg.dcOn);
+  if (chg.on) chgTariffs();
+  chgUi(); chgRender();
+}
+function chgDcToggle() {
+  chg.dcOn = !chg.dcOn; store.set('efp_chgdc', chg.dcOn); store.set('efp_chg_touched', true); chg.told.clear(); chgUi(); toggleMore(false);
+  if (chg.dcOn && map.getZoom() < CHG_ZOOM) toast(t('chgZoom'), 4500);
+  chgRender();
+}
 function chgToggle() {
-  chg.on = !chg.on; store.set('efp_chg', chg.on); chg.told.clear(); chgUi(); toggleMore(false);
+  chg.on = !chg.on; store.set('efp_chg', chg.on); store.set('efp_chg_touched', true); chg.told.clear(); chgUi(); toggleMore(false);
   if (chg.on) { chgTariffs(); if (map.getZoom() < CHG_ZOOM) toast(t('chgZoom'), 4500); }
   chgRender();
 }
 map.on('moveend zoomend', () => chgSched());
-chgUi(); if (chg.on) chgSched(600);
+chgUi(); if (chg.on || chg.dcOn) chgSched(600);
 // Posts near the end of the route. Loads the data file of the country (or two, at a border) when the plan is drawn; nothing is shown for a country without a file.
 function chgDest(R) {
   const e = R.pts[R.pts.length - 1], ccs = CHG_CC.filter(cc => CB[cc] && CB[cc].contains([e[0], e[1]]));
@@ -9782,7 +9819,7 @@ function rtChgHtml(R, P) {
   const carKw = rtChg(), full = car.batt > 0 && carKw ? chgMinutes(car.batt, 0, carKw) : null, age = Math.max(0, ...d.files.map(f => chgStale(f.generated, Date.now())));
   const rows = top.map(({ x, v }) => { const p = x.p, park = chgParking(p.f);
     return `<div class="chg-li"><div><div class="nm">${esc(p.op || t('chgPost'))}</div><div class="sub">${esc([t('chgNearAway', { d: fmtDist(x.km) }), p.kw ? t('chgKwVal', { k: p.kw }) : '', park === 'none' ? '' : t(park === 'yes' ? 'chgParkYes' : 'chgParkHint')].filter(Boolean).join(' · '))}</div></div>
-      <div class="pr">${esc(chgShort(v))}</div><div class="btns"><button type="button" class="rt-lnk" data-on-click="chgOpen('${p.cc}',${p.i})">${esc(t('chgDetails'))}</button><button type="button" class="rt-lnk" data-on-click="chgNavPost('${p.cc}',${p.i})">${esc(t('chgNav'))}</button></div></div>`; }).join('');
+      <div class="pr">${esc(chgShort(v))}</div><div class="btns"><button type="button" class="rt-lnk" data-on-click="chgOpen('${p.cc}',${p.i})">${esc(t('chgDetails'))}</button><button type="button" class="rt-lnk" data-on-click="chgNavPost('${p.cc}',${p.i},${p.dc ? 1 : 0})">${esc(t('chgNav'))}</button></div></div>`; }).join('');
   return `<div class="rt-xc"><h4 class="rt-xh">${esc(t('chgNearH'))}</h4>
     <p class="mc-hint">${esc(t(n === 0 ? 'chgNearNone' : n === 1 ? 'chgNearN1' : 'chgNearN', { n, r: CHG_RADIUS_KM }))}${kw ? ' ' + esc(t('chgNearKw', { x: kw })) : ''}</p>
     ${rows}${n > 1 ? `<p class="mc-hint">${esc(t('chgNearSort', { m: top.length, n }))}</p>` : ''}
@@ -10744,7 +10781,7 @@ function litLabel(el) { el.nextElementSibling.textContent = el.value + ' L'; }
 
 // ── Markup handlers: data-on-click="goTab('car')" etc. (see ACT-PURE above). Only the functions listed here can be called from markup. ──
 const ACT = {
-  carCur, carSet, cardSet, dcOpenCard, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
+  carCur, carSet, cardSet, chgDcToggle, dcOpenCard, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
   cycleSort, doNav, evFcSel, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
   loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
   resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
