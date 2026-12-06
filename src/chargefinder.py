@@ -87,18 +87,23 @@ def inside(s: Dict[str, Any], box: Tuple[float, float, float, float], pad: float
     return isinstance(la, (int, float)) and isinstance(lo, (int, float)) and box[0] - pad <= la <= box[1] + pad and box[2] - pad <= lo <= box[3] + pad
 
 
-def reduce_station(s: Dict[str, Any], cc: str, year: int = 0) -> Optional[Dict[str, Any]]:
+DC_PLUGS = {"plugCCS": 1, "plugChademo": 2, "plugTesla": 4}      # ChargeFinder plug count field -> connector mask bit (same bits as chargers.DC_CONN; the API has no MCS field, bit 8 stays unused here)
+
+
+def reduce_station(s: Dict[str, Any], cc: str, year: int = 0, dc: bool = False) -> Optional[Dict[str, Any]]:
     """One bad record (wrong types from the API) is skipped, never raised: see _reduce_station."""
     try:
-        return _reduce_station(s, cc, year)
+        return _reduce_station(s, cc, year, dc)
     except (AttributeError, TypeError, ValueError):
         return None
 
 
-def _reduce_station(s: Dict[str, Any], cc: str, year: int = 0) -> Optional[Dict[str, Any]]:
-    """One ChargeFinder station -> the station dict of src/chargers.py, or None (not Type 2, not public, other country, no position)."""
+def _reduce_station(s: Dict[str, Any], cc: str, year: int = 0, dc: bool = False) -> Optional[Dict[str, Any]]:
+    """One ChargeFinder station -> the station dict of src/chargers.py, or None (not Type 2, not public, other country, no position).
+    dc=True: the fast-charger view instead (CCS, CHAdeMO or Tesla plugs; `pts` = their count, `mask` = connector bits)."""
     loc, adr = s.get("location") or {}, s.get("locationAddress") or {}
-    if (adr.get("countryCode") or "").upper() != cc or not s.get("plugType2") or (s.get("access") or "Public") != "Public":
+    plugs = {b: int(s.get(k) or 0) for k, b in DC_PLUGS.items()}
+    if (adr.get("countryCode") or "").upper() != cc or not (any(plugs.values()) if dc else s.get("plugType2")) or (s.get("access") or "Public") != "Public":
         return None
     if not isinstance(loc.get("latitude"), (int, float)) or not isinstance(loc.get("longitude"), (int, float)):
         return None
@@ -107,9 +112,12 @@ def _reduce_station(s: Dict[str, Any], cc: str, year: int = 0) -> Optional[Dict[
     title = ", ".join(x for x in [str(adr.get("street") or "").strip(), str(adr.get("city") or "").strip()] if x) or str(s.get("title") or "").strip()
     if str(s.get("openingHours") or "").strip().lower() in ("24/7", "24h", "24 h", "24 hours"):
         flags |= chargers.FLAG_H24
-    return {"lat": float(loc["latitude"]), "lon": float(loc["longitude"]), "op": chargers.canon_op(s.get("operator") or s.get("operatorOther")),
-            "kw": float(kw) if isinstance(kw, (int, float)) and kw > 0 else None, "pts": int(s["plugType2"]), "flags": flags, "yr": 0,   # yr 0: a crawl date is not a "last verified" year, the sheet shows the file date instead
-            "title": title, "uc": "", "prov": 0, "ref": ""}
+    r = {"lat": float(loc["latitude"]), "lon": float(loc["longitude"]), "op": chargers.canon_op(s.get("operator") or s.get("operatorOther")),
+         "kw": float(kw) if isinstance(kw, (int, float)) and kw > 0 else None, "pts": sum(plugs.values()) if dc else int(s["plugType2"]), "flags": flags, "yr": 0,   # yr 0: a crawl date is not a "last verified" year, the sheet shows the file date instead
+         "title": title, "uc": "", "prov": 0, "ref": ""}
+    if dc:
+        r["mask"] = sum(b for b, n in plugs.items() if n > 0)
+    return r
 
 
 def split4(b: Tuple[float, float, float, float]) -> List[Tuple[float, float, float, float]]:
@@ -223,7 +231,12 @@ async def run(countries: List[str], out_dir: Path, key: str, force: bool = False
                 prev = None
             if prev and prev.get("v") != 1:
                 prev = None
-            if not force and (att.get(cc) == today.isoformat() or not chargers.due(prev, today)):
+            dpath = out_dir / f"ev_dc_{cc.lower()}.json"
+            try:
+                dprev = json.loads(dpath.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                dprev = None
+            if not force and (att.get(cc) == today.isoformat() or not (chargers.due(prev, today) or dprev is None)):   # a missing fast-charger file also makes the country due
                 print(f"[chargefinder] {cc}: not due")
                 continue
             if tried >= MAX_PER_RUN:
@@ -248,10 +261,21 @@ async def run(countries: List[str], out_dir: Path, key: str, force: bool = False
                 why = "the key is present in the output"
             if why:
                 print(f"[chargefinder] {cc}: refused ({why}); last good file kept")
-                continue
-            chargers.write_json(path, new)
-            ok += 1
-            print(f"[chargefinder] {cc}: {new['n']} stations (dedupe merged {merged}), written")
+            else:
+                chargers.write_json(path, new)
+                ok += 1
+                print(f"[chargefinder] {cc}: {new['n']} stations (dedupe merged {merged}), written")
+            if raw:                                          # fast chargers: sister file from the same crawl, own guards, never affects ev_<cc>.json
+                dsts, dmerged = chargers.dedupe([x for x in (reduce_station(r, COUNTRIES[cc][0], today.year, True) for r in raw) if x])
+                dnew = chargers.build_dc_file(cc, dsts, today, COUNTRIES[cc][2])
+                dnew.update(source="chargefinder", sources=["ChargeFinder"], attribution=["Charging stations: ChargeFinder (chargefinder.com), used with permission"])
+                dwhy = chargers.check_dc(dnew, dprev, [key])
+                if dwhy:
+                    print(f"[chargefinder] {cc} fast chargers refused ({dwhy}); last good file kept")
+                else:
+                    chargers.write_json(dpath, dnew)
+                    ok += 1
+                    print(f"[chargefinder] {cc} fast chargers: {dnew['n']} stations (dedupe merged {dmerged}), written")
     return ok
 
 

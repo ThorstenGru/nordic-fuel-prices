@@ -124,6 +124,14 @@ jobs:
           ALLOW_SHRINK: ${{ inputs.allow_shrink }}
         run: python src/chargers.py
 
+      - name: Restore the published ChargeFinder fast-charger files first (a missing ev_dc_<cc>.json makes the country due for a crawl)
+        continue-on-error: true
+        run: |
+          for cc in dk de nl be ie is fr gb; do
+            test -f data/ev_dc_$cc.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/ev_dc_$cc.json -o data/ev_dc_$cc.json || rm -f data/ev_dc_$cc.json
+          done
+
+
       - name: Charging stations DK/DE/NL/BE/IE/IS/FR/GB from ChargeFinder (weekly, only when the file is older than 6 days; never fails the run)
         continue-on-error: true
         timeout-minutes: 85
@@ -137,7 +145,7 @@ jobs:
       - name: Keep last good ev_*.json if this run produced none
         continue-on-error: true
         run: |
-          for cc in se no dk de nl be ie is fr gb dc_se dc_no; do
+          for cc in se no dk de nl be ie is fr gb dc_se dc_no dc_dk dc_de dc_nl dc_be dc_ie dc_is dc_fr dc_gb; do
             test -f data/ev_$cc.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/ev_$cc.json -o data/ev_$cc.json || rm -f data/ev_$cc.json
           done
 

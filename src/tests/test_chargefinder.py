@@ -115,7 +115,9 @@ class Run(unittest.TestCase):
             p = Path(d) / "ev_dk.json"
             if prev:
                 p.write_text(json.dumps(prev), encoding="utf-8")
+                (Path(d) / "ev_dc_dk.json").write_text(json.dumps({"v": 1, "kind": "dc", "n": 0, "s": []}), encoding="utf-8")   # a missing fast-charger file makes a country due
             n = asyncio.run(cf.run(["DK"], Path(d), key, force))
+            self.dc = (Path(d) / "ev_dc_dk.json").read_text(encoding="utf-8") if (Path(d) / "ev_dc_dk.json").exists() else None
             self.state = json.loads((Path(d) / "cf_state.json").read_text(encoding="utf-8")) if (Path(d) / "cf_state.json").exists() else None
             return n, (p.read_text(encoding="utf-8") if p.exists() else None)
 
@@ -128,6 +130,20 @@ class Run(unittest.TestCase):
         f = json.loads(txt)
         self.assertEqual((f["cc"], f["n"], f["sources"]), ("DK", 10, ["ChargeFinder"]))
         self.assertNotIn(KEY, txt)
+
+    def test_dc_file_rows_mask_and_band(self):
+        def answers(url):
+            return 200, enc([st(i, 55.1 + i * 0.01, 12.1 + i * 0.01, plugType2=0, plugCCS=2, plugChademo=1 if i == 0 else 0, plugTesla=1 if i == 1 else 0, maxCapacity=150) for i in range(10)]
+                            + [st(20, 55.5, 12.5)])                          # a Type 2 only station is not a fast charger
+        with mock.patch.dict(cf.chargers.DC_BAND, {"DK": (5, 50)}):
+            self.go(answers)
+        f = json.loads(self.dc)
+        self.assertEqual((f["kind"], f["n"], f["source"], f["conn"]["4"]), ("dc", 10, "chargefinder", "Tesla"))
+        self.assertEqual(f["s"][0][3:6], [150, 3, 0])                         # kW, points (CCS 2 + CHAdeMO 1), flags
+        self.assertEqual((f["s"][0][8], f["s"][1][8], f["s"][2][8]), (3, 5, 1))   # masks: CCS+CHAdeMO, CCS+Tesla, CCS
+        self.assertNotIn(KEY, self.dc)
+        self.go(answers)                                                     # outside the band (default DK 300-8000): refused, no file
+        self.assertIsNone(self.dc)
 
     def test_403_stops_and_keeps_last_good(self):
         prev = {"v": 1, "cc": "DK", "generated": "2026-10-01", "n": 20, "s": []}

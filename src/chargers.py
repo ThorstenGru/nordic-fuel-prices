@@ -40,7 +40,8 @@ FLAG_FREE, FLAG_MEMBER, FLAG_NOTICE, FLAG_PAYLOC, FLAG_PARKHINT, FLAG_COSTNOTE, 
 # 39 CCS, 30 CHAdeMO, 40 Tesla, 87 MCS. kW in the row is the rated power of the charger (NOBIL label, e.g. "400 kW DC"): a ceiling, not what a car gets.
 DC_CONN = {"39": 1, "30": 2, "40": 4, "87": 8}                      # NOBIL value -> bit in the row's last column
 DC_NAMES = {"1": "CCS", "2": "CHAdeMO", "4": "Tesla", "8": "MCS"}
-DC_BAND = {"SE": (800, 6000), "NO": (500, 4000)}                    # sanity band (2026-11-19 probe: 2,831 stations with DC in the Swedish dump)
+DC_BAND = {"SE": (800, 6000), "NO": (500, 4000),                    # sanity band (2026-11-19 probe: 2,831 stations with DC in the Swedish dump)
+           "DK": (300, 8000), "DE": (2000, 40000), "NL": (400, 30000), "BE": (150, 10000), "IE": (50, 3000), "IS": (10, 500), "FR": (1500, 30000), "GB": (1500, 30000)}   # ChargeFinder countries: wide first guesses, tighten after the first run
 HEAVY = re.compile(r"medium|heavy|truck|bus|lorry|hydrogen|biogas", re.I)   # not for cars
 
 # Operator aliases (normalised name -> display name) so every source shares one key space for the price table. Extend as needed.
@@ -178,9 +179,9 @@ def reduce_nobil_dc(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
-def build_dc_file(cc: str, stations: List[Dict[str, Any]], today: date) -> Dict[str, Any]:
-    """Sister file for fast chargers: rows [lat, lon, op index, kW, points, flags, year % 100, title, connector mask]."""
-    box = COUNTRIES[cc][2]
+def build_dc_file(cc: str, stations: List[Dict[str, Any]], today: date, box: Optional[Tuple[float, float, float, float]] = None) -> Dict[str, Any]:
+    """Sister file for fast chargers: rows [lat, lon, op index, kW, points, flags, year % 100, title, connector mask]. box: for countries not in COUNTRIES (ChargeFinder)."""
+    box = box or COUNTRIES[cc][2]
     keep = [s for s in stations if box[0] <= s["lat"] <= box[1] and box[2] <= s["lon"] <= box[3]]
     names = sorted({s["op"] for s in keep if s["op"]})
     idx = {n: i + 1 for i, n in enumerate(names)}
