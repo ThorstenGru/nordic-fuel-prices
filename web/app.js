@@ -9685,7 +9685,7 @@ Object.assign(rtExtras, { strip: rtStripHtml, nav: (R, P) => rtNavHtml(R, P, fal
 // ── Charging posts (Type 2): map layer, sheet, list near the destination. Posts: data/ev_<cc>.json (src/chargers.py, docs/CHARGERS_PIPELINE.md). Prices: web/ac_tariffs.json (docs/AC_TARIFFS.md), never from the post data. ──
 const CHG_CC = ['SE', 'NO', 'DK', 'DE', 'NL', 'BE', 'IE', 'IS', 'FR', 'GB'];                 // countries that have a data file: add one here when src/chargers.py gains it
 const CHG_ZOOM = 11, CHG_MAX_MARKERS = 400;
-const CHG_DC_CC = ['SE', 'NO', 'DK', 'DE'];                                   // countries with a fast-charger file (data/ev_dc_<cc>.json, src/chargers.py)
+const CHG_DC_CC = ['SE', 'NO', 'DK', 'DE', 'IE', 'IS', 'FR', 'GB'];                                   // countries with a fast-charger file (data/ev_dc_<cc>.json, src/chargers.py)
 const chg = { on: store.get('efp_chg', false) === true, dcOn: store.get('efp_chgdc', false) === true, dcFiles: {}, dcLoading: {}, files: {}, loading: {}, tariffs: null, tarP: null, tarDone: false, layer: L.layerGroup().addTo(map), told: new Set() };
 const CHG_DC_ICON = L.divIcon({ className: '', html: `<div class="chg-mk dc">${ico('bolt')}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 const CHG_ICON = L.divIcon({ className: '', html: `<div class="chg-mk">${ico('bolt')}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
