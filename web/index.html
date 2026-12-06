@@ -375,6 +375,9 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 .dc-row > div { display:flex; flex-direction:column; gap:1px; min-width:0; }
 .dc-l { font-weight:700; color:var(--ink); } .dc-p { font-family:var(--f-disp); font-variant-numeric:tabular-nums; color:var(--ink); } .dc-n { font-size:.72rem; color:var(--sub); }
 .dc-row[data-dcx] { cursor:pointer; } .dc-x { margin:0 0 8px; } .dc-tap { margin:6px 0 0; }
+#dc-mini { position:absolute; top:calc(var(--safe-t) + 106px); left:10px; z-index:500; display:flex; gap:10px; padding:6px 12px; border-radius:99px; border:1px solid var(--line); background:var(--glass); box-shadow:var(--shadow); font:inherit; font-size:.76rem; font-weight:800; color:var(--ink); cursor:pointer; }
+#dc-mini[hidden] { display:none; }
+.dc-m.dc-g { color:var(--ok-t); } .dc-m.dc-y { color:var(--warn-t); } .dc-m.dc-r { color:var(--bad-t); } .dc-m.dc-n { color:var(--sub); }
 .dc-b { flex:none; padding:5px 10px; border-radius:99px; font-size:.78rem; font-weight:800; color:var(--on-b); }
 .dc-g { background:var(--b-g); } .dc-y { background:var(--b-y); } .dc-r { background:var(--b-r); }
 .dc-own { margin-top:6px; font-size:.8rem; } .dc-own summary { cursor:pointer; color:var(--sub); } .dc-own input { width:100%; margin-bottom:6px; }
@@ -781,6 +784,7 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
   #rcol .zoomonly { display:grid; }
   body.sheet #rcol { display:flex; }
   #badge { top:70px; left:14px; }
+  #dc-mini { display:none !important; }   /* the desktop side panel already shows the card */
   #peek { left:14px; right:auto; width:380px; bottom:46px; }
   body.sheet #peek { display:flex; }
   #toast { left:calc(var(--side-w) + 12px); top:70px; }
@@ -886,6 +890,7 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 
   <!-- Country pill (status) -->
   <div id="badge" class="loading">Loading…</div>
+  <button id="dc-mini" type="button" hidden data-on-click="dcOpenCard()" data-i18n-aria="dcMiniAria" aria-label="Fuel or charge: open the details"></button>
 
   <!-- ONE column of round buttons -->
   <div id="rcol">
@@ -1210,6 +1215,6 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 <div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=cbfdd46167"></script>
+<script src="app.js?v=27b3641e1d"></script>
 </body>
 </html>
