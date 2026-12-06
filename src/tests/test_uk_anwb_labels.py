@@ -10,7 +10,7 @@ from scrapers.united_kingdom import UnitedKingdomScraper  # noqa: E402
 
 
 class UkAnwbLabels(unittest.TestCase):
-    def test_95_is_e10_and_98_is_dropped(self):
+    def test_petrol_slot_is_generic_95_and_98_is_dropped(self):
         def price(ft, v, o=None):
             return {"fuel_type": ft, "price": v, "currency": "GBP", "unit": "L", "updated_at": None,
                     **({"octane": o} if o else {})}
@@ -18,7 +18,26 @@ class UkAnwbLabels(unittest.TestCase):
         with mock.patch.object(ANWBScraper, "fetch_stations", mock.AsyncMock(return_value=stub)):
             out = asyncio.run(UnitedKingdomScraper(None)._fetch_anwb())
         got = {(p["fuel_type"], p.get("octane")) for p in out[0]["prices"]}
-        self.assertEqual(got, {("E10", 95), ("DIESEL", None)})
+        self.assertEqual(got, {("95", 95), ("DIESEL", None)})
+
+
+class UkAnwbClassify(unittest.TestCase):
+    def run_case(self, anwb_price):
+        from merge_engine import SourceResult
+        from scrapers.united_kingdom import _classify_anwb_petrol
+        ret = [{"lat": 51.5 + i * 0.01, "lon": -0.1, "prices": [{"fuel_type": "E10", "price": 1.70},
+                                                              {"fuel_type": "E5", "price": 1.87}]} for i in range(40)]
+        anwb = [{"lat": s["lat"], "lon": s["lon"], "prices": [{"fuel_type": "95", "price": anwb_price}]} for s in ret]
+        return _classify_anwb_petrol(anwb, [SourceResult("asda", "x", ret, 1, "company", "GBP")])
+
+    def test_matches_e5(self):
+        self.assertEqual(self.run_case(1.87), "E5")
+
+    def test_matches_e10(self):
+        self.assertEqual(self.run_case(1.70), "E10")
+
+    def test_between_is_unknown(self):
+        self.assertEqual(self.run_case(1.78), "unknown")
 
 
 class UkPenceSanity(unittest.TestCase):

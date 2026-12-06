@@ -18,7 +18,7 @@ shared engine (src/merge_engine.py): every retailer feed is its own SourceResult
 "company"), ANWB is priority 9 ("aggregator", GBP). One feed failing is logged and listed in
 merge_report["failed_sources"]; only all sources failing raises. Retailer prices win, ANWB fills the fuel
 buckets a retailer record lacks, ANWB-only stations are added, disagreements are exposed as
-price["alt"] / price["disagree"]. ANWB's "95" matches retailer E10 (benchmark 2026-10-09): labelled E10@95 (its 98 slot is dropped, unverified).
+price["alt"] / price["disagree"]. ANWB petrol slot is classified at run time (E5 or E10) against retailer prices; generic "95" if unclear (98 slot dropped, unverified).
 Currency: ANWB delivers EUR; _anwb.py converts to GBP with the ECB rate (CURRENCY = "GBP"). ANWB prices
 still in EUR (no rate) are dropped so GBP and EUR are never mixed.
 
@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Optional
 from merge_engine import MergeConfig, SourceResult, merge_sources
 
 from ._anwb import ANWBScraper
-from .base import iso_utc, octane_of
+from .base import dist_m, iso_utc, octane_of
 
 _FEEDS = {
     "Asda":   "https://storelocator.asda.com/fuel_prices_data.json",
@@ -51,6 +51,33 @@ _HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (K
                           "Chrome/124.0 Safari/537.36", "Accept": "application/json"}
 _LAT = (49.8, 60.9)
 _LON = (-8.7, 1.9)
+
+
+def _classify_anwb_petrol(anwb: List[Dict[str, Any]], retail: List[SourceResult]) -> str:
+    """Which grade is ANWB's petrol slot today? Compare it station by station (<=150 m) with retailer E10 / E5:
+    the grade whose median difference is under 3 % (and the other's is not) wins; else 'unknown'."""
+    cells: Dict[tuple, List[Dict[str, Any]]] = {}
+    for r in retail:
+        for s in (r.stations if r.ok else []):
+            cells.setdefault((round(s["lat"] / 0.002), round(s["lon"] / 0.003)), []).append(s)
+    diffs: Dict[str, List[float]] = {"E10": [], "E5": []}
+    for a in anwb:
+        pa = next((p["price"] for p in a.get("prices", []) if p["fuel_type"] == "95"), None)
+        if not pa:
+            continue
+        ci, cj = round(a["lat"] / 0.002), round(a["lon"] / 0.003)
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for s in cells.get((ci + di, cj + dj), []):
+                    if dist_m(a["lat"], a["lon"], s["lat"], s["lon"]) > 150:
+                        continue
+                    for p in s.get("prices", []):
+                        if p["fuel_type"] in diffs and p["price"]:
+                            diffs[p["fuel_type"]].append(pa / p["price"] - 1)
+    med = {k: statistics.median(v) for k, v in diffs.items() if len(v) >= 30}
+    near = [k for k, m in med.items() if abs(m) < 0.03]
+    print(f"[GB] ANWB petrol slot vs retailers: " + ", ".join(f"{k} {m:+.1%} (n={len(diffs[k])})" for k, m in med.items()))
+    return near[0] if len(near) == 1 else "unknown"
 
 
 class UnitedKingdomScraper(ANWBScraper):
@@ -144,15 +171,13 @@ class UnitedKingdomScraper(ANWBScraper):
                 if p.get("currency") != self.CURRENCY:      # unconverted EUR: never mix currencies
                     continue
                 p["updated_at"] = None
-                # Benchmark 2026-10-09 (135 stations also priced by a retailer): ANWB's "95" slot equals the
-                # retailer E10 price (median diff 0.000; vs retailer E5 -15 p), so it is regular 95 / E10.
-                # The earlier 10-07 benchmark (E5 super) no longer holds. The "98" slot is DROPPED: it has no
-                # same-station overlap with retailer prices and its median equals the 95 slot's (1.908), so
-                # it is probably regular fuel. shortcut: re-check with tools/archive/e_anwb_slot_matching.py.
+                # ANWB's petrol slot flips between E5 (super) and E10 over time (10-07 E5, 10-09 E10, 12-04 E5 again:
+                # +10 % vs retailer E10, +0.1 % vs retailer E5), so it is classified at run time against the
+                # retailer feeds (_classify_anwb_petrol). The "98" slot is DROPPED: no same-station overlap, unverified.
                 if p["fuel_type"] == "98" or (octane_of(p) or 0) >= 98:
                     continue
                 if p["fuel_type"] in ("E10", "E5", "95"):
-                    p["fuel_type"], p["octane"] = "E10", 95
+                    p["fuel_type"], p["octane"] = "95", 95
                 ps.append(p)
             best: Dict[str, Dict[str, Any]] = {}
             for p in ps:                       # E5 can appear twice (super + 98): keep the lower
@@ -180,6 +205,12 @@ class UnitedKingdomScraper(ANWBScraper):
             results.append(SourceResult("anwb", "ANWB POI API", [], 9, "aggregator", self.CURRENCY,
                                         ok=False, error=f"{type(anwb).__name__}: {anwb}"))
         else:
+            retail_ok = [] if isinstance(retail, BaseException) else retail
+            grade = _classify_anwb_petrol(anwb, retail_ok)
+            for s in anwb:      # "unknown" keeps the generic "95" label (no E10/E5 claim)
+                for p in s["prices"]:
+                    if p["fuel_type"] == "95" and grade != "unknown":
+                        p["fuel_type"], p["octane"] = grade, _FUEL_OCTANE[grade]
             results.append(SourceResult("anwb", "ANWB POI API (anwb.nl)", anwb, 9, "aggregator",
                                         self.CURRENCY))
         if not any(r.ok and r.stations for r in results):
