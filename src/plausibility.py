@@ -274,7 +274,7 @@ def mark_suspicious(stations: List[Dict[str, Any]]) -> Dict[str, int]:
             if sum(abs(c[1] / p["price"] - 1) <= CLUSTER_TOL for c in near) >= CLUSTER_MIN:
                 continue
             tier = "strong" if abs(dev) >= SUS_STRONG else "mild"
-            if tier == "strong" and (len(near) < 2 or LONE_HINT.search(f"{s.get('name') or ''} {s.get('city') or ''}")):
+            if tier == "strong" and (len(near) < 2 or LONE_HINT.search(f"{s.get('name') or ''} {s.get('city') or ''} {s.get('address') or ''}")):
                 tier = "mild"   # a lone pump (island) or a motorway stop: expensive for a reason we cannot see
             verdicts.append((p, tier, round(dev * 100), s, fuel_group(p), dev))
     for p, tier, pct, s, g, dev in verdicts:

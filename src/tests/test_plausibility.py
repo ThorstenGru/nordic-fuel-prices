@@ -199,3 +199,10 @@ class SuspiciousStationWide(unittest.TestCase):
         mark_suspicious(base + [typo, premium])
         self.assertEqual(typo["prices"][0]["implausible_reason"], "suspicious_strong")
         self.assertEqual(premium["prices"][0]["implausible_reason"], "suspicious_mild")
+
+
+class SuspiciousAddressHint(unittest.TestCase):
+    def test_motorway_word_in_the_address_caps_at_mild(self):
+        S = town() + [dict(geo("mw", 2.60, 50.04, 8.05, name="ESSO"), address="Raststaette Hohenlohe Nord")]
+        mark_suspicious(S)
+        self.assertEqual(S[-1]["prices"][0]["implausible_reason"], "suspicious_mild")
