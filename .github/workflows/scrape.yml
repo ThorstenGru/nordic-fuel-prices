@@ -196,7 +196,7 @@ jobs:
 
       - name: Install the pinned Google auth library (a step without any secret in its environment)
         continue-on-error: true
-        run: pip install -q google-auth==2.38.0
+        run: pip install -q google-auth==2.38.0 requests==2.32.3
 
       - name: Re-submit sitemaps to Google Search Console (once a day; needs secret GSC_SA_KEY; never fails the run)
         continue-on-error: true
