@@ -85,4 +85,7 @@ assert(wr[0].pPetrol > 0.5 && wr[0].pPetrol < 1 && wr[0].pExt > 0.5);
 assert.strictEqual(whRows(TF_DEFAULT, rows, null, null)[0].pPetrol, null); assert.strictEqual(whRows(TF_DEFAULT, elOutlook(null, '2026-12', 2), 6, 5)[0].pPetrol, null);
 assert.deepStrictEqual(whOrder(4.19, 5.5, 6.06).map(x => x.k), ['home', 'ext', 'petrol']); assert.deepStrictEqual(whOrder(7, null, 6).map(x => x.k), ['petrol', 'home']); assert.deepStrictEqual(whOrder(null, 5.5, 6.06).map(x => x.k), ['ext', 'petrol']);
 assert.deepStrictEqual([0.9, 0.8, 0.79, 0.5, 0.49, null].map(whLevel), ['g', 'g', 'y', 'y', 'r', null]);
+// current month: the days known pull by days/dim, the unknown rest leans on the last complete month (prev) like next month does
+o = elOutlook(1, '2026-12', 2, { ym: '2026-12', mean: 3, days: 8 }, { mean: 3, prev: 2 });
+near(o[0].mean, (8 / 31) * 3 + (23 / 31) * (0.5 * 1 + 0.5 * 2)); near(o[0].high, (8 / 31) * 3 + (23 / 31) * 1.5 * 2.6); near(o[1].mean, 0.5 * 1 + 0.5 * 3);
 console.log('tariff: all tests passed');

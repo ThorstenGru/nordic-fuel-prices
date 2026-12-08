@@ -7480,19 +7480,20 @@ function elLevel(monthly, partial) {
   return t.length === 12 && t[11].i - t[0].i === 11 ? t.reduce((s, x) => s + x.v, 0) / 12 : null;
 }
 // The n months from curYM ('YYYY-MM') on: { ym, n (months behind it), mean, low, high, far } in spot SEK/kWh ex VAT; no level = no data.
-// Free forward prices were tested and rejected (Ei fixed-price offers: no better than the trailing level, docs/OUTLOOK_2026-12.md). Centre = the 12-month level, pulled towards `recent` ({mean} of the latest month known) with weight 0.5 next month, halving each month after (leave-one-year-out backtest 2024-26: a small gain at 1-2 months, none beyond).
+// Free forward prices were tested and rejected (Ei fixed-price offers: no better than the trailing level, docs/OUTLOOK_2026-12.md). Centre = the 12-month level, pulled towards `recent` ({mean} of the latest month known, prev = the last complete month, used for the unknown rest of the current month) with weight 0.5 next month, halving each month after (leave-one-year-out backtest 2024-26: a small gain at 1-2 months, none beyond).
 // A seasonal shift of the centre made the out-of-sample error WORSE (32 % -> 43 %), so the centre is not shifted; only the band is seasonal and skewed upward (tools/calibrate_outlook.py):
 // low/high = centre x 0.55 / 2.6 for target months Nov-Feb, x 0.4 / 1.7 otherwise = the range that about 9 of 10 past months fell inside (3 years of history, rough). far = 4+ months ahead: shown as a range, not a point.
 // part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the level by days known / days in month (band shifts with it) and carries known = days.
 const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.5, EL_WDEC = 0.5, EL_FAR = 4;
 const elBand = m0 => EL_WIN.includes(m0) ? EL_BAND.w : EL_BAND.s;   // m0 = month index 0-11 of the month the price is for
 function elOutlook(level, curYM, n, part, recent) {
-  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level), rc = recent && isFinite(recent.mean) && recent.mean > 0 ? recent.mean : null;
+  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level), rc = recent && isFinite(recent.mean) && recent.mean > 0 ? recent.mean : null, pv = recent && isFinite(recent.prev) && recent.prev > 0 ? recent.prev : null;
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
     const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1);
     let c = ok ? level : null;
     if (ok && rc != null && i >= 1) { const w = EL_W0 * Math.pow(EL_WDEC, i - 1); c = (1 - w) * level + w * rc; }
+    else if (ok && i === 0 && pv != null) c = (1 - EL_W0) * level + EL_W0 * pv;   // the unknown rest of this month: like next month, towards the last complete month
     const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * bd[0] : null, high: ok ? c * bd[1] : null, far: i >= EL_FAR };
     if (ok && i === 0 && part && part.ym === ym && isFinite(part.mean) && part.days > 0) {
       const dim = new Date(y, m, 0).getDate(), k = Math.min(1, part.days / dim);
@@ -7828,7 +7829,7 @@ function whCalc() {                       // null unless: an electric car, SEK, 
   if (!isEl(car.type) || ctyCur() !== TF_CUR || !_mcAns || !_mcAns.r) return null;
   const rs = epRows(), be = _mcAns.r.breakEven > 0 ? _mcAns.r.breakEven : null; if (!rs || be == null) return null;
   const x = whExt(), ext = x ? x.p : null, sp = epSpot(), home = sp ? tfMarginal(tf, sp.v, nowYM()) : null, own = car.elec > 0 && (car.elecCur || TF_CUR) === TF_CUR ? car.elec : null;
-  return { be, ext, extOwn: !!(x && x.own), home, own, rows: whRows(tf, rs, be, ext), order: whOrder(home, ext, be), hydro: hyRisk() };
+  return { be, ext, extOwn: !!(x && x.own), home, own, k100: _mcAns.kwh100 > 0 ? _mcAns.kwh100 : null, rows: whRows(tf, rs, be, ext), order: whOrder(home, ext, be), hydro: hyRisk() };
 }
 const whPct = p => p == null ? '–' : p >= 0.995 ? '>99 %' : p < 0.005 ? '<1 %' : Math.round(p * 100) + ' %';
 function whCardHtml(w) {                  // the answer card: where it is cheapest now, how long that holds, and what to do about a stale own price
@@ -7839,7 +7840,7 @@ function whCardHtml(w) {                  // the answer card: where it is cheape
     h += P(n === r6.length ? t('whAll', { m: r6.length }) : n === 0 ? t('whNone', { m: r6.length }) : t('whSome', { n, m: r6.length, mo: monLabel(worst.ym, true), p: whPct(worst.pPetrol) }));
   }
   if (w.hydro) h += P(t('whHydro', { p: w.hydro.pts, d: w.hydro.date }));
-  if (w.own != null && w.home != null && Math.abs(w.home - w.own) / w.home >= 0.1) h += P(t(w.own < w.home ? 'whOwnLow' : 'whOwnHigh', { o: money(w.own, TF_CUR), h: money(w.home, TF_CUR) }));
+  if (w.own != null && w.home != null && Math.abs(w.home - w.own) / w.home >= 0.1) h += P(t(w.own < w.home ? 'whOwnLow' : 'whOwnHigh', { o: money(w.own, TF_CUR), h: money(w.home, TF_CUR), c: w.k100 ? cTxt(w.home * w.k100, TF_CUR, 0) : '' }));
   return h;
 }
 function whHtml(w) {                      // step 4: the same, month by month
@@ -7852,13 +7853,13 @@ function whHtml(w) {                      // step 4: the same, month by month
 }
 Object.assign(I18N.en, { whTitle:'Where to charge', wh_home:'home', wh_ext:'external charger', wh_petrol:'petrol (equivalent per kWh)', whNow:"Cheapest per km at today's prices: {x}.", whExtDear:'External charging at {e} per kWh costs more than petrol per km, so skip it unless time matters.',
   whAll:'Home charging should stay cheaper than petrol for the next {m} months (at least an 80 % chance each month).', whNone:'Home charging may not beat petrol in any of the next {m} months (under 80 % chance each).', whSome:'Home charging beats petrol with at least an 80 % chance in {n} of the next {m} months. The weakest is {mo} ({p}).',
-  whOwnLow:"The home price you entered ({o} per kWh) is lower than your tariff gives at today's spot price ({h}). The figures in this block use the tariff.", whOwnHigh:"The home price you entered ({o} per kWh) is higher than your tariff gives at today's spot price ({h}). The figures in this block use the tariff.",
+  whOwnLow:"The home price you entered ({o} per kWh) is lower than your tariff gives at today's spot price ({h}), so 100 km on electricity costs about {c}, not what the answer above says. The figures in this block use the tariff.", whOwnHigh:"The home price you entered ({o} per kWh) is higher than your tariff gives at today's spot price ({h}), so 100 km on electricity costs about {c}. The figures in this block use the tariff.",
   whExtDef:'External charging: {p} per kWh, an assumption (our default when no price is given). Enter your own in My car, Advanced settings.', whExtOwn:'External charging: {p} per kWh, your own setting.', whCol0:'Month', whCol1:'Home', whCol2:'Home beats petrol', whCol3:'Home beats external',
   whHydro:'Reservoirs in southern Norway are {p} points below the normal level for this time of year (week of {d}). In 2022 to 2026 low reservoirs went together with higher prices in southern Sweden over the next three months, but the link is weak. Read it as a warning: the high end of the range is more likely.',
   whWhy:'The chances come from the range of past months, not from a forecast of the market. Green: at least 80 %, amber: 50 to 80 %, red: under 50 %. Home price includes VAT, grid fee and tax from your tariff.' });
 Object.assign(I18N.sv, { whTitle:'Var ska jag ladda', wh_home:'hemma', wh_ext:'extern laddare', wh_petrol:'bensin (motsvarande per kWh)', whNow:'Billigast per km med dagens priser: {x}.', whExtDear:'Extern laddning för {e} per kWh kostar mer än bensin per km, så hoppa över den om inte tiden är viktig.',
   whAll:'Hemmaladdning bör förbli billigare än bensin de närmaste {m} månaderna (minst 80 % chans varje månad).', whNone:'Hemmaladdning slår kanske inte bensin någon av de närmaste {m} månaderna (under 80 % chans per månad).', whSome:'Hemmaladdning slår bensin med minst 80 % chans {n} av de närmaste {m} månaderna. Svagast är {mo} ({p}).',
-  whOwnLow:'Hempriset du angav ({o} per kWh) är lägre än vad din tariff ger vid dagens börspris ({h}). Siffrorna i det här avsnittet utgår från tariffen.', whOwnHigh:'Hempriset du angav ({o} per kWh) är högre än vad din tariff ger vid dagens börspris ({h}). Siffrorna i det här avsnittet utgår från tariffen.',
+  whOwnLow:'Hempriset du angav ({o} per kWh) är lägre än vad din tariff ger vid dagens börspris ({h}), så 100 km på el kostar cirka {c}, inte det svaret ovan säger. Siffrorna i det här avsnittet utgår från tariffen.', whOwnHigh:'Hempriset du angav ({o} per kWh) är högre än vad din tariff ger vid dagens börspris ({h}), så 100 km på el kostar cirka {c}. Siffrorna i det här avsnittet utgår från tariffen.',
   whExtDef:'Extern laddning: {p} per kWh, ett antagande (vårt standardvärde när inget pris anges). Ange ditt eget i Min bil, Avancerade inställningar.', whExtOwn:'Extern laddning: {p} per kWh, din egen inställning.', whCol0:'Månad', whCol1:'Hemma', whCol2:'Hemma slår bensin', whCol3:'Hemma slår extern',
   whHydro:'Vattenmagasinen i södra Norge ligger {p} procentenheter under normal nivå för årstiden (vecka med datum {d}). 2022 till 2026 följde låga magasin med högre priser i södra Sverige de följande tre månaderna, men sambandet är svagt. Se det som en varning: den övre delen av intervallet är mer sannolik.',
   whWhy:'Chanserna bygger på hur tidigare månader har varierat, inte på en prognos av marknaden. Grönt: minst 80 %, gult: 50 till 80 %, rött: under 50 %. Hempriset inkluderar moms, nätavgift och skatt enligt din tariff.' });
@@ -8052,7 +8053,7 @@ function epSpot() {                       // spot price (ex VAT) behind the head
 function epRows() {                       // 12 months of marginal prices incl VAT from the level of the last 12 months
   const a = epArea(), lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
   const cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;   // current month so far: published day files, blended with the estimate
-  const lm = elLastMonth(a.monthly, a.partial), recent = typeof pm === 'number' && +a.partial.days >= 5 ? { mean: pm } : lm ? { mean: lm.v } : null;   // the latest month known pulls the next months (see elOutlook)
+  const lm = elLastMonth(a.monthly, a.partial), recent = typeof pm === 'number' && +a.partial.days >= 5 ? { mean: pm, prev: lm ? lm.v : null } : lm ? { mean: lm.v, prev: lm.v } : null;   // the latest month known pulls the next months (see elOutlook)
   return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null, recent).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
 }
 const fcSel = () => Math.min(11, Math.max(0, ev.fcm | 0));
