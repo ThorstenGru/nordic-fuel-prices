@@ -30,8 +30,16 @@ Right now NO2 is 31 points below the normal level for the week (47.9 % full, nor
 ## Every value recalculates (2026-12-08)
 Test on the live site: for 30 input changes (car, own prices, currencies, charging settings, tariff fields, area, fuel, country, currency mode, card fee) compare the panels right after the change with the panels after a forced full recalculation. 24 of 30 were already identical; **currency mode and country change left stale values** (charge cost, tariff, outlook, spot card). Fix: `evSync()` recalculates everything when country, currency mode, card fee, fuel, station data or loaded currencies change (called from `setCurMode`, `setCountry`, `setFuel`, data load, map move, geolocation). Zone selection and the spot file load now also recalculate everything (the advice reads them).
 
+## ENTSO-E signals, tested 2026-12-08 (CI job `entsoe-probe.yml`, `tools/backtest_reservoir.py`)
+| Signal | Coverage | Result | Decision |
+|---|---|---|---|
+| Reservoir filling (A72), weekly, 2021-2026 | SE1-4, NO1-5, FI, CH, AT, FR, ES, PT, IT-North all return 71 months | Anomaly against the same month of other years vs the price the 12-month level missed over the next 3 months (n=45 per zone, about 15 independent): pooled correlation between -0.56 and +0.48, **sign flips between years in almost every zone** (SE4: -0.45 pooled, but +0.79 in 2023 and -0.44, -0.10, -0.53 after; AT -0.56 pooled, 0.06 / 0.17 / -0.05 after 2023) | **Rejected as a number**; the Swedish and Norwegian risk note stays a note |
+| Wind and solar forecast (A69) | All zones | Day-ahead only (next 1-2 days): nothing about months ahead; the day-ahead prices already contain it | Not usable here |
+| Unavailability of generation (A77/A80) | SE3 8+2 notices, SE4 1+1, FI 3+7, FR 107 (A80 refused for FR) | Notices exist; history (to backtest) and parsing of unit capacity not done | Open, only worth it for SE3/SE4 nuclear and FI |
+First probe run (all 33 zones) was cancelled after 20 minutes: the yearly reservoir requests are slow; the second run limited itself to hydro zones and finished in 4 minutes.
+
 ## Not done, and why
-- ENTSO-E reservoir (A72), unavailability of generation (nuclear outages), wind and neighbour prices: coverage for Sweden unverified, the token only exists as a CI secret, and the terms of use were not read. Next step: one test call per bidding zone from a CI job.
+- Nuclear / generation outages (A77/A80) as a risk note for SE3/SE4/FI: needs unit-level parsing and a history to test against. Neighbour-zone prices: not tested.
 - Swedish hydro balance: no free feed found.
 - Any claim that the outlook is a forecast. It is a range from past months.
 
