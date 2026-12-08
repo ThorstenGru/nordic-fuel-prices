@@ -7434,7 +7434,8 @@ function evNearest(list, n) {
 // Home tariff, SEK per kWh EXCLUDING VAT unless a name says inc. Invoice structure: retail = spot + variable costs + markup - discount; grid = transfer + energy tax; monthly fees; VAT on all of it.
 // The defaults are an example tariff until the owner replaces every number (the form says so).
 // discUntil / feeUntil (YYYY-MM-DD, '' = never ends): discount and the waived retail fee apply to every month up to and including the month of that date (month granularity). retailFee = the fee once it is no longer waived.
-const TF_DEFAULT = { area:'SE4', varCost:0.07, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:656, vat:25, kwh:500 };
+// Checked against the Nov 2026 invoices (docs/INVOICE_CHECK_2026-11.md): varCost was 0.07, now 0.09458 (retailer's "rörliga kostnader", Nov); gridFee was 656, 668 until 27 Nov and 510 from 28 Nov (current rate used). The other fields matched to the öre.
+const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:500 };
 function tfClean(raw) {
   const o = { ...TF_DEFAULT }; if (!raw || typeof raw !== 'object') return o;
   for (const k of Object.keys(TF_DEFAULT)) {
@@ -7553,7 +7554,7 @@ function phevBand(o, years) {
 }
 // PH-PURE-END
 const carKwh100 = loss => evKwh100(car.batt, car.range, car.kwhBasis === 'wall' ? 1 : loss, car.kwh100);   // a catalogue value stated from the mains (kwh_basis 'wall') already contains the charging loss
-const EV_PUB = { SE: { p: 5.8, cur: 'SEK', asof: '2026-08-26' } };      // cited reference, shown as an assumption (docs/EV_PRICE_SOURCES_2026-11-06.md): Hurbra roundup of SE public fast-charge list prices, 5.49-6.09 kr/kWh
+const EV_PUB = { SE: { p: 5.5, cur: 'SEK', asof: '2026-12-08' } };      // owner's default for external charging when no price is given (2026-12-08), shown as an assumption; was 5.8 (docs/EV_PRICE_SOURCES_2026-11-06.md: Hurbra roundup of SE public fast-charge list prices, 5.49-6.09 kr/kWh)
 let ev = (v => v && typeof v === 'object' ? v : {})(store.get('efp_ev', {}));
 function evSet(k, raw) {
   const v = String(raw).trim() === '' ? null : +String(raw).replace(',', '.');
@@ -7790,7 +7791,7 @@ function mcSummary() {
   { const d = $id('mc-details'); if (d) d.hidden = !phev; }   // tariff, outlook and the charging settings only for cars that charge   // an empty profile shows only the answer card, step 1 and the settings
   curSelFill('car-cur', car.elecCur); { const w = $id('h-elec-w'); if (w) { const hi = car.elec > 0 && (car.elecCur || homeDefaultCur()) === 'EUR' && car.elec > 1.5; w.hidden = !hi; } }
   const ef = $id('car-eff'); if (ef) ef.placeholder = Math.round(100 / evLoss());
-  const cg = $id('car-chg'); if (cg) cg.placeholder = VEH_AC[car.veh] || ''; const ap = $id('car-acp'); if (ap) ap.placeholder = ctyCc() === 'SE' ? '3.50' : ''; curSelFill('car-cur2', car.acpCur);
+  const cg = $id('car-chg'); if (cg) cg.placeholder = VEH_AC[car.veh] || ''; const ap = $id('car-acp'); if (ap) ap.placeholder = ctyCc() === 'SE' ? '5.50' : ''; curSelFill('car-cur2', car.acpCur);
   const o = { type: car.type, missCar: a.missCar || [], missElec: !!a.missElec, cheaper: r.cheaper || null };
   const s = mcState(o), v = car.veh && _veh?.by[car.veh], nx = mcNext(o);
   const my = v ? t('mcYour', { m: v.model || vehName(v) }) : t('mcYourCar');
@@ -9585,7 +9586,7 @@ rtExtras.alts = (R, P) => R.costs ? rtAltsHtml(R) : '';
 rtExtras.tank = (R, P) => rtTankHtml(R, P);
 // ── Wave 3 UI: R8 energy strip, R13 navigation export, R14 return trip, R15 backup pump, R16 AC verdict, R18 departure hint ──
 const RT_AC_MIN = 30;                                   // minutes of public AC charging judged in the verdict
-const RT_AC_DEF = { SE: { p: 3.5, cur: 'SEK' } };       // owner's typical public AC price in Sweden (SEK/kWh): an assumption, labelled as one; no default elsewhere
+const RT_AC_DEF = { SE: { p: 5.5, cur: 'SEK' } };       // owner's default for external (public) charging in Sweden (SEK/kWh) when no price is given, since 2026-12-08 (was 3.5): an assumption, labelled as one; no default elsewhere
 const VEH_AC = { 'hyundai-santa-fe-1-6-t-gdi-plug-in-hybrid-253-hp-4wd': 3.6 };   // on-board AC charger (kW) of catalogue cars we know it for: ADAC catalogue, see the vehicles.json note
 const rtChg = () => car.chg > 0 ? car.chg : VEH_AC[car.veh] || null;
 let rtCycData = null, rtCycP = null;
