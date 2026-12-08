@@ -2,8 +2,8 @@
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/); assert(m, 'pure block not found');
-const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, whRows, whOrder, whLevel } =
-  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, whRows, whOrder, whLevel };')();
+const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, elBandFit, tfModel, whRows, whOrder, whLevel } =
+  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, elBandFit, tfModel, whRows, whOrder, whLevel };')();
 const near = (a, b, e = 1e-9) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 
 // Owner formula: marginal inc VAT = (spot + variable) * 1.25 + 0.773 (markup and discount cancel, transfer 0.2584 + tax 0.36 = 0.6184 ex VAT)
@@ -88,4 +88,16 @@ assert.deepStrictEqual([0.9, 0.8, 0.79, 0.5, 0.49, null].map(whLevel), ['g', 'g'
 // current month: the days known pull by days/dim, the unknown rest leans on the last complete month (prev) like next month does
 o = elOutlook(1, '2026-12', 2, { ym: '2026-12', mean: 3, days: 8 }, { mean: 3, prev: 2 });
 near(o[0].mean, (8 / 31) * 3 + (23 / 31) * (0.5 * 1 + 0.5 * 2)); near(o[0].high, (8 / 31) * 3 + (23 / 31) * 1.5 * 2.6); near(o[1].mean, 0.5 * 1 + 0.5 * 3);
+// per-zone band: widened from EL_BAND, never narrower; too little history = EL_BAND; a volatile zone gets a wider winter top
+const mkM = f => { const m = {}; for (let y = 2022; y <= 2026; y++) m[y] = Array.from({ length: 12 }, (_, i) => y === 2026 && i > 10 ? null : f(y, i)); return m; };
+const calm = elBandFit(mkM(() => 1), null), wild = elBandFit(mkM((y, i) => ([10, 11, 0, 1].includes(i) ? 20 : 1)), null);
+assert.deepStrictEqual(calm, { w: [0.55, 2.6], s: [0.4, 1.7] }); assert(wild.w[1] > 2.6); assert(wild.s[1] >= 1.7 && wild.s[0] <= 0.4); near(elBandFit({ 2026: [1, 2, 3] }, null).w[1], 2.6);
+assert.deepStrictEqual(elBandFit(null, null), elBandFit({}, null));
+o = elOutlook(1, '2026-12', 2, null, null, wild); near(o[0].high, wild.w[1]); near(o[1].high, wild.w[1]); o = elOutlook(1, '2026-12', 8, null, null, wild); near(o[5].high, wild.s[1]);   // Dec/Jan winter, May summer
+// home price models: tfModel = the tariff; a fixed price gives all or nothing; one that follows the spot gives chances in between
+const fl = whRows({ marg: () => 4.5, flat: true }, rows, 6, 4), fm = { marg: s => s * 1.25 + 1.2, spotFor: x => (x - 1.2) / 1.25 };
+assert.deepStrictEqual([fl[0].pPetrol, fl[0].pExt], [1, 0]); near(fl[0].home, 4.5);
+const fw = whRows(fm, rows, 6, 4); assert(fw[0].pPetrol > fw[0].pExt && fw[0].pExt > 0 && fw[0].pPetrol < 1); near(fw[0].home, rows[0].mean * 1.25 + 1.2);
+near(whRows(TF_DEFAULT, rows, 6.06, 5.5)[0].pPetrol, whRows(tfModel(TF_DEFAULT), rows, 6.06, 5.5)[0].pPetrol);
+assert.strictEqual(whRows({ marg: () => 4.5, flat: true }, elOutlook(null, '2026-12', 1), 6, 4)[0].pPetrol, null);
 console.log('tariff: all tests passed');

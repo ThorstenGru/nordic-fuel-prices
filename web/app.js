@@ -5532,7 +5532,7 @@ function sheetPrice(price, cur) {
 function setCurMode(m) {
   curMode = m === 'eur' ? 'eur' : 'local'; store.set('efp_curmode', curMode); curUi();
   map.closePopup();
-  renderMarkers(); rebuildList(); renderBubbles(); updStatus(); renderCarCard(); renderCompare();
+  renderMarkers(); rebuildList(); renderBubbles(); updStatus(); renderCarCard(); renderCompare(); evSync();
   if (typeof rt !== 'undefined' && rt.res) rtRenderOut();
   if (stId) { const s = findStation(stId), b = document.getElementById('st-body'); if (s && b) { const y = b.scrollTop; b.innerHTML = `<div class="pop">${stBody(s)}</div>`; b.scrollTop = y; } }
   else if (typeof chg !== 'undefined' && chg.sel && document.getElementById('p-station')?.classList.contains('open')) { const b = document.getElementById('st-body'); if (b) { const y = b.scrollTop; b.innerHTML = `<div class="pop">${chgBody(chg.sel)}</div>`; b.scrollTop = y; } }
@@ -6469,7 +6469,7 @@ async function loadCC(cc, opts) {
     failedCC.add(cc);
   } finally {
     dlRelease();
-    loading.delete(cc); updStatus(); showNetBanner();
+    loading.delete(cc); updStatus(); showNetBanner(); evSync();
   }
 }
 
@@ -6521,6 +6521,7 @@ function updLabel() {
   if (!el) return;
   const cc = centerCountry();
   ctyNote(cc);
+  evSync();   // the map moved to another country
   // ONE clock: the oldest data file among the loaded countries that are on screen (the page used to flip between the centre country's time and a global time as you panned)
   let iso = null;
   const vb = map.getBounds();
@@ -6593,6 +6594,7 @@ function setCountry(val) {
   applyFilters();
   if (val && !loaded.has(val)) loadCC(val);
   if (val && CB[val]) map.fitBounds(CB[val], { padding:[24, 24] });   // the Filter panel's country list left the map on the old country
+  evSync();
 }
 
 function setFuel(chipEl, val, noSave) {
@@ -6605,6 +6607,7 @@ function setFuel(chipEl, val, noSave) {
   ['mobFuel'].forEach(id => { const e=document.getElementById(id); if(e) e.value=val; });
   applyFilters();
   ctyNote(centerCountry());
+  evSync();
 }
 
 function applyFilters() {
@@ -6827,6 +6830,7 @@ function goNearby() {
     if (curPanel && curPanel.classList.contains('open') && !DESK.matches) revealAbove([myLat, myLon], curPanel, sheetState);   // keep "you are here" above the sheet, not under it
     schedVP();
     myCountry = await detectCountry(myLat, myLon);
+    evSync();
     done();
     showNearby();
     updPeek(_peekBest);
@@ -7485,12 +7489,26 @@ function elLevel(monthly, partial) {
 // low/high = centre x 0.55 / 2.6 for target months Nov-Feb, x 0.4 / 1.7 otherwise = the range that about 9 of 10 past months fell inside (3 years of history, rough). far = 4+ months ahead: shown as a range, not a point.
 // part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the level by days known / days in month (band shifts with it) and carries known = days.
 const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.5, EL_WDEC = 0.5, EL_FAR = 4;
-const elBand = m0 => EL_WIN.includes(m0) ? EL_BAND.w : EL_BAND.s;   // m0 = month index 0-11 of the month the price is for
-function elOutlook(level, curYM, n, part, recent) {
+const elBand = (m0, b = EL_BAND) => EL_WIN.includes(m0) ? b.w : b.s;   // m0 = month index 0-11 of the month the price is for
+// Band for one price area: the 5 % / 95 % points of how past months landed against the 12-month level before them (winter and other months apart, pooled when fewer than 10 per group),
+// WIDENED, never narrowed, from EL_BAND. Leave-one-year-out over 33 ENTSO-E zones 2022-26: 90 % of months inside (EL_BAND alone 87 %, only 66-78 % in SE1/2, NO3/4, FI, FR, ES, PT; a pure per-zone fit alone 68 %). Under 24 samples = EL_BAND.
+function elBandFit(monthly, partial) {
+  const L = [];
+  for (const y of Object.keys(monthly || {}).filter(k => /^\d{4}$/.test(k) && Array.isArray(monthly[k])).sort())
+    for (let m = 0; m < 12; m++) { const v = monthly[y][m]; if (typeof v === 'number' && isFinite(v) && v > 0 && !(partial && partial.month === `${y}-${String(m + 1).padStart(2, '0')}`)) L.push({ i: +y * 12 + m, m, v }); }
+  const S = [];
+  for (let k = 12; k < L.length; k++) { const pr = L.slice(k - 12, k); if (L[k].i - pr[0].i === 12) S.push({ w: EL_WIN.includes(L[k].m), r: L[k].v / (pr.reduce((a, x) => a + x.v, 0) / 12) }); }
+  if (S.length < 24) return EL_BAND;
+  const q = (a, f) => { const z = [...a].sort((x, y) => x - y), i = (z.length - 1) * f, lo = Math.floor(i), hi = Math.ceil(i); return z[lo] + (z[hi] - z[lo]) * (i - lo); };
+  const pool = [q(S.map(x => x.r), 0.05), q(S.map(x => x.r), 0.95)], g = w => { const r = S.filter(x => x.w === w).map(x => x.r); return r.length >= 10 ? [q(r, 0.05), q(r, 0.95)] : pool; };
+  const f = { w: g(true), s: g(false) };
+  return { w: [Math.min(EL_BAND.w[0], f.w[0]), Math.max(EL_BAND.w[1], f.w[1])], s: [Math.min(EL_BAND.s[0], f.s[0]), Math.max(EL_BAND.s[1], f.s[1])] };
+}
+function elOutlook(level, curYM, n, part, recent, band) {
   const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level), rc = recent && isFinite(recent.mean) && recent.mean > 0 ? recent.mean : null, pv = recent && isFinite(recent.prev) && recent.prev > 0 ? recent.prev : null;
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
-    const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1);
+    const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1, band);
     let c = ok ? level : null;
     if (ok && rc != null && i >= 1) { const w = EL_W0 * Math.pow(EL_WDEC, i - 1); c = (1 - w) * level + w * rc; }
     else if (ok && i === 0 && pv != null) c = (1 - EL_W0) * level + EL_W0 * pv;   // the unknown rest of this month: like next month, towards the last complete month
@@ -7519,11 +7537,14 @@ function elLastMonth(monthly, partial) {
   }
   return null;
 }
-// Where to charge. Prices are SEK per kWh at the wall, inc VAT. be = the price at which petrol costs the same per km, ext = the external (public) charging price.
-// Home beats an alternative priced x while the spot price is below tfSpotFor(tf, x); P comes from the month's band (elProb). rows = elOutlook rows.
+// Where to charge. Prices are per kWh at the wall, inc VAT, in one currency. be = the price at which petrol costs the same per km, ext = the external (public) charging price.
+// Home beats an alternative priced x while the spot price is below hm.spotFor(x); P comes from the month's band (elProb). rows = elOutlook rows.
+// hm = home price model { marg(spot, ym), spotFor(price, ym), flat }: tfModel(tf) for the Swedish tariff, a fixed price (flat: all or nothing) or own price calibrated at today's spot elsewhere. A tariff object is accepted too.
+const tfModel = tf => ({ marg: (s, ym) => tfMarginal(tf, s, ym), spotFor: (x, ym) => tfSpotFor(tf, x, ym) });
 function whRows(tf, rows, be, ext) {
-  const pr = (r, x) => { if (!(x > 0)) return null; const q = elProb(r, tfSpotFor(tf, x, r.ym)); return q == null ? null : 1 - q; };
-  return rows.map(r => ({ ym: r.ym, far: !!r.far, home: r.mean == null ? null : tfMarginal(tf, r.mean, r.ym), pPetrol: pr(r, be), pExt: pr(r, ext) }));
+  const hm = tf && typeof tf.marg === 'function' ? tf : tfModel(tf);
+  const pr = (r, x) => { if (!(x > 0) || r.mean == null) return null; if (hm.flat) return hm.marg(0, r.ym) < x ? 1 : 0; const q = elProb(r, hm.spotFor(x, r.ym)); return q == null ? null : 1 - q; };
+  return rows.map(r => ({ ym: r.ym, far: !!r.far, home: r.mean == null ? null : hm.marg(r.mean, r.ym), pPetrol: pr(r, be), pExt: pr(r, ext) }));
 }
 // Cheapest place per km at these prices: [{ k: 'home'|'ext'|'petrol', p }] cheapest first (a missing price is left out)
 const whOrder = (home, ext, be) => [['home', home], ['ext', ext], ['petrol', be]].filter(x => x[1] > 0).map(([k, p]) => ({ k, p })).sort((a, b) => a.p - b.p);
@@ -7820,49 +7841,73 @@ function hyRisk() {                       // { pts, date } when NO2 is 15 points
   const d = hy.j && hy.j.areas.NO2, age = hy.j ? (Date.now() - Date.parse(hy.j.date)) / 864e5 : Infinity;
   return ['SE3', 'SE4'].includes(tf.area) && d && typeof d.diff === 'number' && d.diff <= -0.15 && age <= 21 ? { pts: Math.round(-d.diff * 100), date: String(hy.j.date).slice(0, 10) } : null;
 }
-function whExt() {                        // external (public) charging price per kWh in SEK: your own, else the labelled default for Sweden
-  try { const o = acpNow(); if (o && o.cur === TF_CUR) return { p: o.p, own: true }; } catch (_) {}
-  try { const d = RT_AC_DEF.SE; if (d) return { p: d.p, own: false }; } catch (_) {}
+const VAT_CC = { AT: 20, BE: 21, BG: 20, CH: 8.1, CZ: 21, DE: 19, DK: 25, EE: 24, ES: 21, FI: 25.5, FR: 20, GR: 24, HR: 25, HU: 27, IE: 23, IT: 22, LT: 21, LV: 21, NL: 21, NO: 25, PL: 23, PT: 23, RO: 21, SI: 22, SK: 23 };   // standard VAT rate, applied to the spot part of a home price (approximate: some countries tax household power at a reduced rate)
+function whExt(cur) {                     // external (public) charging price per kWh in `cur`: your own, else the owner's 5.50 SEK default (an assumption) converted at the ECB rate
+  const k = (p, from) => from === cur ? p : rateOf(cur) > 0 && rateOf(from) > 0 ? p * rateOf(cur) / rateOf(from) : null;
+  try { const o = acpNow(), p = o && k(o.p, o.cur); if (p > 0) return { p, own: true }; } catch (_) {}
+  try { const d = RT_AC_DEF.SE, p = d && k(d.p, d.cur); if (p > 0) return { p, own: false }; } catch (_) {}
   return null;
 }
-function whCalc() {                       // null unless: an electric car, SEK, the price file, and the petrol break-even of the answer card are all there
-  if (!isEl(car.type) || ctyCur() !== TF_CUR || !_mcAns || !_mcAns.r) return null;
-  const rs = epRows(), be = _mcAns.r.breakEven > 0 ? _mcAns.r.breakEven : null; if (!rs || be == null) return null;
-  const x = whExt(), ext = x ? x.p : null, sp = epSpot(), home = sp ? tfMarginal(tf, sp.v, nowYM()) : null, own = car.elec > 0 && (car.elecCur || TF_CUR) === TF_CUR ? car.elec : null;
-  return { be, ext, extOwn: !!(x && x.own), home, own, k100: _mcAns.kwh100 > 0 ? _mcAns.kwh100 : null, rows: whRows(tf, rs, be, ext), order: whOrder(home, ext, be), hydro: hyRisk() };
+// The market behind where to charge in the country you are looking at: Sweden = the tariff model on elpris.json; every other served country = its ENTSO-E zone, home price = your own price
+// (fixed, or following the spot price from today's level when you say so). null = not enough data.
+function whMkt() {
+  const cc = ctyCc(), cur = ctyCur();
+  if (cc === 'SE') {
+    if (cur !== TF_CUR) return null;
+    const rs = epRows(), sp = epSpot(); if (!rs) return null;
+    return { cur, rows: rs, hm: tfModel(tf), home: sp ? tfMarginal(tf, sp.v, nowYM()) : null, own: car.elec > 0 && (car.elecCur || TF_CUR) === TF_CUR ? car.elec : null, hydro: hyRisk() };
+  }
+  const zone = spZoneOf(cc), a = zone && sp.j?.areas?.[zone], rt = cur === 'EUR' ? 1 : rateOf(cur), vat = VAT_CC[cc], r2 = rateOf(car.elecCur || homeDefaultCur());
+  if (!a || !(rt > 0) || vat == null || !(car.elec > 0) || !(r2 > 0)) return null;
+  const rows = elRowsOf(a), own = car.elec * rt / r2; if (!rows) return null;
+  const s0 = elSpotOf(a), vm = rt * (1 + vat / 100), fixed = s0 ? own - s0.v * vm : null, can = fixed != null && fixed >= 0;
+  if (ev.follow && can) return { cur, rows, eu: true, follow: true, canFollow: true, home: own, hm: { marg: s => s * vm + fixed, spotFor: x => (x - fixed) / vm } };
+  return { cur, rows, eu: true, flat: true, canFollow: can, home: own, hm: { marg: () => own, flat: true } };
 }
+function whCalc() {                       // null unless: an electric car, the market data, and the petrol break-even of the answer card are all there
+  if (!isEl(car.type) || !_mcAns || !_mcAns.r) return null;
+  const be = _mcAns.r.breakEven > 0 ? _mcAns.r.breakEven : null, mk = whMkt(); if (!mk || be == null) return null;
+  const x = whExt(mk.cur), ext = x ? x.p : null;
+  return { cur: mk.cur, eu: !!mk.eu, follow: !!mk.follow, flat: !!mk.flat, canFollow: !!mk.canFollow, be, ext, extOwn: !!(x && x.own), home: mk.home, own: mk.own || null, k100: _mcAns.kwh100 > 0 ? _mcAns.kwh100 : null, rows: whRows(mk.hm, mk.rows, be, ext), order: whOrder(mk.home, ext, be), hydro: mk.hydro || null };
+}
+function evFollow(on) { ev.follow = !!on; store.set('efp_ev', ev); evAll(); }
 const whPct = p => p == null ? '–' : p >= 0.995 ? '>99 %' : p < 0.005 ? '<1 %' : Math.round(p * 100) + ' %';
 function whCardHtml(w) {                  // the answer card: where it is cheapest now, how long that holds, and what to do about a stale own price
-  const P = k => `<p>${esc(k)}</p>`, o = w.order.map(x => `${t('wh_' + x.k)} ${money(x.p, TF_CUR)}`).join(' < '), r6 = w.rows.slice(0, 6).filter(r => r.pPetrol != null);
-  let h = w.order.length > 1 ? P(t('whNow', { x: o }) + (w.ext != null && w.ext > w.be ? ' ' + t('whExtDear', { e: money(w.ext, TF_CUR) }) : '')) : '';
+  const P = k => `<p>${esc(k)}</p>`, o = w.order.map(x => `${t('wh_' + x.k)} ${money(x.p, w.cur)}`).join(' < '), r6 = w.rows.slice(0, 6).filter(r => r.pPetrol != null);
+  let h = w.order.length > 1 ? P(t('whNow', { x: o }) + (w.ext != null && w.ext > w.be ? ' ' + t('whExtDear', { e: money(w.ext, w.cur) }) : '')) : '';
   if (r6.length) {
     const n = r6.filter(r => whLevel(r.pPetrol) === 'g').length, worst = r6.reduce((a, r) => r.pPetrol < a.pPetrol ? r : a, r6[0]);
     h += P(n === r6.length ? t('whAll', { m: r6.length }) : n === 0 ? t('whNone', { m: r6.length }) : t('whSome', { n, m: r6.length, mo: monLabel(worst.ym, true), p: whPct(worst.pPetrol) }));
   }
   if (w.hydro) h += P(t('whHydro', { p: w.hydro.pts, d: w.hydro.date }));
-  if (w.own != null && w.home != null && Math.abs(w.home - w.own) / w.home >= 0.1) h += P(t(w.own < w.home ? 'whOwnLow' : 'whOwnHigh', { o: money(w.own, TF_CUR), h: money(w.home, TF_CUR), c: w.k100 ? cTxt(w.home * w.k100, TF_CUR, 0) : '' }));
+  if (w.own != null && w.home != null && Math.abs(w.home - w.own) / w.home >= 0.1) h += P(t(w.own < w.home ? 'whOwnLow' : 'whOwnHigh', { o: money(w.own, w.cur), h: money(w.home, w.cur), c: w.k100 ? cTxt(w.home * w.k100, w.cur, 0) : '' }));
   return h;
 }
 function whHtml(w) {                      // step 4: the same, month by month
   if (!w) return '';
   const cell = p => p == null ? '<td>–</td>' : `<td><span class="dc-m dc-${whLevel(p)}">${esc(whPct(p))}</span></td>`;
-  return `<span class="mc-lbl">${esc(t('whTitle'))}</span>` + whCardHtml(w) + `<p class="ev-note">${esc(t(w.extOwn ? 'whExtOwn' : 'whExtDef', { p: money(w.ext, TF_CUR) }))}</p>`
+  return `<span class="mc-lbl">${esc(t('whTitle'))}</span>` + whCardHtml(w) + (w.ext != null ? `<p class="ev-note">${esc(t(w.extOwn ? 'whExtOwn' : 'whExtDef', { p: money(w.ext, w.cur) }))}</p>` : '')
+    + (w.eu ? `<label class="nav-rem"><input type="checkbox" id="wh-follow" ${w.follow ? 'checked' : ''} ${w.follow || w.canFollow ? '' : 'disabled'} data-on-change="evFollow(this.checked)"> <span>${esc(t('whFollow'))}</span></label>` + (w.flat ? `<p class="ev-note">${esc(t('whFlat'))}</p>` : '') : '')
     + `<table class="ev-tbl wide"><tr><th>${esc(t('whCol0'))}</th><th>${esc(t('whCol1'))}</th><th>${esc(t('whCol2'))}</th><th>${esc(t('whCol3'))}</th></tr>`
-    + w.rows.slice(0, 6).map(r => `<tr><td>${esc(monLabel(r.ym))}</td><td>${esc(r.home == null ? '–' : money(r.home, TF_CUR))}</td>${cell(r.pPetrol)}${cell(r.pExt)}</tr>`).join('') + '</table>'
-    + `<p class="ev-note">${esc(t('whWhy'))}</p>`;
+    + w.rows.slice(0, 6).map(r => `<tr><td>${esc(monLabel(r.ym))}</td><td>${esc(r.home == null ? '–' : money(r.home, w.cur))}</td>${cell(r.pPetrol)}${cell(r.pExt)}</tr>`).join('') + '</table>'
+    + `<p class="ev-note">${esc(t(w.eu ? 'whWhyEu' : 'whWhy'))}</p>`;
 }
 Object.assign(I18N.en, { whTitle:'Where to charge', wh_home:'home', wh_ext:'external charger', wh_petrol:'petrol (equivalent per kWh)', whNow:"Cheapest per km at today's prices: {x}.", whExtDear:'External charging at {e} per kWh costs more than petrol per km, so skip it unless time matters.',
   whAll:'Home charging should stay cheaper than petrol for the next {m} months (at least an 80 % chance each month).', whNone:'Home charging may not beat petrol in any of the next {m} months (under 80 % chance each).', whSome:'Home charging beats petrol with at least an 80 % chance in {n} of the next {m} months. The weakest is {mo} ({p}).',
   whOwnLow:"The home price you entered ({o} per kWh) is lower than your tariff gives at today's spot price ({h}), so 100 km on electricity costs about {c}, not what the answer above says. The figures in this block use the tariff.", whOwnHigh:"The home price you entered ({o} per kWh) is higher than your tariff gives at today's spot price ({h}), so 100 km on electricity costs about {c}. The figures in this block use the tariff.",
   whExtDef:'External charging: {p} per kWh, an assumption (our default when no price is given). Enter your own in My car, Advanced settings.', whExtOwn:'External charging: {p} per kWh, your own setting.', whCol0:'Month', whCol1:'Home', whCol2:'Home beats petrol', whCol3:'Home beats external',
   whHydro:'Reservoirs in southern Norway are {p} points below the normal level for this time of year (week of {d}). In 2022 to 2026 low reservoirs went together with higher prices in southern Sweden over the next three months, but the link is weak. Read it as a warning: the high end of the range is more likely.',
-  whWhy:'The chances come from the range of past months, not from a forecast of the market. Green: at least 80 %, amber: 50 to 80 %, red: under 50 %. Home price includes VAT, grid fee and tax from your tariff.' });
+  whWhy:'The chances come from the range of past months, not from a forecast of the market. Green: at least 80 %, amber: 50 to 80 %, red: under 50 %. Home price includes VAT, grid fee and tax from your tariff.',
+  whWhyEu:'The chances come from the range of past months of the wholesale price in your price zone, not from a forecast of the market. Green: at least 80 %, amber: 50 to 80 %, red: under 50 %. Your home price is the one you entered in My car (VAT, grid fee and tax included). External charging defaults to 5.50 SEK per kWh converted at the ECB rate, an assumption: enter your own in My car, Advanced settings.',
+  whFollow:'My home price follows the spot price', whFlat:'Your home price is treated as fixed, so each month is either cheaper than the alternative or not. If your contract follows the hourly price, tick the box: the price then moves with the spot price from the level you entered today.' });
 Object.assign(I18N.sv, { whTitle:'Var ska jag ladda', wh_home:'hemma', wh_ext:'extern laddare', wh_petrol:'bensin (motsvarande per kWh)', whNow:'Billigast per km med dagens priser: {x}.', whExtDear:'Extern laddning för {e} per kWh kostar mer än bensin per km, så hoppa över den om inte tiden är viktig.',
   whAll:'Hemmaladdning bör förbli billigare än bensin de närmaste {m} månaderna (minst 80 % chans varje månad).', whNone:'Hemmaladdning slår kanske inte bensin någon av de närmaste {m} månaderna (under 80 % chans per månad).', whSome:'Hemmaladdning slår bensin med minst 80 % chans {n} av de närmaste {m} månaderna. Svagast är {mo} ({p}).',
   whOwnLow:'Hempriset du angav ({o} per kWh) är lägre än vad din tariff ger vid dagens börspris ({h}), så 100 km på el kostar cirka {c}, inte det svaret ovan säger. Siffrorna i det här avsnittet utgår från tariffen.', whOwnHigh:'Hempriset du angav ({o} per kWh) är högre än vad din tariff ger vid dagens börspris ({h}), så 100 km på el kostar cirka {c}. Siffrorna i det här avsnittet utgår från tariffen.',
   whExtDef:'Extern laddning: {p} per kWh, ett antagande (vårt standardvärde när inget pris anges). Ange ditt eget i Min bil, Avancerade inställningar.', whExtOwn:'Extern laddning: {p} per kWh, din egen inställning.', whCol0:'Månad', whCol1:'Hemma', whCol2:'Hemma slår bensin', whCol3:'Hemma slår extern',
   whHydro:'Vattenmagasinen i södra Norge ligger {p} procentenheter under normal nivå för årstiden (vecka med datum {d}). 2022 till 2026 följde låga magasin med högre priser i södra Sverige de följande tre månaderna, men sambandet är svagt. Se det som en varning: den övre delen av intervallet är mer sannolik.',
-  whWhy:'Chanserna bygger på hur tidigare månader har varierat, inte på en prognos av marknaden. Grönt: minst 80 %, gult: 50 till 80 %, rött: under 50 %. Hempriset inkluderar moms, nätavgift och skatt enligt din tariff.' });
+  whWhy:'Chanserna bygger på hur tidigare månader har varierat, inte på en prognos av marknaden. Grönt: minst 80 %, gult: 50 till 80 %, rött: under 50 %. Hempriset inkluderar moms, nätavgift och skatt enligt din tariff.',
+  whWhyEu:'Chanserna bygger på hur tidigare månader har varierat för grossistpriset i ditt prisområde, inte på en prognos av marknaden. Grönt: minst 80 %, gult: 50 till 80 %, rött: under 50 %. Ditt hempris är det du angav i Min bil (moms, nätavgift och skatt inräknade). Extern laddning utgår från 5,50 SEK per kWh omräknat med ECB-kursen, ett antagande: ange ditt eget i Min bil, Avancerade inställningar.',
+  whFollow:'Mitt hempris följer börspriset', whFlat:'Ditt hempris behandlas som fast, så varje månad är antingen billigare än alternativet eller inte. Följer ditt avtal timpriset, kryssa i rutan: priset följer då börspriset från den nivå du angav idag.' });
 let _mcAns = null;       // set by evRender0: the already computed figures the answer card reads
 const mcPay = (a, u) => t(a.mode === 'home' ? 'mcYouPay' : a.mode === 'fc' ? 'mcPayFc' : a.assumed ? 'mcPayAssume' : 'mcPayPub', { u });   // says where the per-kWh price comes from
 function mcSummary() {
@@ -8027,6 +8072,13 @@ let _wob = null, _wobTried = false;      // EU Weekly Oil Bulletin history, writ
 function wobLoad() { if (_wobTried) return; _wobTried = true; fetch('wob_history.json').then(r => r.ok ? r.json() : null).then(j => { _wob = j && j.c && j.dates ? j : null; if (_wob && carPanelOpen()) evAll(); }).catch(() => {}); }
 function seRef(cur) { return cur === 'SEK' && _wob ? mcNationalRef(_wob.c.SE && _wob.c.SE.p, _wob.dates, rateOf('SEK'), todayStr(), SE_TAX_STEPS) : null; }
 function evAll() { dcRender(); wobLoad(); mcStaticHelps(); evRender(); tfRender(); opRender(); spRender(); xtRender(); }
+// Everything the car and charge panels read from outside them (country, currency mode, card fee, fuel, station data): when one of those changes, every value is recalculated
+let _evSig = '';
+function evSync() {
+  const sig = [ctyCc(), curMode, cardPct, fFuel, _qVer, metaCountries.length].join('|');
+  if (sig === _evSig) return;
+  _evSig = sig; if (carPanelOpen()) evAll();
+}
 const evLoss = () => ev.loss || (car.eff ? 100 / car.eff : 1.15);
 const nowYM = () => todayStr().slice(0, 7);
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -8041,20 +8093,27 @@ function epLoad() {
     .catch(() => { ep.st = 'none'; }).finally(() => { clearTimeout(to); ep.at = Date.now(); if (carPanelOpen()) evAll(); });
 }
 const epArea = () => { const a = ep.j?.areas?.[tf.area]; return a && typeof a === 'object' ? a : null; };
-function epDays() {                       // today and tomorrow when still current: [{date, h:[hourly prices ex VAT]}]
-  const a = epArea(), td = todayStr(), out = [];
+function elDaysOf(a) {                    // today and tomorrow when still current: [{date, h:[hourly prices ex VAT]}]
+  const td = todayStr(), out = [];
   for (const k of ['today', 'tomorrow']) { const d = a?.[k]; if (d && typeof d.date === 'string' && d.date >= td) { const h = elHourly(d.sek); if (h) out.push({ date: d.date, h }); } }
   return out;
 }
-function epSpot() {                       // spot price (ex VAT) behind the headline marginal price: the published days, else the latest complete month
-  const d = epDays(); if (d.length) { const all = d.flatMap(x => x.h); return { v: all.reduce((s, x) => s + x, 0) / all.length, k: 'days', ym: nowYM() }; }
-  const m = elLastMonth(epArea()?.monthly, epArea()?.partial); return m ? { v: m.v, k: 'month', ym: m.ym } : null;
+const epDays = () => elDaysOf(epArea());
+function elSpotOf(a) {                    // spot price (ex VAT) behind a headline price: the published days, else the latest complete month
+  const d = elDaysOf(a); if (d.length) { const all = d.flatMap(x => x.h); return { v: all.reduce((s, x) => s + x, 0) / all.length, k: 'days', ym: nowYM() }; }
+  const m = elLastMonth(a?.monthly, a?.partial); return m ? { v: m.v, k: 'month', ym: m.ym } : null;
 }
-function epRows() {                       // 12 months of marginal prices incl VAT from the level of the last 12 months
-  const a = epArea(), lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
+const epSpot = () => elSpotOf(epArea());
+const _elBnd = new WeakMap();
+function elBandOf(a) { if (!a || typeof a !== 'object') return EL_BAND; let b = _elBnd.get(a); if (!b) { b = elBandFit(a.monthly, a.partial); _elBnd.set(a, b); } return b; }
+function elRowsOf(a) {                    // 12 months of spot outlook (ex VAT, the file's currency) for one price area, from the level of the last 12 months; null without 12 complete months
+  const lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
   const cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;   // current month so far: published day files, blended with the estimate
   const lm = elLastMonth(a.monthly, a.partial), recent = typeof pm === 'number' && +a.partial.days >= 5 ? { mean: pm, prev: lm ? lm.v : null } : lm ? { mean: lm.v, prev: lm.v } : null;   // the latest month known pulls the next months (see elOutlook)
-  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null, recent).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
+  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null, recent, elBandOf(a));
+}
+function epRows() {                       // the same with Swedish tariff prices incl VAT
+  return elRowsOf(epArea())?.map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } })) || null;
 }
 const fcSel = () => Math.min(11, Math.max(0, ev.fcm | 0));
 function fcPrice() { const x = epRows()?.[fcSel()]; return x?.p ? { p: x.p.mean, ym: x.ym } : null; }
@@ -8307,15 +8366,16 @@ function spLoad() {
   sp.st = 'loading';
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
   fetch('elpris_eu.json', { signal: ac.signal }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { sp.j = j && typeof j === 'object' && j.areas && typeof j.areas === 'object' ? j : null; sp.st = sp.j ? 'ok' : 'none'; })
-    .catch(() => { sp.st = 'none'; }).finally(() => { clearTimeout(to); sp.at = Date.now(); if (carPanelOpen()) spRender(); });
+    .catch(() => { sp.st = 'none'; }).finally(() => { clearTimeout(to); sp.at = Date.now(); if (carPanelOpen()) evAll(); });
 }
-function spZone(cc, z) { sp.z[cc] = z; store.set('efp_spz', sp.z); spRender(); }
+function spZone(cc, z) { sp.z[cc] = z; store.set('efp_spz', sp.z); evAll(); }   // the where-to-charge advice reads the zone too
+const spZoneOf = cc => { const zs = SP_Z[cc]; return zs ? (zs.includes(sp.z[cc]) ? sp.z[cc] : (cc === 'SE' && zs.includes(tf.area) ? tf.area : (SP_DEF[cc] || zs[0]))) : null; };
 function spRender() {
   const el = $id('sp-card'); if (!el) return;
   const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden too, from the same ENTSO-E file; electric cars already get the full tariff section above (it still reads elpris.json, SEK, checked against a real invoice)
   if (!zs || !carPanelOpen() || (se && isEl(car.type))) { el.hidden = true; return; }
   el.hidden = false; spLoad();
-  const S = sp, zone = zs.includes(sp.z[cc]) ? sp.z[cc] : (se && zs.includes(tf.area) ? tf.area : (SP_DEF[cc] || zs[0])), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
+  const S = sp, zone = spZoneOf(cc), a = S.j?.areas?.[zone], cur = ctyCur(), rt = cur === 'EUR' ? 1 : (rateOf(cur) || 0), cn = CNAMES[cc] || cc;
   const m = v => money(rt ? v * rt : v, rt ? cur : 'EUR');   // spot price per kWh in local money (EUR when no rate is known)
   let h = `<h3 class="mc-h" id="sp-h">${esc(t('spTitle', { c: cn }))}</h3><p class="ev-note">${esc(t(se ? 'spIntroSe' : 'spIntro'))}</p>`;
   if (zs.length > 1) h += `<label for="sp-zone">${esc(t('spZone'))}</label><select id="sp-zone" data-on-change="spZone('${cc}',this.value)">${zs.map(z => `<option${z === zone ? ' selected' : ''}>${z}</option>`).join('')}</select>`;
@@ -8330,13 +8390,13 @@ function spRender() {
         return `<p class="ev-note"><b>${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>: ${esc(t('spDay', { a: m(avg) }))}${w ? ' ' + esc(t('spCheap', { n: nH, a: hh(w.start), b: hh(w.end), p: m(w.mean) })) : ''}</p>`;
       }).join('');
     }
-    const lv = elLevel(a.monthly, a.partial), cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;
-    if (lv != null) {
-      const rs = elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null);
+    const rs = elRowsOf(a);
+    if (rs) {
       h += `<span class="mc-lbl">${esc(t('spMonths'))}</span><table class="ev-tbl wide">` + rs.map(r => `<tr><td>${esc(monLabel(r.ym))}</td><td>${esc(m(r.mean))}</td><td>${esc(m(r.low))} – ${esc(m(r.high))}</td></tr>`).join('') + '</table>'
         + `<p class="ev-note">${esc(t('spEst'))}</p>`;
     } else h += `<p class="ev-note">${esc(t('spNoHist'))}</p>`;
     h += `<p class="ev-note">${esc(t('spSrc', { d: String(S.j.updated || '').slice(0, 10) || '-', z: zone }))}</p>`;
+    if (!se && isEl(car.type)) h += whHtml(_mcAns && _mcAns.wh);
   }
   el.innerHTML = h;
 }
@@ -10872,7 +10932,7 @@ function litLabel(el) { el.nextElementSibling.textContent = el.value + ' L'; }
 // ── Markup handlers: data-on-click="goTab('car')" etc. (see ACT-PURE above). Only the functions listed here can be called from markup. ──
 const ACT = {
   carCur, carSet, cardSet, chgDcToggle, dcOpenCard, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
-  cycleSort, doNav, evFcSel, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
+  cycleSort, doNav, evFcSel, evFollow, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
   loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
   resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
