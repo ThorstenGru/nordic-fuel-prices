@@ -1,0 +1,30 @@
+# Spot-price outlook and where to charge (2026-12-08)
+
+Trigger: the 12-month level predicted 0.97 SEK/kWh for November 2026 (SE4), the invoice said 2.64. All figures below: SE4 monthly means, SEK/kWh ex VAT, 2022-2026. Reproduce with `tools/calibrate_outlook.py` and `tools/outlook_scorecard.py`.
+
+## What was tested and what was kept
+| Idea | Result | Decision |
+|---|---|---|
+| Seasonal shift of the centre (winter factor) | Leave-one-year-out error 32 % -> 43 % (worse; only 3 target years, unstable) | Rejected |
+| Recency: pull the centre towards the latest month (0.5 next month, halving) | 31.9 % vs 32.4 % flat; clearer at 1 month (22.6 % vs 25.9 %) | Kept, small |
+| Seasonal, upward-skewed band | Flat +-40 % covered 61 % of months; x0.55-2.6 (Nov-Feb) and x0.4-1.7 (other) cover about 90 % in-sample | Kept: this is the main fix |
+| 4+ months ahead: range only, no point | Policy, not a statistic | Kept |
+| Ei fixed-price offers (Elpriskollen monthly averages, 1 year, villa) as a market-implied forward | 36 origins 2022-12..2025-11: error 82 % vs 49 % for the trailing level (biased +0.52); from 2023-07: 29.5 % vs 29.8 % at best (markup tuned to 0.30), 38 % at 0.15 | **Rejected**, no gain |
+| Free forward or EPAD prices | None usable: EEX display only, Nasdaq exited, Euronext/Nord Pool paid | None |
+| Norwegian reservoir anomaly (NVE, free API) | Correlation with the next 3 months of SE4 price vs level: NO2 -0.42, NO1+NO2+NO5 -0.40, Norway total -0.01 (n=45, overlapping months, so the real sample is about 15) | Risk note only, never a number |
+
+Right now NO2 is 31 points below the normal level for the week (47.9 % full, normal about 79 %). Weak evidence, so the app says "the high end is more likely" and nothing more.
+
+## What changed in the app
+- `elOutlook`: centre = 12-month level pulled towards the latest month; band seasonal and skewed upward; `far` flag from the 4th month (range shown, no point). The band edges are the 5 % and 95 % points of a two-piece lognormal (`elProb`), used for the chances below.
+- Where to charge (step 4 and the answer card): home price = tariff x spot; external charging default 5.50 SEK/kWh; the price at which petrol costs the same per km (the break-even of the answer card). Per month: chance that home beats petrol, chance that home beats external. Green at least 80 %, amber 50-80 %, red under 50 %. If the home price typed into My car differs from what the tariff gives at today's spot by 10 % or more, the card says so (the numbers use the tariff).
+- Charger posts with no published price show a cost at the 5.50 default, labelled as assumed, and are never ranked above posts with a real price.
+- `src/hydro.py` -> `data/hydro.json` (NVE, free, no key, 12 h minimum between fetches, never fails a run).
+
+## Not done, and why
+- ENTSO-E reservoir (A72), unavailability of generation (nuclear outages), wind and neighbour prices: coverage for Sweden unverified, the token only exists as a CI secret, and the terms of use were not read. Next step: one test call per bidding zone from a CI job.
+- Swedish hydro balance: no free feed found.
+- Any claim that the outlook is a forecast. It is a range from past months.
+
+## Limits to keep in mind
+Three years of history, one regime change inside it, overlapping months. The coverage figures in `OUTLOOK_SCORECARD.md` are in-sample. Re-run the scorecard each month and widen the band if actual months fall outside it.

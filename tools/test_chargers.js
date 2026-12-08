@@ -43,6 +43,7 @@ assert.strictEqual(F.chgPrice(post(), mer, null, Date.parse('2027-02-04')).kind,
 assert.strictEqual(F.chgPrice(post(), { ...mer, seen_on: 'garbage' }, null, NOW).kind, 'old');                     // unreadable date counts as old, not as fresh
 assert.strictEqual(F.chgCost(F.chgPrice(post(), mer, null, Date.parse('2027-03-01')), 10, 60), null);               // an old price is never used in a cost
 assert.strictEqual(F.chgCost(F.chgPrice(post(), null, null, NOW), 10, 60), null);                                   // none: no cost
+near(F.chgCost({ kind: 'default', lo: 5.5, hi: 5.5, cur: 'SEK', start: null, idle: null }, 10, 60).lo, 55);        // assumed default price: a cost is shown (labelled in the view), never ranked as known
 
 // --- minutes at the lower of post and car rate
 near(F.chgMinutes(13.8, 22, 3.6), 230); near(F.chgMinutes(13.8, 0, 3.6), 230); near(F.chgMinutes(13.8, 2, 3.6), 414); assert.strictEqual(F.chgMinutes(13.8, 22, 0), null); assert.strictEqual(F.chgMinutes(0, 22, 3.6), null);

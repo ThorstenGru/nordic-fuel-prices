@@ -106,6 +106,14 @@ jobs:
         continue-on-error: true
         run: test -f data/elpris_eu.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/elpris_eu.json -o data/elpris_eu.json || rm -f data/elpris_eu.json
 
+      - name: Keep last good hydro.json (the hydro step skips a file younger than 12 hours)
+        continue-on-error: true
+        run: test -f data/hydro.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/hydro.json -o data/hydro.json || rm -f data/hydro.json
+
+      - name: Reservoirs Norway (data/hydro.json from NVE; never fails the run, a risk note only)
+        continue-on-error: true
+        run: python src/hydro.py
+
       - name: Price cycles (data/price_cycles.json; never fails the run, folds into the last published file)
         continue-on-error: true
         run: python src/price_cycles.py

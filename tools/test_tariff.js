@@ -2,8 +2,8 @@
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/); assert(m, 'pure block not found');
-const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel } =
-  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel };')();
+const { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, whRows, whOrder, whLevel } =
+  new Function(m[1] + '; return { TF_DEFAULT, tfClean, tfFixedKwh, tfMarginal, tfSpotFor, tfMonthlyFee, tfAllIn, elHourly, elCheap, elOutlook, elLastMonth, elLevel, elProb, elBand, whRows, whOrder, whLevel };')();
 const near = (a, b, e = 1e-9) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 
 // Owner formula: marginal inc VAT = (spot + variable) * 1.25 + 0.773 (markup and discount cancel, transfer 0.2584 + tax 0.36 = 0.6184 ex VAT)
@@ -43,8 +43,11 @@ assert.strictEqual(elLevel({}, null), null); assert.strictEqual(elLevel(undefine
 let o = elOutlook(2, '2026-11', 12);
 assert.strictEqual(o.length, 12); assert.strictEqual(o[0].ym, '2026-11'); assert.strictEqual(o[1].ym, '2026-12'); assert.strictEqual(o[2].ym, '2027-01'); assert.strictEqual(o[11].ym, '2027-10');
 assert.strictEqual(o[0].n, 12); near(o[0].mean, 2); near(o[11].mean, 2);
-near(o[0].low, 2 * 0.6); near(o[0].high, 2 * 1.4); near(o[1].high, 2 * 1.44); near(o[6].low, 2 * (1 - 0.64)); near(o[11].low, 2 * 0.35);   // capped at +-65 %
-assert(o[3].high - o[3].low > o[0].high - o[0].low);
+// band is seasonal and skewed upward: Nov-Feb x0.55 .. x2.6, other months x0.4 .. x1.7 of the centre (tools/calibrate_outlook.py)
+near(o[0].low, 2 * 0.55); near(o[0].high, 2 * 2.6); near(o[3].high, 2 * 2.6); near(o[4].low, 2 * 0.4); near(o[4].high, 2 * 1.7); near(o[11].low, 2 * 0.4);
+assert(o[0].high - o[0].mean > o[0].mean - o[0].low);                           // more room upward than downward
+assert.deepStrictEqual(o.map(x => x.far), [false, false, false, false, true, true, true, true, true, true, true, true]);   // 4+ months ahead: a range, not a point
+assert.strictEqual(elBand(10), elBand(0)); assert.strictEqual(elBand(1), elBand(11)); assert.notStrictEqual(elBand(4), elBand(0)); assert.strictEqual(elBand(9)[1], 1.7);
 assert.strictEqual(elOutlook(null, '2026-12', 2)[1].ym, '2027-01'); assert.strictEqual(elOutlook(null, '2026-12', 1)[0].mean, null); assert.strictEqual(elOutlook(null, '2026-12', 1)[0].n, 0);
 // the band goes through the tariff in the same order: low < mean < high
 assert(tfMarginal(TF_DEFAULT, o[0].low) < tfMarginal(TF_DEFAULT, o[0].mean) && tfMarginal(TF_DEFAULT, o[0].mean) < tfMarginal(TF_DEFAULT, o[0].high));
@@ -63,6 +66,23 @@ near(tfMarginal({ ...TF_DEFAULT, discUntil: '' }, 1, '2030-01'), tfMarginal(TF_D
 assert.strictEqual(tfClean({ discUntil: 'junk' }).discUntil, '2027-05-31'); assert.strictEqual(tfClean({ discUntil: '' }).discUntil, ''); assert.strictEqual(tfClean({ feeUntil: '2028-02-29' }).feeUntil, '2028-02-29');
 // current month partly known: 6 of 30 days at 3.0 blended with level 1.0 -> weight 0.2 (band 0.6-1.4 shifts with it)
 o = elOutlook(1, '2026-11', 2, { ym: '2026-11', mean: 3, days: 6 });
-near(o[0].mean, 0.2 * 3 + 0.8 * 1); near(o[0].low, 0.6 + 0.8 * 0.6); near(o[0].high, 0.6 + 0.8 * 1.4); assert.strictEqual(o[0].known, 6); assert.strictEqual(o[0].dim, 30); near(o[1].mean, 1); assert.strictEqual(o[1].known, undefined);
+near(o[0].mean, 0.2 * 3 + 0.8 * 1); near(o[0].low, 0.6 + 0.8 * 0.55); near(o[0].high, 0.6 + 0.8 * 2.6); assert.strictEqual(o[0].known, 6); assert.strictEqual(o[0].dim, 30); near(o[1].mean, 1); assert.strictEqual(o[1].known, undefined);
 near(elOutlook(1, '2026-11', 1, { ym: '2026-10', mean: 9, days: 5 })[0].mean, 1);   // partial for another month: ignored
+// recency: the latest month known pulls the centre with weight 0.5 next month, halving each month after; the current month is not touched (its known days do that)
+o = elOutlook(1, '2026-12', 4, null, { mean: 3 });
+near(o[0].mean, 1); near(o[1].mean, 0.5 * 1 + 0.5 * 3); near(o[2].mean, 0.75 * 1 + 0.25 * 3); near(o[3].mean, 0.875 * 1 + 0.125 * 3);
+near(elOutlook(1, '2026-12', 2, null, { mean: NaN })[1].mean, 1); near(elOutlook(1, '2026-12', 2, null, null)[1].mean, 1);
+// probability that spot ends above x: median = centre, band edges are the 5 % and 95 % points
+const pr = { mean: 1, low: 0.5, high: 2 };
+near(elProb(pr, 1), 0.5, 1e-6); near(elProb(pr, 2), 0.05, 0.002); near(elProb(pr, 0.5), 0.95, 0.002); assert(elProb(pr, 1.2) < elProb(pr, 1.1)); near(elProb(pr, -1), 1);
+assert.strictEqual(elProb({ mean: 1, low: 0.5, high: 1 }, 1), null); assert.strictEqual(elProb(null, 1), null); assert.strictEqual(elProb(pr, NaN), null); assert.strictEqual(elProb({ mean: null, low: null, high: null }, 1), null);
+// where to charge (Santa Fe at the Nov 2026 petrol price: break-even 6.06 per kWh, external 5.50, home 4.19 at spot 2.64)
+const rows = elOutlook(1.2, '2026-12', 12), wr = whRows(TF_DEFAULT, rows, 6.06, 5.5);
+assert.strictEqual(wr.length, 12); near(wr[0].home, tfMarginal(TF_DEFAULT, rows[0].mean, '2026-12'));
+assert(wr.every(x => x.pPetrol > x.pExt));                                         // petrol is the dearer alternative: home beats it more often than it beats external charging
+near(tfSpotFor(TF_DEFAULT, 5.5, '2026-12'), (5.5 - tfFixedKwh(TF_DEFAULT, '2026-12')) / 1.25 - TF_DEFAULT.varCost);
+assert(wr[0].pPetrol > 0.5 && wr[0].pPetrol < 1 && wr[0].pExt > 0.5);
+assert.strictEqual(whRows(TF_DEFAULT, rows, null, null)[0].pPetrol, null); assert.strictEqual(whRows(TF_DEFAULT, elOutlook(null, '2026-12', 2), 6, 5)[0].pPetrol, null);
+assert.deepStrictEqual(whOrder(4.19, 5.5, 6.06).map(x => x.k), ['home', 'ext', 'petrol']); assert.deepStrictEqual(whOrder(7, null, 6).map(x => x.k), ['petrol', 'home']); assert.deepStrictEqual(whOrder(null, 5.5, 6.06).map(x => x.k), ['ext', 'petrol']);
+assert.deepStrictEqual([0.9, 0.8, 0.79, 0.5, 0.49, null].map(whLevel), ['g', 'g', 'y', 'y', 'r', null]);
 console.log('tariff: all tests passed');

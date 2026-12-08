@@ -782,7 +782,7 @@ Object.assign(I18N.en, {
   spTitle:'Electricity spot price in {c}', spIntro:'Wholesale (day-ahead) price from the power exchange, per kWh. It does not include VAT, grid fees or taxes, so your bill is higher. The "Work out my real price" tariff model covers Sweden only.', spZone:'Price zone', spNone:'No price data for this zone yet.', spDay:'average {a} per kWh.', spCheap:'Cheapest {n} hours: {a} to {b}, about {p} per kWh.', spMonths:'Roughly what the spot price may be over the next 12 months', spEst:'An estimate from the average of the last 12 months. It is not a forecast and not a promise; the range is the usual spread.', spNoHist:'The 12-month estimate appears once a full year of history is loaded.', spSrc:'Source: ENTSO-E Transparency Platform, zone {z}, updated {d}.', spIntroSe:'Wholesale (day-ahead) price from the power exchange, per kWh, without VAT, grid fees or taxes. Choose an electric or plug-in car above to turn it into your real price.',
   opTitle:'When is electricity cheap?', opNone:'No price data yet. This section fills in when the electricity price file is published.', opNoArea:'The price data has nothing for area {a}. Pick another area in step 2.',
   opDays:'The next days', opDaysI:'Prices for the next days come from the power exchange. Charging in the cheapest hours saves money.', opWin:'cheapest time to charge is {a} to {b}, about {p} per kWh. A full charge (about {k} kWh) then costs about {c}.',
-  opMonths:'Roughly what electricity may cost over the next 12 months', opEst:'An estimate from the average of the last 12 months, run through your tariff. It is not a promise. The line marks the estimate; the framed part is a range that about 4 in 5 past months fell inside.',
+  opMonths:'Roughly what electricity may cost over the next 12 months', opEst:'A rough estimate: the average of the last 12 months, pulled towards the latest month for the next few months, run through your tariff. It is not a promise. The line marks the estimate; the framed part is a range that about 9 in 10 past months fell inside (only 3 years of history, so it is rough, and winter months can run far above it). From the fourth month on only the range is shown.',
   opSel:'{a} per kWh including VAT (usually {l} to {h}).', opSpot:'If the exchange price is', opPerKwh:'You pay per kWh', opPer100:'100 km costs',
   opBreak:'With petrol at {p} per litre, driving on the battery is cheaper than petrol as long as the exchange price stays below {s} per kWh.', opSrc:'Exchange prices from {s}, area {a}, updated {d}.',
   mcYour:'your {m}', mcYourCar:'your car',
@@ -857,7 +857,7 @@ Object.assign(I18N.sv, {
   spTitle:'Elspotpris i {c}', spIntro:'Grossistpris (dagen före) från elbörsen, per kWh. Det saknar moms, nätavgift och skatter, så din faktura blir högre. Tariffmodellen "Räkna ut ditt riktiga elpris" gäller bara Sverige.', spZone:'Prisområde', spNone:'Inga prisdata för det här området ännu.', spDay:'snitt {a} per kWh.', spCheap:'Billigaste {n} timmarna: {a} till {b}, cirka {p} per kWh.', spMonths:'Ungefär vad spotpriset kan bli de kommande 12 månaderna', spEst:'En uppskattning från snittet de senaste 12 månaderna. Ingen prognos och inget löfte; spannet är den vanliga spridningen.', spNoHist:'Uppskattningen för 12 månader visas när ett helt års historik har laddats.', spSrc:'Källa: ENTSO-E Transparency Platform, område {z}, uppdaterad {d}.', spIntroSe:'Grossistpris (dagen före) från elbörsen, per kWh, utan moms, nätavgift och skatter. Välj elbil eller laddhybrid ovan för att få ditt riktiga elpris.',
   opTitle:'När är elen billig?', opNone:'Inga prisdata ännu. Den här delen fylls i när filen med elpriser publiceras.', opNoArea:'Prisdatan saknar elområde {a}. Välj ett annat område i steg 2.',
   opDays:'De närmaste dagarna', opDaysI:'Priserna för de närmaste dagarna kommer från elbörsen. Att ladda när det är billigast sparar pengar.', opWin:'billigast att ladda är kl. {a} till {b}, ca {p} per kWh. En full laddning (ca {k} kWh) kostar då ca {c}.',
-  opMonths:'Ungefär vad elen kan kosta de kommande 12 månaderna', opEst:'En uppskattning från snittet för de senaste 12 månaderna, räknad genom ditt elavtal. Inget löfte. Strecket visar uppskattningen; den inramade delen är ett spann som ungefär 4 av 5 tidigare månader hamnade inom.',
+  opMonths:'Ungefär vad elen kan kosta de kommande 12 månaderna', opEst:'En grov uppskattning: snittet för de senaste 12 månaderna, dragen mot den senaste månaden för de närmaste månaderna, räknad genom din tariff. Det är inget löfte. Strecket markerar uppskattningen; den inramade delen är ett intervall som ungefär 9 av 10 tidigare månader hamnade inom (bara 3 års historik, så det är grovt, och vintermånader kan ligga långt över). Från fjärde månaden visas bara intervallet.',
   opSel:'{a} per kWh inklusive moms (vanligtvis {l} till {h}).', opSpot:'Om börspriset är', opPerKwh:'Du betalar per kWh', opPer100:'100 km kostar',
   opBreak:'Med bensin för {p} per liter är det billigare att köra på batteriet än på bensin så länge börspriset ligger under {s} per kWh.', opSrc:'Börspriser från {s}, område {a}, uppdaterad {d}.',
   mcYour:'din {m}', mcYourCar:'din bil',
@@ -1416,7 +1416,7 @@ Object.assign(I18N.es, {
  "opDaysI": "Los precios de los próximos días vienen del mercado eléctrico. Cargar en las horas más baratas ahorra dinero.",
  "opWin": "el momento más barato para cargar es de {a} a {b}, unos {p} por kWh. Una carga completa (unos {k} kWh) cuesta entonces unos {c}.",
  "opMonths": "Aproximadamente cuánto puede costar la electricidad en los próximos 12 meses",
- "opEst": "Una estimación a partir de la media de los últimos 12 meses, aplicada a tu tarifa. No es una promesa. La línea marca la estimación; la parte enmarcada es un rango en el que cayeron unos 4 de cada 5 meses pasados.",
+ "opEst": "Una estimación aproximada: la media de los últimos 12 meses, acercada al último mes para los próximos meses, aplicada a tu tarifa. No es una promesa. La línea marca la estimación; la parte enmarcada es un rango en el que cayeron unos 9 de cada 10 meses pasados (solo 3 años de historial, así que es aproximado, y los meses de invierno pueden superarlo con mucho). A partir del cuarto mes solo se muestra el rango.",
  "opSel": "{a} por kWh con IVA (normalmente de {l} a {h}).",
  "opSpot": "Si el precio de mercado es",
  "opPerKwh": "Pagas por kWh",
@@ -2107,7 +2107,7 @@ Object.assign(I18N.fr, {
  "opDaysI": "Les prix des prochains jours proviennent de la bourse de l'électricité. Recharger aux heures les moins chères permet d'économiser.",
  "opWin": "le meilleur moment pour recharger est de {a} à {b}, environ {p} par kWh. Une charge complète (environ {k} kWh) coûte alors environ {c}.",
  "opMonths": "Ce que pourrait coûter à peu près l'électricité sur les 12 prochains mois",
- "opEst": "Une estimation fondée sur la moyenne des 12 derniers mois, appliquée à votre tarif. Ce n'est pas une promesse. La ligne marque l'estimation ; la partie encadrée est une fourchette dans laquelle se situaient environ 4 mois passés sur 5.",
+ "opEst": "Une estimation approximative : la moyenne des 12 derniers mois, tirée vers le dernier mois pour les prochains mois, appliquée à votre tarif. Ce n'est pas une promesse. La ligne marque l'estimation ; la partie encadrée est une fourchette dans laquelle environ 9 mois passés sur 10 se situaient (seulement 3 ans d'historique, donc approximatif, et les mois d'hiver peuvent la dépasser largement). À partir du quatrième mois, seule la fourchette est affichée.",
  "opSel": "{a} par kWh TVA incluse (généralement {l} à {h}).",
  "opSpot": "Si le prix de bourse est de",
  "opPerKwh": "Vous payez par kWh",
@@ -2541,7 +2541,7 @@ Object.assign(I18N.de, {
  "opLoading": "Preise werden geladen…",
  "opDays": "Die nächsten Tage",
  "opMonths": "Was Strom in den nächsten 12 Monaten ungefähr kosten kann",
- "opEst": "Eine Schätzung aus dem Durchschnitt der letzten 12 Monate, gerechnet mit deinem Tarif. Es ist kein Versprechen. Die Linie zeigt die Schätzung; der umrahmte Teil ist eine Spanne, in der etwa 4 von 5 vergangenen Monaten lagen.",
+ "opEst": "Eine grobe Schätzung: der Durchschnitt der letzten 12 Monate, für die nächsten Monate zum jüngsten Monat hin gezogen, mit deinem Tarif gerechnet. Es ist kein Versprechen. Die Linie zeigt die Schätzung; der umrahmte Teil ist eine Spanne, in der etwa 9 von 10 vergangenen Monaten lagen (nur 3 Jahre Daten, also grob, und Wintermonate können weit darüber liegen). Ab dem vierten Monat wird nur die Spanne gezeigt.",
  "opMonthsNo": "keine früheren Daten",
  "opSrc": "Börsenpreise von {s}, Gebiet {a}, aktualisiert {d}.",
  "opSpot": "Wenn der Börsenpreis beträgt",
@@ -3622,7 +3622,7 @@ Object.assign(I18N.nl, {
  "opDaysI": "De prijzen voor de komende dagen komen van de energiebeurs. Laden in de goedkoopste uren bespaart geld.",
  "opWin": "het goedkoopste moment om te laden is {a} tot {b}, ongeveer {p} per kWh. Een volle lading (ongeveer {k} kWh) kost dan ongeveer {c}.",
  "opMonths": "Wat elektriciteit de komende 12 maanden ongeveer kan kosten",
- "opEst": "Een schatting op basis van het gemiddelde van de afgelopen 12 maanden, doorgerekend met jouw tarief. Het is geen belofte. De lijn markeert de schatting; het omkaderde deel is een bandbreedte waarbinnen ongeveer 4 van de 5 maanden in het verleden vielen.",
+ "opEst": "Een ruwe schatting: het gemiddelde van de afgelopen 12 maanden, voor de komende maanden naar de laatste maand getrokken, doorgerekend met jouw tarief. Het is geen belofte. De lijn markeert de schatting; het omlijste deel is een bereik waarbinnen ongeveer 9 van de 10 voorbije maanden vielen (slechts 3 jaar historie, dus ruw, en wintermaanden kunnen er ver boven liggen). Vanaf de vierde maand wordt alleen het bereik getoond.",
  "opSel": "{a} per kWh inclusief btw (meestal {l} tot {h}).",
  "opSpot": "Als de beursprijs",
  "opPerKwh": "Je betaalt per kWh",
@@ -4659,7 +4659,7 @@ Object.assign(I18N.it, {
  "opDaysI": "I prezzi dei prossimi giorni provengono dalla borsa elettrica. Ricaricare nelle ore più economiche fa risparmiare.",
  "opWin": "il momento più economico per ricaricare è da {a} a {b}, circa {p} per kWh. Una ricarica completa (circa {k} kWh) costa allora circa {c}.",
  "opMonths": "Più o meno quanto potrebbe costare l'elettricità nei prossimi 12 mesi",
- "opEst": "Una stima basata sulla media degli ultimi 12 mesi, applicata alla tua tariffa. Non è una promessa. La linea indica la stima; la parte incorniciata è un intervallo in cui rientravano circa 4 mesi passati su 5.",
+ "opEst": "Una stima approssimativa: la media degli ultimi 12 mesi, spostata verso l'ultimo mese per i mesi successivi, applicata alla tua tariffa. Non è una promessa. La linea indica la stima; la parte incorniciata è un intervallo in cui rientravano circa 9 mesi passati su 10 (solo 3 anni di storico, quindi approssimativo, e i mesi invernali possono superarlo di molto). Dal quarto mese in poi viene mostrato solo l'intervallo.",
  "opSel": "{a} per kWh IVA inclusa (di solito da {l} a {h}).",
  "opSpot": "Se il prezzo di borsa è",
  "opPerKwh": "Paghi per kWh",
@@ -4990,7 +4990,7 @@ chgTagH24:'Open 24/7, according to the source', chgListed:'Listing as of {d}. Li
   chgNearH:'Charging near the destination', chgNearN:'{n} public Type 2 posts within {r} km of the destination.', chgNearN1:'One public Type 2 post within {r} km of the destination.', chgNearNone:'No public Type 2 post in our data within {r} km of the destination.',
   chgNearSort:'Cheapest known first, then free, then price not published. Showing {m} of {n}.', chgNearKw:'Power: {x}.', chgNearKwN:'{g}: {n}', chgNearKwU:'not stated: {n}',
   chgNearHotel:'Staying overnight? Ask the hotel about charging first. A full battery takes about {h} at {c} kW.', chgNearHotel0:'Staying overnight? Ask the hotel about charging first.', chgNearAway:'{d} from the destination',
-  chgShortFree:'free', chgShortNone:'price not published', chgShortCost:'about {c}', chgShortOld:'price too old',
+  chgShortFree:'free', chgShortDef:'about {c} (assumed)', chgPrDef:'Price not published. Estimate: {p} per kWh, our default for external charging (an assumption). Check the sign at the post.', chgShortNone:'price not published', chgShortCost:'about {c}', chgShortOld:'price too old',
   chgDestN:'You ticked charging at the destination. In our data {n} public Type 2 posts are also within {r} km, in case the hotel has none.', chgDestN1:'You ticked charging at the destination. In our data one public Type 2 post is also within {r} km, in case the hotel has none.', chgDestN0:'You ticked charging at the destination. We have no public Type 2 post within {r} km, so check that the destination really has charging.',
   hq_chgWhat:'What does this show?', ha_chgWhat:'Public Type 2 charging posts from NOBIL, the official register, in Sweden and Norway, and from ChargeFinder (used with permission) in Denmark and Germany. A post can be out of order or removed. Prices are not in that data. We show your own price from My car if you set one, otherwise the operator’s published AC list price from our own dated table, marked check operator. If we have neither, it says price not published. Free is shown only when the source text says free. The cost is an estimate for a full battery at the rate your car charges.',
   hq_chgWhat2:'What does this show?', ha_chgWhat2:'Public Type 2 charging posts near the destination from NOBIL, the official register, in Sweden and Norway, and from ChargeFinder (used with permission) in Denmark and Germany. A post can be out of order or removed. Prices are not in that data. We use your own price from My car if you set one, otherwise the operator’s published AC list price from our own dated table (check operator). If we have neither, it says price not published. Your car charges slowly, so the speed of a post does not matter; price and extra fees do.'
@@ -5017,7 +5017,7 @@ chgTagH24:'Öppet dygnet runt, enligt källan', chgListed:'Uppgifterna gäller p
   chgNearH:'Laddning nära målet', chgNearN:'{n} publika Typ 2-stolpar inom {r} km från målet.', chgNearN1:'En publik Typ 2-stolpe inom {r} km från målet.', chgNearNone:'Ingen publik Typ 2-stolpe i våra data inom {r} km från målet.',
   chgNearSort:'Billigast känd först, sedan gratis, sedan pris ej publicerat. Visar {m} av {n}.', chgNearKw:'Effekt: {x}.', chgNearKwN:'{g}: {n}', chgNearKwU:'uppgift saknas: {n}',
   chgNearHotel:'Ska du sova över? Fråga hotellet om laddning först. Ett fullt batteri tar cirka {h} med {c} kW.', chgNearHotel0:'Ska du sova över? Fråga hotellet om laddning först.', chgNearAway:'{d} från målet',
-  chgShortFree:'gratis', chgShortNone:'pris ej publicerat', chgShortCost:'cirka {c}', chgShortOld:'priset är för gammalt',
+  chgShortFree:'gratis', chgShortDef:'cirka {c} (antaget)', chgPrDef:'Pris ej publicerat. Uppskattning: {p} per kWh, vårt standardvärde för extern laddning (ett antagande). Kontrollera skylten vid stolpen.', chgShortNone:'pris ej publicerat', chgShortCost:'cirka {c}', chgShortOld:'priset är för gammalt',
   chgDestN:'Du har kryssat i laddning vid målet. I våra data finns även {n} publika Typ 2-stolpar inom {r} km, om hotellet saknar laddning.', chgDestN1:'Du har kryssat i laddning vid målet. I våra data finns även en publik Typ 2-stolpe inom {r} km, om hotellet saknar laddning.', chgDestN0:'Du har kryssat i laddning vid målet. Vi har ingen publik Typ 2-stolpe inom {r} km, så kontrollera att målet verkligen har laddning.',
   hq_chgWhat:'Vad visar det här?', ha_chgWhat:'Publika Typ 2-laddstolpar från NOBIL, det officiella registret, i Sverige och Norge och från ChargeFinder (används med tillstånd) i Danmark och Tyskland. En stolpe kan vara ur funktion eller borttagen. Priser finns inte i datan. Vi visar ditt eget pris från Min bil om du har angett ett, annars operatörens publicerade AC-listpris från vår egen daterade tabell, märkt kontrollera hos operatören. Har vi inget av dem står det pris ej publicerat. Gratis visas bara när källans text säger gratis. Kostnaden är en uppskattning för ett fullt batteri med den effekt din bil laddar med.',
   hq_chgWhat2:'Vad visar det här?', ha_chgWhat2:'Publika Typ 2-laddstolpar nära målet från NOBIL, det officiella registret, i Sverige och Norge och från ChargeFinder (används med tillstånd) i Danmark och Tyskland. En stolpe kan vara ur funktion eller borttagen. Priser finns inte i datan. Vi använder ditt eget pris från Min bil om du har angett ett, annars operatörens publicerade AC-listpris från vår egen daterade tabell (kontrollera hos operatören). Har vi inget av dem står det pris ej publicerat. Din bil laddar långsamt, så stolpens hastighet spelar ingen roll; pris och extra avgifter gör det.'
@@ -7479,14 +7479,21 @@ function elLevel(monthly, partial) {
   const t = L.slice(-12);
   return t.length === 12 && t[11].i - t[0].i === 11 ? t.reduce((s, x) => s + x.v, 0) / 12 : null;
 }
-// The n months from curYM ('YYYY-MM') on: { ym, n (months behind it), mean, low, high } in spot SEK/kWh ex VAT; no level = no data. Flat level, band widens with the horizon (+-40 % now, +-64 % at 6 months: about 4 of 5 past months fell inside).
+// The n months from curYM ('YYYY-MM') on: { ym, n (months behind it), mean, low, high, far } in spot SEK/kWh ex VAT; no level = no data.
+// Free forward prices were tested and rejected (Ei fixed-price offers: no better than the trailing level, docs/OUTLOOK_2026-12.md). Centre = the 12-month level, pulled towards `recent` ({mean} of the latest month known) with weight 0.5 next month, halving each month after (leave-one-year-out backtest 2024-26: a small gain at 1-2 months, none beyond).
+// A seasonal shift of the centre made the out-of-sample error WORSE (32 % -> 43 %), so the centre is not shifted; only the band is seasonal and skewed upward (tools/calibrate_outlook.py):
+// low/high = centre x 0.55 / 2.6 for target months Nov-Feb, x 0.4 / 1.7 otherwise = the range that about 9 of 10 past months fell inside (3 years of history, rough). far = 4+ months ahead: shown as a range, not a point.
 // part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the level by days known / days in month (band shifts with it) and carries known = days.
-function elOutlook(level, curYM, n, part) {
-  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level);
+const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.5, EL_WDEC = 0.5, EL_FAR = 4;
+const elBand = m0 => EL_WIN.includes(m0) ? EL_BAND.w : EL_BAND.s;   // m0 = month index 0-11 of the month the price is for
+function elOutlook(level, curYM, n, part, recent) {
+  const out = []; let y = +curYM.slice(0, 4), m = +curYM.slice(5, 7); const ok = typeof level === 'number' && isFinite(level), rc = recent && isFinite(recent.mean) && recent.mean > 0 ? recent.mean : null;
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
-    const ym = `${y}-${String(m).padStart(2, '0')}`, w = Math.min(0.65, 0.40 + 0.04 * i);
-    const r = { ym, n: ok ? 12 : 0, mean: ok ? level : null, low: ok ? level * (1 - w) : null, high: ok ? level * (1 + w) : null };
+    const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1);
+    let c = ok ? level : null;
+    if (ok && rc != null && i >= 1) { const w = EL_W0 * Math.pow(EL_WDEC, i - 1); c = (1 - w) * level + w * rc; }
+    const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * bd[0] : null, high: ok ? c * bd[1] : null, far: i >= EL_FAR };
     if (ok && i === 0 && part && part.ym === ym && isFinite(part.mean) && part.days > 0) {
       const dim = new Date(y, m, 0).getDate(), k = Math.min(1, part.days / dim);
       r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; r.known = Math.min(part.days, dim); r.dim = dim;
@@ -7494,6 +7501,13 @@ function elOutlook(level, curYM, n, part) {
     out.push(r);
   }
   return out;
+}
+// Probability that the spot price of a month ends ABOVE x, from its band (two-piece lognormal: median = mean, the band edges are the 5 % and 95 % points)
+const elPhi = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+function elProb(r, x) {
+  if (!r || !(r.mean > 0) || !(r.low > 0) || !(r.high > r.mean) || !(r.low < r.mean) || !isFinite(x)) return null;
+  if (!(x > 0)) return 1;
+  return x >= r.mean ? 1 - elPhi(Math.log(x / r.mean) / (Math.log(r.high / r.mean) / 1.645)) : 1 - elPhi(-Math.log(r.mean / x) / (Math.log(r.mean / r.low) / 1.645));
 }
 // latest complete month with a value: monthly = { "2026": [12 means or null] }, partial = { month: 'YYYY-MM' } | null  ->  { ym, v } | null
 function elLastMonth(monthly, partial) {
@@ -7504,6 +7518,16 @@ function elLastMonth(monthly, partial) {
   }
   return null;
 }
+// Where to charge. Prices are SEK per kWh at the wall, inc VAT. be = the price at which petrol costs the same per km, ext = the external (public) charging price.
+// Home beats an alternative priced x while the spot price is below tfSpotFor(tf, x); P comes from the month's band (elProb). rows = elOutlook rows.
+function whRows(tf, rows, be, ext) {
+  const pr = (r, x) => { if (!(x > 0)) return null; const q = elProb(r, tfSpotFor(tf, x, r.ym)); return q == null ? null : 1 - q; };
+  return rows.map(r => ({ ym: r.ym, far: !!r.far, home: r.mean == null ? null : tfMarginal(tf, r.mean, r.ym), pPetrol: pr(r, be), pExt: pr(r, ext) }));
+}
+// Cheapest place per km at these prices: [{ k: 'home'|'ext'|'petrol', p }] cheapest first (a missing price is left out)
+const whOrder = (home, ext, be) => [['home', home], ['ext', ext], ['petrol', be]].filter(x => x[1] > 0).map(([k, p]) => ({ k, p })).sort((a, b) => a.p - b.p);
+// 'g' (>= 80 %), 'y' (50-80 %), 'r' (< 50 %) for the chance that home charging beats the alternative; null stays null
+const whLevel = p => p == null ? null : p >= 0.8 ? 'g' : p >= 0.5 ? 'y' : 'r';
 // TF-PURE-END
 // PH-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_phev_blend.js)
 // Plug-in hybrid: outside temperature and the blend of battery and petrol. Curve = docs/PHEV_TEMPERATURE_MODEL_2026-11-06.md (engineering synthesis, not Santa Fe measurements).
@@ -7782,6 +7806,62 @@ function mcWtc(p) {
     taxRed: p.taxRed === true, grid: nn(p.grid, 1, 100), log };
 }
 // MC-PURE-END
+// ── Where to charge: tariff x outlook x external price x petrol break-even (pure parts: whRows, whOrder, whLevel in TF-PURE) ──
+// Reservoirs in southern Norway against the normal level (data/hydro.json, src/hydro.py): only a risk note, never a number in the outlook (weak link, see docs/OUTLOOK_2026-12.md)
+const hy = { st: 'idle', j: null, at: 0 };
+function hyLoad() {
+  if (hy.st === 'loading' || (hy.st !== 'idle' && Date.now() - hy.at < 6 * 36e5)) return;
+  hy.st = 'loading';
+  fetch('hydro.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { hy.j = j && j.schema === 1 && j.areas && typeof j.areas === 'object' ? j : null; hy.st = hy.j ? 'ok' : 'none'; })
+    .catch(() => { hy.st = 'none'; }).finally(() => { hy.at = Date.now(); if (carPanelOpen()) evAll(); });
+}
+function hyRisk() {                       // { pts, date } when NO2 is 15 points or more below the normal level for the week and the file is at most 21 days old; only for the southern price areas
+  const d = hy.j && hy.j.areas.NO2, age = hy.j ? (Date.now() - Date.parse(hy.j.date)) / 864e5 : Infinity;
+  return ['SE3', 'SE4'].includes(tf.area) && d && typeof d.diff === 'number' && d.diff <= -0.15 && age <= 21 ? { pts: Math.round(-d.diff * 100), date: String(hy.j.date).slice(0, 10) } : null;
+}
+function whExt() {                        // external (public) charging price per kWh in SEK: your own, else the labelled default for Sweden
+  try { const o = acpNow(); if (o && o.cur === TF_CUR) return { p: o.p, own: true }; } catch (_) {}
+  try { const d = RT_AC_DEF.SE; if (d) return { p: d.p, own: false }; } catch (_) {}
+  return null;
+}
+function whCalc() {                       // null unless: an electric car, SEK, the price file, and the petrol break-even of the answer card are all there
+  if (!isEl(car.type) || ctyCur() !== TF_CUR || !_mcAns || !_mcAns.r) return null;
+  const rs = epRows(), be = _mcAns.r.breakEven > 0 ? _mcAns.r.breakEven : null; if (!rs || be == null) return null;
+  const x = whExt(), ext = x ? x.p : null, sp = epSpot(), home = sp ? tfMarginal(tf, sp.v, nowYM()) : null, own = car.elec > 0 && (car.elecCur || TF_CUR) === TF_CUR ? car.elec : null;
+  return { be, ext, extOwn: !!(x && x.own), home, own, rows: whRows(tf, rs, be, ext), order: whOrder(home, ext, be), hydro: hyRisk() };
+}
+const whPct = p => p == null ? '–' : p >= 0.995 ? '>99 %' : p < 0.005 ? '<1 %' : Math.round(p * 100) + ' %';
+function whCardHtml(w) {                  // the answer card: where it is cheapest now, how long that holds, and what to do about a stale own price
+  const P = k => `<p>${esc(k)}</p>`, o = w.order.map(x => `${t('wh_' + x.k)} ${money(x.p, TF_CUR)}`).join(' < '), r6 = w.rows.slice(0, 6).filter(r => r.pPetrol != null);
+  let h = w.order.length > 1 ? P(t('whNow', { x: o }) + (w.ext != null && w.ext > w.be ? ' ' + t('whExtDear', { e: money(w.ext, TF_CUR) }) : '')) : '';
+  if (r6.length) {
+    const n = r6.filter(r => whLevel(r.pPetrol) === 'g').length, worst = r6.reduce((a, r) => r.pPetrol < a.pPetrol ? r : a, r6[0]);
+    h += P(n === r6.length ? t('whAll', { m: r6.length }) : n === 0 ? t('whNone', { m: r6.length }) : t('whSome', { n, m: r6.length, mo: monLabel(worst.ym, true), p: whPct(worst.pPetrol) }));
+  }
+  if (w.hydro) h += P(t('whHydro', { p: w.hydro.pts, d: w.hydro.date }));
+  if (w.own != null && w.home != null && Math.abs(w.home - w.own) / w.home >= 0.1) h += P(t(w.own < w.home ? 'whOwnLow' : 'whOwnHigh', { o: money(w.own, TF_CUR), h: money(w.home, TF_CUR) }));
+  return h;
+}
+function whHtml(w) {                      // step 4: the same, month by month
+  if (!w) return '';
+  const cell = p => p == null ? '<td>–</td>' : `<td><span class="dc-m dc-${whLevel(p)}">${esc(whPct(p))}</span></td>`;
+  return `<span class="mc-lbl">${esc(t('whTitle'))}</span>` + whCardHtml(w) + `<p class="ev-note">${esc(t(w.extOwn ? 'whExtOwn' : 'whExtDef', { p: money(w.ext, TF_CUR) }))}</p>`
+    + `<table class="ev-tbl wide"><tr><th>${esc(t('whCol0'))}</th><th>${esc(t('whCol1'))}</th><th>${esc(t('whCol2'))}</th><th>${esc(t('whCol3'))}</th></tr>`
+    + w.rows.slice(0, 6).map(r => `<tr><td>${esc(monLabel(r.ym))}</td><td>${esc(r.home == null ? '–' : money(r.home, TF_CUR))}</td>${cell(r.pPetrol)}${cell(r.pExt)}</tr>`).join('') + '</table>'
+    + `<p class="ev-note">${esc(t('whWhy'))}</p>`;
+}
+Object.assign(I18N.en, { whTitle:'Where to charge', wh_home:'home', wh_ext:'external charger', wh_petrol:'petrol (equivalent per kWh)', whNow:"Cheapest per km at today's prices: {x}.", whExtDear:'External charging at {e} per kWh costs more than petrol per km, so skip it unless time matters.',
+  whAll:'Home charging should stay cheaper than petrol for the next {m} months (at least an 80 % chance each month).', whNone:'Home charging may not beat petrol in any of the next {m} months (under 80 % chance each).', whSome:'Home charging beats petrol with at least an 80 % chance in {n} of the next {m} months. The weakest is {mo} ({p}).',
+  whOwnLow:"The home price you entered ({o} per kWh) is lower than your tariff gives at today's spot price ({h}). The figures in this block use the tariff.", whOwnHigh:"The home price you entered ({o} per kWh) is higher than your tariff gives at today's spot price ({h}). The figures in this block use the tariff.",
+  whExtDef:'External charging: {p} per kWh, an assumption (our default when no price is given). Enter your own in My car, Advanced settings.', whExtOwn:'External charging: {p} per kWh, your own setting.', whCol0:'Month', whCol1:'Home', whCol2:'Home beats petrol', whCol3:'Home beats external',
+  whHydro:'Reservoirs in southern Norway are {p} points below the normal level for this time of year (week of {d}). In 2022 to 2026 low reservoirs went together with higher prices in southern Sweden over the next three months, but the link is weak. Read it as a warning: the high end of the range is more likely.',
+  whWhy:'The chances come from the range of past months, not from a forecast of the market. Green: at least 80 %, amber: 50 to 80 %, red: under 50 %. Home price includes VAT, grid fee and tax from your tariff.' });
+Object.assign(I18N.sv, { whTitle:'Var ska jag ladda', wh_home:'hemma', wh_ext:'extern laddare', wh_petrol:'bensin (motsvarande per kWh)', whNow:'Billigast per km med dagens priser: {x}.', whExtDear:'Extern laddning för {e} per kWh kostar mer än bensin per km, så hoppa över den om inte tiden är viktig.',
+  whAll:'Hemmaladdning bör förbli billigare än bensin de närmaste {m} månaderna (minst 80 % chans varje månad).', whNone:'Hemmaladdning slår kanske inte bensin någon av de närmaste {m} månaderna (under 80 % chans per månad).', whSome:'Hemmaladdning slår bensin med minst 80 % chans {n} av de närmaste {m} månaderna. Svagast är {mo} ({p}).',
+  whOwnLow:'Hempriset du angav ({o} per kWh) är lägre än vad din tariff ger vid dagens börspris ({h}). Siffrorna i det här avsnittet utgår från tariffen.', whOwnHigh:'Hempriset du angav ({o} per kWh) är högre än vad din tariff ger vid dagens börspris ({h}). Siffrorna i det här avsnittet utgår från tariffen.',
+  whExtDef:'Extern laddning: {p} per kWh, ett antagande (vårt standardvärde när inget pris anges). Ange ditt eget i Min bil, Avancerade inställningar.', whExtOwn:'Extern laddning: {p} per kWh, din egen inställning.', whCol0:'Månad', whCol1:'Hemma', whCol2:'Hemma slår bensin', whCol3:'Hemma slår extern',
+  whHydro:'Vattenmagasinen i södra Norge ligger {p} procentenheter under normal nivå för årstiden (vecka med datum {d}). 2022 till 2026 följde låga magasin med högre priser i södra Sverige de följande tre månaderna, men sambandet är svagt. Se det som en varning: den övre delen av intervallet är mer sannolik.',
+  whWhy:'Chanserna bygger på hur tidigare månader har varierat, inte på en prognos av marknaden. Grönt: minst 80 %, gult: 50 till 80 %, rött: under 50 %. Hempriset inkluderar moms, nätavgift och skatt enligt din tariff.' });
 let _mcAns = null;       // set by evRender0: the already computed figures the answer card reads
 const mcPay = (a, u) => t(a.mode === 'home' ? 'mcYouPay' : a.mode === 'fc' ? 'mcPayFc' : a.assumed ? 'mcPayAssume' : 'mcPayPub', { u });   // says where the per-kWh price comes from
 function mcSummary() {
@@ -7808,6 +7888,7 @@ function mcSummary() {
     res = true;
     const vars = { car: my, e: c0(r.elec100), p: c0(r.petrol100), b: money(r.breakEven, cur), w: r.worthBelow > 0 ? money(r.worthBelow, cur) : '', s: Math.round(ev.soc || 0) };
     h = P(t(s === 'electric' ? 'mcSum_e' : s === 'petrol' ? 'mcSum_p' : s === 'close' ? 'mcSum_c' : s === 'full' ? 'mcSum_f' : 'mcSum_s', vars) + ' ' + mcPay(a, money(a.elec, cur))) + (a.T != null ? P(t('mcSum_cold', { t: Math.round(a.T) })) : '') + (a.year && a.year.sek > 0 ? P(t('mcYear', { w: a.perWeek, n: a.year.charges, s: c0(a.year.sek) })) : '') + (r.charge && r.charge.kwh >= 0.5 ? P(t('mcCharge', { from: r.charge.soc > 0 ? t('mcFromSoc', { s: Math.round(r.charge.soc) }) : t('mcFromEmpty'), kwh: r.charge.kwh.toFixed(1), km: Math.round(r.charge.km), cost: r.charge.cost != null ? c0(r.charge.cost) : '–', saved: r.charge.saved != null ? c0(r.charge.saved) : '–', time: r.charge.hours != null ? t('mcChargeTime', { h: r.charge.hours.toFixed(1), kw: r.charge.kw }) : '' })) : '') + (car.type === 'ev' ? P(t('mcEvNote')) : '');
+    if (a.wh) h += whCardHtml(a.wh);
     fine = a.ref ? t('mcSum_trustRef', { d: a.ref.date, tax: a.ref.add > 0 ? t('mcRefTax', { a: a.ref.add.toFixed(2) }) : '' }) : t('mcSum_trust');
   }
   if (_vehNo && s !== 'nocar') h = P(t('mcBev', { m: vehName(_vehNo) })) + h;
@@ -7893,6 +7974,7 @@ function evRender0() {
   const missCar = []; if (!car.batt) missCar.push('Batt'); if (!car.range) missCar.push('Range'); if (!car.cons) missCar.push('Cons');
   const miss = missCar.map(mcMissTxt); if (elec == null) miss.push(t(mode === 'home' ? 'mcMissElec' : mode === 'pub' ? 'mcMissPub' : 'mcMissFc')); if (st.avg == null) miss.push(t('mcMissPet'));
   _mcAns = { cur, r, elec, missCar, missElec: elec == null, T: tn.T, mode, assumed, ref: st.ref, full, year, plan, kwAc, perWeek: ev.wk > 0 ? ev.wk : bev ? 2 : 5, kwh100: kwh100 * px.mEl };
+  _mcAns.wh = whCalc();
   const chips = ['home', 'pub', ...(fcOk ? ['fc'] : [])].map(m => `<button type="button" id="ev-m-${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}" data-on-click="evSetMode('${m}')">${esc(t(m === 'home' ? 'evHome' : m === 'pub' ? 'evPub' : 'evFc'))}</button>`).join('');
   const inH = `<div class="tchips">${chips}</div>` + (mode === 'fc' ? `<label for="ev-fcm">${esc(t('evFcMonth'))}</label><select id="ev-fcm" data-on-change="evFcSel(this.value)">${(epRows() || []).map((x, i) => `<option value="${i}"${i === fcSel() ? ' selected' : ''}${x.p ? '' : ' disabled'}>${esc(monLabel(x.ym, true))}</option>`).join('')}</select><div id="ev-hint"></div>`
     : mode === 'pub' ? `<label for="ev-price">${esc(t('evPricePub', { c: curLbl(cur) }))}</label><input id="ev-price" aria-describedby="ev-hint" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" value="${dec(String(price))}" data-on-change="evSet('pub',this.value)"><div id="ev-hint"></div>`
@@ -7970,7 +8052,8 @@ function epSpot() {                       // spot price (ex VAT) behind the head
 function epRows() {                       // 12 months of marginal prices incl VAT from the level of the last 12 months
   const a = epArea(), lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
   const cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;   // current month so far: published day files, blended with the estimate
-  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
+  const lm = elLastMonth(a.monthly, a.partial), recent = typeof pm === 'number' && +a.partial.days >= 5 ? { mean: pm } : lm ? { mean: lm.v } : null;   // the latest month known pulls the next months (see elOutlook)
+  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null, recent).map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } }));
 }
 const fcSel = () => Math.min(11, Math.max(0, ev.fcm | 0));
 function fcPrice() { const x = epRows()?.[fcSel()]; return x?.p ? { p: x.p.mean, ym: x.ym } : null; }
@@ -8166,7 +8249,7 @@ function kommunFind() {
 function opSel(i) { ev.fcm = +i; store.set('efp_ev', ev); evAll(); $id('op-b' + i)?.focus(); }
 function opRender() {
   const el = $id('op-card'); if (!el || !carPanelOpen() || !isEl(car.type)) return;
-  epLoad();
+  epLoad(); hyLoad();
   const nt = k => `<p class="ev-note">${esc(t(k))}</p>`, rdy = ep.st === 'ok' && !!epArea();
   let h = `<h3 class="mc-h" id="mc-h4"><span class="mc-n" aria-hidden="true">4</span><span>${esc(t('opTitle'))}</span><span class="mc-st ${rdy ? 'done' : ''}">${esc(t(rdy ? 'mcSt_ready' : 'mcSt_wait'))}</span></h3>${nt('mcS4i')}`;
   if (ep.st === 'idle' || ep.st === 'loading') h += nt('opLoading');
@@ -8195,7 +8278,7 @@ function opRender() {
         if (r.drive == null) yrOk = false;
       }
       h += `<span class="mc-lbl">${esc(t('opMonths'))}</span><ul class="op-bars">${rs.map((r, i) => `<li><button type="button" id="op-b${i}" aria-pressed="${i === sel}" data-on-click="opSel(${i})"><span class="op-m">${esc(monLabel(r.ym))}</span>`
-        + (r.p ? `<span class="op-bar" aria-hidden="true"><i style="left:${(r.p.low / mx * 100).toFixed(1)}%;width:${Math.max(1, (r.p.high - r.p.low) / mx * 100).toFixed(1)}%"></i><b style="left:${(r.p.mean / mx * 100).toFixed(1)}%"></b></span><span class="op-v">${esc(money(r.p.mean, TF_CUR))}</span>`
+        + (r.p ? `<span class="op-bar" aria-hidden="true"><i style="left:${(r.p.low / mx * 100).toFixed(1)}%;width:${Math.max(1, (r.p.high - r.p.low) / mx * 100).toFixed(1)}%"></i>${r.far ? '' : `<b style="left:${(r.p.mean / mx * 100).toFixed(1)}%"></b>`}</span><span class="op-v">${esc(r.far ? dec(r.p.low.toFixed(1)) + '–' + dec(r.p.high.toFixed(1)) : money(r.p.mean, TF_CUR))}</span>`
           : `<span class="ev-note" style="margin:0">${esc(t('opMonthsNo'))}</span><span></span>`) + '</button></li>').join('')}</ul>`
         + `<p class="ev-note">${esc(t('opEst', { n: Math.max(...rs.map(r => r.n)) }) + ' ' + t('opEstWhy'))}</p>`;
       const s = rs[sel];
@@ -8203,6 +8286,7 @@ function opRender() {
         + (s.drive != null ? ' ' + esc(t('opDrive', { d: D, c: cTxt(s.drive, TF_CUR, 0), m: monLabel(s.ym, true) })) : '') + '</p>';
       if (yrOk) h += `<p class="ev-note"><b>${esc(t('opYear', { c: cTxt(yr, TF_CUR, 0), d: D }))}</b></p>`;
     }
+    h += whHtml(_mcAns && _mcAns.wh);
     h += mcQ('whatif', `<table class="ev-tbl wide"><tr><th>${esc(t('opSpot'))}</th><th>${esc(t('opPerKwh'))}</th>${kwh100 > 0 ? `<th>${esc(t('opPer100'))}</th>` : ''}</tr>`
       + [0.3, 0.6, 1, 1.5, 2].map(sp => { const p = tfMarginal(tf, sp, nowYM()), c = kwh100 > 0 ? p * kwh100 : null, pet = ok ? car.cons * _evP.avg : null;
         return `<tr><td>${esc(money(sp, TF_CUR))}</td><td>${esc(money(p, TF_CUR))}</td>${c != null ? `<td${pet != null ? ` style="color:${c < pet ? 'var(--ok-t)' : 'var(--bad-t)'}"` : ''}>${esc(cTxt(c, TF_CUR, 0))}</td>` : ''}</tr>`; }).join('') + '</table>'
@@ -9042,7 +9126,7 @@ const chgMinutes = (kwh, postKw, carKw) => kwh > 0 && carKw > 0 ? kwh / (postKw 
 // Cost of a charge of kwh over min minutes: energy + start fee (when published) + an idle fee only when its unit is stated and the charge runs past its limit.
 function chgCost(pr, kwh, min) {
   if (pr.kind === 'free') return { lo: 0, hi: 0, free: true };
-  if ((pr.kind !== 'own' && pr.kind !== 'list') || !(kwh > 0)) return null;
+  if ((pr.kind !== 'own' && pr.kind !== 'list' && pr.kind !== 'default') || !(kwh > 0)) return null;
   const i = pr.idle, over = i && min != null && i.currency === pr.cur && chgNum(i.after_min) && min > i.after_min;
   const idle = over ? (i.unit === 'minute' ? i.amount * (min - i.after_min) : i.unit === 'session' ? i.amount : 0) : 0, start = pr.start > 0 ? pr.start : 0;
   return { lo: kwh * pr.lo + start + idle, hi: kwh * pr.hi + start + idle, free: false, startIn: start > 0, idleIn: idle > 0 };
@@ -9705,14 +9789,17 @@ function chgLoadDc(cc) {                                 // same states as chgLo
 }
 const chgOwn = acpNow;
 const chgFind = (cc, i, dc) => { const f = (dc ? chg.dcFiles : chg.files)[cc]; return f && f.posts.find(x => x.i === i) || null; };
+// Price of external charging when the operator publishes none: the owner's default (5.50 SEK per kWh in Sweden), an assumption that is always labelled. null = no default for this country or currency.
+function chgDefault(p, pcur) { try { const d = (p.dc ? EV_PUB : RT_AC_DEF)[p.cc]; return d && d.cur === pcur ? d : null; } catch (_) { return null; } }
 function chgView(p) {                                    // everything the sheet and the list say about one post
-  const entry = p.dc ? null : chgMatchTariff(chg.tariffs, p.cc, p.op), own = p.dc ? null : chgOwn(), pcur = metaOf[p.cc]?.currency || CUR_DEF[p.cc] || 'EUR', pr = chgPrice(p, entry, own && own.cur === pcur ? own : null, Date.now()),   kwh = car.batt > 0 ? car.batt : null, cv = p.dc && car.veh && _veh && _veh.by[car.veh], carKw = p.dc ? (cv && cv.dc_kw > 0 ? cv.dc_kw : null) : rtChg();
+  const entry = p.dc ? null : chgMatchTariff(chg.tariffs, p.cc, p.op), own = p.dc ? null : chgOwn(), pcur = metaOf[p.cc]?.currency || CUR_DEF[p.cc] || 'EUR', pr0 = chgPrice(p, entry, own && own.cur === pcur ? own : null, Date.now()), dflt = pr0.kind === 'none' ? chgDefault(p, pcur) : null,
+    pr = dflt ? { kind: 'default', lo: dflt.p, hi: dflt.p, cur: dflt.cur, start: null, idle: null } : pr0,   kwh = car.batt > 0 ? car.batt : null, cv = p.dc && car.veh && _veh && _veh.by[car.veh], carKw = p.dc ? (cv && cv.dc_kw > 0 ? cv.dc_kw : null) : rtChg();
   const min = chgMinutes(kwh, p.kw, carKw), cost = kwh ? chgCost(pr, kwh, min) : null;
   const rate = pr.cur ? rtToEur(pr.cur) : null;   // no rate: unknown, never 1:1
-  return { pr, kwh, carKw, min, cost, eur: rate && cost && !cost.free ? (cost.lo + cost.hi) / 2 * rate : rate && (pr.kind === 'own' || pr.kind === 'list') ? (pr.lo + pr.hi) / 2 * rate : null };   // without a battery size there is no cost: rank by the price per kWh
+  return { pr, kwh, carKw, min, cost, eur: pr.kind === 'default' ? null : rate && cost && !cost.free ? (cost.lo + cost.hi) / 2 * rate : rate && (pr.kind === 'own' || pr.kind === 'list') ? (pr.lo + pr.hi) / 2 * rate : null };   // an assumed price shows a cost but never ranks above a real one   // without a battery size there is no cost: rank by the price per kWh
 }
 const chgRng = (c, cur) => Math.abs(c.hi - c.lo) < 0.005 ? money(c.lo, cur) : t('chgCostRange', { a: money(c.lo, cur), b: money(c.hi, cur) });
-const chgShort = v => v.pr.kind === 'free' ? t('chgShortFree') : v.cost ? t('chgShortCost', { c: chgRng(v.cost, v.pr.cur) }) : v.pr.kind === 'old' ? t('chgShortOld') : v.pr.kind === 'none' ? t('chgShortNone') : (v.pr.from ? t('chgFrom') + ' ' : '') + (v.pr.hi > v.pr.lo ? cTxt(v.pr.lo, v.pr.cur, 2) + '–' + cTxt(v.pr.hi, v.pr.cur, 2) : cTxt(v.pr.lo, v.pr.cur, 2)) + '/kWh';
+const chgShort = v => v.pr.kind === 'free' ? t('chgShortFree') : v.pr.kind === 'default' ? t('chgShortDef', { c: v.cost ? chgRng(v.cost, v.pr.cur) : cTxt(v.pr.lo, v.pr.cur, 2) + '/kWh' }) : v.cost ? t('chgShortCost', { c: chgRng(v.cost, v.pr.cur) }) : v.pr.kind === 'old' ? t('chgShortOld') : v.pr.kind === 'none' ? t('chgShortNone') : (v.pr.from ? t('chgFrom') + ' ' : '') + (v.pr.hi > v.pr.lo ? cTxt(v.pr.lo, v.pr.cur, 2) + '–' + cTxt(v.pr.hi, v.pr.cur, 2) : cTxt(v.pr.lo, v.pr.cur, 2)) + '/kWh';
 const CHG_KWK = { low: 'chgKwLow', mid: 'chgKwMid', high: 'chgKwHigh' };
 function chgHead(p, popup) {
   const sub = [t(p.dc ? 'chgFastPost' : 'chgPost'), p.title, myLat != null ? fmtDist(dist(myLat, myLon, p.lat, p.lon)) : ''].filter(Boolean).join(' · ');
@@ -9723,6 +9810,7 @@ function chgBody(p) {
   const rng = pr.hi > pr.lo ? t('chgCostRange', { a: cTxt(pr.lo, cur, 2), b: cTxt(pr.hi, cur, 2) }) : cTxt(pr.lo || 0, cur, 2), seen = esc(rtDay(pr.seen));
   const price = pr.kind === 'free' ? t('chgPrFree') : pr.kind === 'own' ? t('chgPrOwn', { p: cTxt(pr.lo, cur, 2) })
     : pr.kind === 'old' ? t('chgPrOld', { d: seen, p: rng })
+    : pr.kind === 'default' ? t('chgPrDef', { p: cTxt(pr.lo, cur, 2) })
     : pr.kind === 'list' ? t('chgPrList', { f: pr.from ? t('chgFrom') : '', p: rng, s: pr.start > 0 ? t('chgPrStart', { s: money(pr.start, cur) }) : t('chgPrNoStart'), d: seen }) : t('chgPrNone');
   const idle = pr.kind === 'list' && pr.idle && chgNum(pr.idle.after_min) ? `<p class="chg-p">${esc(t(pr.idle.unit === 'minute' ? 'chgIdleMin' : pr.idle.unit === 'session' ? 'chgIdleSes' : 'chgIdleU', { a: money(pr.idle.amount, pr.idle.currency || cur), m: pr.idle.after_min }))}</p>` : '';
   const mem = pr.kind === 'list' && pr.member != null ? `<p class="chg-p">${esc(t(pr.memberSub ? 'chgMemSub' : 'chgMemReg', { p: cTxt(pr.member, cur, 2) }))}</p>` : '';

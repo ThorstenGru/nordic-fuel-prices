@@ -20,7 +20,7 @@ Yes, both, to the öre (VAT 25 %, öresutjämning only).
 Marginal price per extra kWh inc VAT at the November spot: old model 4.161, invoice 4.191, new default 4.191.
 The reason for the grid fee drop on 28 Nov is not on the invoice; confirm with the December invoice.
 
-## Spot outlook (flat mean of the last 12 months)
+## Spot outlook (flat mean of the last 12 months) - first look; the follow-up with the changes made is in `OUTLOOK_2026-12.md`
 The level for November was 0.97 against an actual 2.64 (-63 %, outside the +-40 % band). Backtest on SE4 2022-2026 (35 months at horizon 1, 195 forecasts at horizons 1-6): last 12 months 25.9 % / 30.0 % mean error; last month 23.4 % / 35.2 %; last 3 months 27.1 % / 34.0 %; 12 months blended with last month 22.6 % / 31.0 %. No simple rule is clearly better, and every one of them under-predicts November by over 50 %, so the method stays and the band is the honest part. Revisit when more winter months exist.
 
 ## External (public) charging default
