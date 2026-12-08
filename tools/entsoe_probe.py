@@ -1,15 +1,18 @@
-"""One-off probe: which ENTSO-E signals exist per bidding zone (reservoir A72, unavailability A77/A80, wind+solar forecast A69).
+"""One-off probe: ENTSO-E reservoir filling (A72) per hydro zone since 2021, and whether nuclear/generation outage notices (A77/A80) exist.
 
-Run from the 'ENTSO-E probe' workflow only (needs env ENTSOE_TOKEN). Prints status/size per zone and signal, never the URL
-(it carries the token). Writes probe_out/entsoe_probe.json: coverage table + monthly reservoir filling per zone (MWh) since 2021.
+Run from the 'ENTSO-E probe' workflow only (needs env ENTSOE_TOKEN). Never prints the URL (it carries the token).
+Wind/solar forecasts (A69) were probed in the first run: every zone has them, but only for the next day or two, so they say nothing about months ahead.
+Writes probe_out/entsoe_probe.json after every finished zone: monthly mean reservoir stored energy (MWh) per zone + outage document counts.
 """
 import asyncio
+import io
 import json
 import os
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import aiohttp
@@ -18,6 +21,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from entsoe import API, ZONES  # noqa: E402
 
 OUT = Path("probe_out")
+HYDRO = ["SE1", "SE2", "SE3", "SE4", "NO1", "NO2", "NO3", "NO4", "NO5", "FI", "CH", "AT", "FR", "ES", "PT", "IT-North"]
+OUTAGE = ["SE3", "SE4", "FI", "FR"]
 tag = lambda e: e.tag.rsplit("}", 1)[-1]  # noqa: E731
 
 
@@ -27,23 +32,26 @@ def fmt(d: date) -> str:
 
 async def get(session, sem, token, **q):
     q["securityToken"] = token
-    async with sem:
-        try:
-            async with session.get(API, params=q, timeout=aiohttp.ClientTimeout(total=90)) as r:
-                return r.status, await r.text()
-        except Exception as e:  # noqa: BLE001
-            return type(e).__name__, ""
+    for attempt in range(2):
+        async with sem:
+            try:
+                async with session.get(API, params=q, timeout=aiohttp.ClientTimeout(total=60)) as r:
+                    return r.status, await r.read()
+            except Exception as e:  # noqa: BLE001
+                err = type(e).__name__
+        await asyncio.sleep(3)
+    return err, b""
 
 
-def series_count(xml):
-    try:
-        return sum(1 for e in ET.fromstring(xml).iter() if tag(e) == "TimeSeries")
-    except ET.ParseError:
-        return -1
+def xml_docs(body: bytes):
+    """ENTSO-E answers either one XML or a ZIP of XMLs."""
+    if body[:2] == b"PK":
+        z = zipfile.ZipFile(io.BytesIO(body))
+        return [z.read(n) for n in z.namelist()]
+    return [body] if body else []
 
 
-def weekly_points(xml):
-    """A72 -> [(date, MWh)] (weekly stored energy)."""
+def weekly_points(xml: bytes):
     pts = []
     try:
         root = ET.fromstring(xml)
@@ -71,38 +79,45 @@ async def main():
         print("no token, nothing to do")
         return
     today = date.today()
-    recent = (today - timedelta(days=14), today + timedelta(days=1))
-    sem = asyncio.Semaphore(4)
-    cov, res = {}, {}
+    sem = asyncio.Semaphore(8)
+    res, outages, status = {}, {}, {}
+    OUT.mkdir(exist_ok=True)
+
+    def save():
+        (OUT / "entsoe_probe.json").write_text(json.dumps({"date": today.isoformat(), "reservoir_monthly_mwh": res, "outage_docs": outages, "status": status}, indent=1))
+
     async with aiohttp.ClientSession() as s:
-        async def probe(z):
+        async def hydro(z):
+            eic = ZONES[z]
+            pts, st = [], []
+            for y in range(2021, today.year + 1):
+                code, body = await get(s, sem, token, documentType="A72", processType="A16", in_Domain=eic,
+                                       periodStart=fmt(date(y, 1, 1)), periodEnd=fmt(min(date(y + 1, 1, 1), today)))
+                st.append(code)
+                if code == 200:
+                    for doc in xml_docs(body):
+                        pts += weekly_points(doc)
+            by = defaultdict(list)
+            for d, q in pts:
+                by[d.strftime("%Y-%m")].append(q)
+            res[z] = {m: round(sum(v) / len(v)) for m, v in sorted(by.items())}
+            status[z] = st
+            print(z, "reservoir months:", len(res[z]), "status", st, flush=True)
+            save()
+
+        async def outage(z):
             eic = ZONES[z]
             row = {}
-            checks = {
-                "A72_reservoir": dict(documentType="A72", processType="A16", in_Domain=eic, periodStart=fmt(today - timedelta(days=30)), periodEnd=fmt(today)),
-                "A69_wind_solar_fc": dict(documentType="A69", processType="A01", in_Domain=eic, periodStart=fmt(recent[0]), periodEnd=fmt(recent[1])),
-                "A77_gen_unavail": dict(documentType="A77", biddingZone_Domain=eic, periodStart=fmt(today - timedelta(days=7)), periodEnd=fmt(today + timedelta(days=30))),
-                "A80_gen_unavail": dict(documentType="A80", biddingZone_Domain=eic, periodStart=fmt(today - timedelta(days=7)), periodEnd=fmt(today + timedelta(days=30))),
-            }
-            for k, q in checks.items():
-                st, txt = await get(s, sem, token, **q)
-                row[k] = {"status": st, "bytes": len(txt), "series": series_count(txt) if st == 200 else None}
-            cov[z] = row
-            if row["A72_reservoir"]["status"] == 200 and row["A72_reservoir"]["series"] > 0:
-                pts = []
-                for y in range(2021, today.year + 1):
-                    st, txt = await get(s, sem, token, documentType="A72", processType="A16", in_Domain=eic,
-                                        periodStart=fmt(date(y, 1, 1)), periodEnd=fmt(min(date(y + 1, 1, 1), today)))
-                    if st == 200:
-                        pts += weekly_points(txt)
-                by = defaultdict(list)
-                for d, q in pts:
-                    by[d.strftime("%Y-%m")].append(q)
-                res[z] = {m: round(sum(v) / len(v)) for m, v in sorted(by.items())}
-            print(z, {k: (v["status"], v["series"]) for k, v in row.items()}, "reservoir months:", len(res.get(z, {})), flush=True)
-        await asyncio.gather(*(probe(z) for z in ZONES))
-    OUT.mkdir(exist_ok=True)
-    (OUT / "entsoe_probe.json").write_text(json.dumps({"date": today.isoformat(), "coverage": cov, "reservoir_monthly_mwh": res}, indent=1))
+            for doc_type in ("A77", "A80"):
+                code, body = await get(s, sem, token, documentType=doc_type, biddingZone_Domain=eic,
+                                       periodStart=fmt(today - timedelta(days=7)), periodEnd=fmt(today + timedelta(days=30)))
+                row[doc_type] = {"status": code, "docs": len(xml_docs(body)) if code == 200 else None, "bytes": len(body)}
+            outages[z] = row
+            print(z, "outages", row, flush=True)
+            save()
+
+        await asyncio.gather(*[hydro(z) for z in HYDRO], *[outage(z) for z in OUTAGE])
+    save()
 
 
 asyncio.run(main())

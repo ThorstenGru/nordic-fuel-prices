@@ -21,6 +21,15 @@ Right now NO2 is 31 points below the normal level for the week (47.9 % full, nor
 - Charger posts with no published price show a cost at the 5.50 default, labelled as assumed, and are never ranked above posts with a real price.
 - `src/hydro.py` -> `data/hydro.json` (NVE, free, no key, 12 h minimum between fetches, never fails a run).
 
+## All served countries (2026-12-08, second round)
+- **Band per price zone.** The Swedish band (x0.55-2.6 winter, x0.4-1.7 other) was tested on the 33 ENTSO-E zones of `elpris_eu.json` (60 months each, leave-one-year-out): 87 % of months inside overall, but only 66-78 % in SE1/2, NO3/4, FI, FR, ES, PT. A fit per zone alone is worse (68 %, too few samples). Kept: the Swedish band **widened, never narrowed, by the zone's own 5 %/95 % points** (`elBandFit`): 90 % inside overall, at least 79 % in every zone (IE has 23 months: Swedish band). Winter top reaches x4.5 in SE1/2 and x6.9 in NO4, which is how those zones really behaved.
+- **Where to charge outside Sweden** (`whMkt`): home price = the price you entered in My car. Default: fixed, so each month is simply cheaper than the alternative or not (all or nothing). Tick "My home price follows the spot price" and it moves with the zone's spot price from the level you entered today (`own - spot x (1 + VAT)` is the fixed part; VAT table `VAT_CC`, standard rates, approximate). External charging: your own price, else 5.50 SEK converted at the ECB rate, labelled as an assumption. The petrol break-even comes from the answer card as before.
+- **Same recency pull and current-month blend** now in every country (`elRowsOf`), not only Sweden.
+- Hydro note stays Swedish SE3/SE4 only.
+
+## Every value recalculates (2026-12-08)
+Test on the live site: for 30 input changes (car, own prices, currencies, charging settings, tariff fields, area, fuel, country, currency mode, card fee) compare the panels right after the change with the panels after a forced full recalculation. 24 of 30 were already identical; **currency mode and country change left stale values** (charge cost, tariff, outlook, spot card). Fix: `evSync()` recalculates everything when country, currency mode, card fee, fuel, station data or loaded currencies change (called from `setCurMode`, `setCountry`, `setFuel`, data load, map move, geolocation). Zone selection and the spot file load now also recalculate everything (the advice reads them).
+
 ## Not done, and why
 - ENTSO-E reservoir (A72), unavailability of generation (nuclear outages), wind and neighbour prices: coverage for Sweden unverified, the token only exists as a CI secret, and the terms of use were not read. Next step: one test call per bidding zone from a CI job.
 - Swedish hydro balance: no free feed found.
