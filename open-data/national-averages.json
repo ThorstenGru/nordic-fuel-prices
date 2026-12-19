@@ -1,0 +1,423 @@
+{
+ "updated": "2026-12-19 21:05Z",
+ "unit": "EUR per litre (median station price, converted at the ECB rate)",
+ "attribution": "EuroFuelPrices (https://eurofuelprices.com) - free to reuse with a link",
+ "rows": [
+  {
+   "country": "AT",
+   "name": "Austria",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.609,
+   "stations": 1071,
+   "source_grade": "A"
+  },
+  {
+   "country": "AT",
+   "name": "Austria",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.869,
+   "stations": 1247,
+   "source_grade": "A"
+  },
+  {
+   "country": "BE",
+   "name": "Belgium",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.69,
+   "stations": 1851,
+   "source_grade": "C"
+  },
+  {
+   "country": "BE",
+   "name": "Belgium",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.027,
+   "stations": 2911,
+   "source_grade": "C"
+  },
+  {
+   "country": "BG",
+   "name": "Bulgaria",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.561,
+   "stations": 519,
+   "source_grade": "C"
+  },
+  {
+   "country": "BG",
+   "name": "Bulgaria",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.79,
+   "stations": 681,
+   "source_grade": "C"
+  },
+  {
+   "country": "CH",
+   "name": "Switzerland",
+   "fuel": "p95",
+   "median_eur_per_litre": 2.004,
+   "stations": 2884,
+   "source_grade": "C"
+  },
+  {
+   "country": "CH",
+   "name": "Switzerland",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.37,
+   "stations": 2821,
+   "source_grade": "C"
+  },
+  {
+   "country": "CY",
+   "name": "Cyprus",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.679,
+   "stations": 313,
+   "source_grade": "C"
+  },
+  {
+   "country": "CY",
+   "name": "Cyprus",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.099,
+   "stations": 312,
+   "source_grade": "C"
+  },
+  {
+   "country": "CZ",
+   "name": "Czechia",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.65,
+   "stations": 1252,
+   "source_grade": "D"
+  },
+  {
+   "country": "CZ",
+   "name": "Czechia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.606,
+   "stations": 1498,
+   "source_grade": "D"
+  },
+  {
+   "country": "DE",
+   "name": "Germany",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.799,
+   "stations": 13960,
+   "source_grade": "C"
+  },
+  {
+   "country": "DE",
+   "name": "Germany",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.039,
+   "stations": 14758,
+   "source_grade": "C"
+  },
+  {
+   "country": "DK",
+   "name": "Denmark",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.818,
+   "stations": 1704,
+   "source_grade": "C"
+  },
+  {
+   "country": "DK",
+   "name": "Denmark",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.965,
+   "stations": 2182,
+   "source_grade": "C"
+  },
+  {
+   "country": "EE",
+   "name": "Estonia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.978,
+   "stations": 332,
+   "source_grade": "C"
+  },
+  {
+   "country": "ES",
+   "name": "Spain",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.429,
+   "stations": 10462,
+   "source_grade": "C"
+  },
+  {
+   "country": "ES",
+   "name": "Spain",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.579,
+   "stations": 11008,
+   "source_grade": "C"
+  },
+  {
+   "country": "FI",
+   "name": "Finland",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.246,
+   "stations": 407,
+   "source_grade": "C"
+  },
+  {
+   "country": "FR",
+   "name": "France",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.889,
+   "stations": 9366,
+   "source_grade": "A"
+  },
+  {
+   "country": "FR",
+   "name": "France",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.899,
+   "stations": 9567,
+   "source_grade": "A"
+  },
+  {
+   "country": "GB",
+   "name": "United Kingdom",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.903,
+   "stations": 6818,
+   "source_grade": "B"
+  },
+  {
+   "country": "GB",
+   "name": "United Kingdom",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.151,
+   "stations": 8481,
+   "source_grade": "B"
+  },
+  {
+   "country": "GR",
+   "name": "Greece",
+   "fuel": "p95",
+   "median_eur_per_litre": 2.053,
+   "stations": 530,
+   "source_grade": "C"
+  },
+  {
+   "country": "GR",
+   "name": "Greece",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.924,
+   "stations": 541,
+   "source_grade": "C"
+  },
+  {
+   "country": "HR",
+   "name": "Croatia",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.64,
+   "stations": 856,
+   "source_grade": "C"
+  },
+  {
+   "country": "HR",
+   "name": "Croatia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.72,
+   "stations": 856,
+   "source_grade": "C"
+  },
+  {
+   "country": "HU",
+   "name": "Hungary",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.702,
+   "stations": 707,
+   "source_grade": "C"
+  },
+  {
+   "country": "HU",
+   "name": "Hungary",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.827,
+   "stations": 1204,
+   "source_grade": "C"
+  },
+  {
+   "country": "IE",
+   "name": "Ireland",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.038,
+   "stations": 840,
+   "source_grade": "C"
+  },
+  {
+   "country": "IT",
+   "name": "Italy",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.87,
+   "stations": 21001,
+   "source_grade": "B"
+  },
+  {
+   "country": "IT",
+   "name": "Italy",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.139,
+   "stations": 20968,
+   "source_grade": "B"
+  },
+  {
+   "country": "LT",
+   "name": "Lithuania",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.758,
+   "stations": 406,
+   "source_grade": "C"
+  },
+  {
+   "country": "LT",
+   "name": "Lithuania",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.989,
+   "stations": 480,
+   "source_grade": "C"
+  },
+  {
+   "country": "NL",
+   "name": "Netherlands",
+   "fuel": "p95",
+   "median_eur_per_litre": 2.109,
+   "stations": 3808,
+   "source_grade": "C"
+  },
+  {
+   "country": "NL",
+   "name": "Netherlands",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.079,
+   "stations": 3817,
+   "source_grade": "C"
+  },
+  {
+   "country": "NO",
+   "name": "Norway",
+   "fuel": "p95",
+   "median_eur_per_litre": 2.117,
+   "stations": 420,
+   "source_grade": "C"
+  },
+  {
+   "country": "NO",
+   "name": "Norway",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.378,
+   "stations": 1155,
+   "source_grade": "C"
+  },
+  {
+   "country": "PL",
+   "name": "Poland",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.425,
+   "stations": 4270,
+   "source_grade": "C"
+  },
+  {
+   "country": "PL",
+   "name": "Poland",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.599,
+   "stations": 5368,
+   "source_grade": "C"
+  },
+  {
+   "country": "PT",
+   "name": "Portugal",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.895,
+   "stations": 3069,
+   "source_grade": "A"
+  },
+  {
+   "country": "PT",
+   "name": "Portugal",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.996,
+   "stations": 2901,
+   "source_grade": "A"
+  },
+  {
+   "country": "RO",
+   "name": "Romania",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.667,
+   "stations": 1277,
+   "source_grade": "C"
+  },
+  {
+   "country": "RO",
+   "name": "Romania",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.897,
+   "stations": 1278,
+   "source_grade": "C"
+  },
+  {
+   "country": "RS",
+   "name": "Serbia",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.728,
+   "stations": 454,
+   "source_grade": "C"
+  },
+  {
+   "country": "RS",
+   "name": "Serbia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.885,
+   "stations": 480,
+   "source_grade": "C"
+  },
+  {
+   "country": "SE",
+   "name": "Sweden",
+   "fuel": "diesel",
+   "median_eur_per_litre": 2.003,
+   "stations": 1938,
+   "source_grade": "D"
+  },
+  {
+   "country": "SI",
+   "name": "Slovenia",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.532,
+   "stations": 513,
+   "source_grade": "C"
+  },
+  {
+   "country": "SI",
+   "name": "Slovenia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.678,
+   "stations": 538,
+   "source_grade": "C"
+  },
+  {
+   "country": "SK",
+   "name": "Slovakia",
+   "fuel": "p95",
+   "median_eur_per_litre": 1.664,
+   "stations": 528,
+   "source_grade": "C"
+  },
+  {
+   "country": "SK",
+   "name": "Slovakia",
+   "fuel": "diesel",
+   "median_eur_per_litre": 1.836,
+   "stations": 698,
+   "source_grade": "C"
+  }
+ ]
+}

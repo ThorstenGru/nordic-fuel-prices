@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<script>try{var _t=localStorage.getItem("efp_theme");if(_t==="dark"||_t==="light")document.documentElement.dataset.theme=_t}catch(e){}</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1A29" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EuroFuelPrices">
+<meta name="description" content="Live fuel prices at petrol stations across all of Europe. Find the cheapest fuel near you.">
+<link rel="canonical" href="https://eurofuelprices.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EuroFuelPrices">
+<meta property="og:title" content="EuroFuelPrices — Live European Fuel Prices">
+<meta property="og:description" content="Live fuel prices at petrol stations across all of Europe. Find the cheapest fuel near you.">
+<meta property="og:url" content="https://eurofuelprices.com/">
+<meta property="og:image" content="https://eurofuelprices.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Defense-in-depth only (GitHub Pages can't set real HTTP headers, so this is weaker than a
+     Content-Security-Policy header would be — framing is blocked by the Cloudflare response-header rule,
+     see docs/SECURITY_SETTINGS.md; a meta tag cannot carry frame-ancestors). The app script (app.js) and every handler (data-on-click and friends, run by the ACT interpreter in app.js) are external or allowlisted, so
+     script-src has no 'unsafe-inline': only app.js, the vendor scripts, the Cloudflare beacon and the one theme bootstrap script (by hash) run.
+     If you edit that bootstrap script on line 6, recompute its hash here and test it (tools/test_actions.js checks it). style-src still needs 'unsafe-inline'. -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'sha256-WuDLcaByyKw7SvdLYD4+PmOrrGH8Cl3ClPTDh6CCP6c=' https://static.cloudflareinsights.com;
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com https://tile.openstreetmap.org;
+  worker-src 'self' blob:;
+  connect-src 'self' https://tiles.openfreemap.org https://router.project-osrm.org https://valhalla1.openstreetmap.de https://cloudflareinsights.com https://static.cloudflareinsights.com https://nominatim.openstreetmap.org https://server.arcgisonline.com https://tile.openstreetmap.org https://api.open-meteo.com https://archive-api.open-meteo.com https://photon.komoot.io https://api.met.no https://overpass.openstreetmap.fr https://overpass-api.de https://overpass.private.coffee;
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="meta.json" as="fetch" crossorigin>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3">
+<title>EuroFuelPrices — Live European Fuel Prices</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"/>   <!-- Leaflet 1.9.4 (BSD-2, vendor/leaflet/LICENSE), self-hosted: an unpkg outage must not blank the app -->
+<style>
+/* ══════════════════════════════════════════════════════════════
+   EuroFuelPrices v2.0 — "Nordic Paper"
+   Cool paper, navy ink, one green. Price bands (g/y/o/r) are a quiet underline, the number leads.
+   Tokens first; everything below reads them. Dark theme = same names, new values.
+══════════════════════════════════════════════════════════════ */
+@font-face { font-family:'Bricolage Grotesque'; font-style:normal; font-weight:200 800; font-display:swap;
+  src:url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family:'Bricolage Grotesque'; font-style:normal; font-weight:200 800; font-display:swap;
+  src:url(fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family:'Schibsted Grotesk'; font-style:normal; font-weight:400 900; font-display:swap;
+  src:url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family:'Schibsted Grotesk'; font-style:normal; font-weight:400 900; font-display:swap;
+  src:url(fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+:root {
+  /* surfaces + ink */
+  --bg:#E9EEF3; --surf:#F8FAFC; --surf2:#EDF2F7; --line:#CBD5E1; --page:#DDE4EC;
+  --ink:#0F2037; --sub:#52627A; --mute:#56667E;
+  --scrim:rgba(233,238,243,.94); --glass:rgba(248,250,252,.94); --shade:rgba(15,32,55,.45);
+  /* the one accent: --acc for strokes/fills that carry no text, --acc-t for green text, --acc-btn + --on-acc for filled buttons */
+  --acc:#0B8F6E; --acc-t:#087657; --acc-btn:#087A5D; --on-acc:#FFFFFF; --acc-soft:rgba(11,143,110,.10);
+  /* price bands: fill (chips, legend, cluster discs) and the stronger underline / dot colour */
+  --b-g:#9BE3C4; --b-y:#F3E39A; --b-o:#F5B98D; --b-r:#EE8C7D;
+  --bu-g:#1FAF86; --bu-y:#E0BC2E; --bu-o:#E78D4A; --bu-r:#D9574A;
+  --on-b:#0F2037;
+  /* status */
+  --ok-t:#0B6B4C; --bad-t:#B3261E; --warn-t:#8A4B08; --warn-bg:#FFF6E5; --warn-bd:#E8C27A;
+  --banner-bg:#FDECEA; --banner-tx:#8F1D17; --banner-bd:#F3B8B2;
+  --tag-bg:#F8FAFC; --tag-ink:#0F2037; --inv-bg:#0F2037; --inv-fg:#F8FAFC;
+  --nav-bg:#0F2037; --nav-fg:#A9BBD3; --nav-on:#FFFFFF;
+  --handle:#8DA0B7; --map-bg:#E3E9F0; --rng:rgba(15,32,55,.16); --shadow:0 2px 10px rgba(15,32,55,.18);
+  /* type + shape */
+  --f-body:'Schibsted Grotesk',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --f-disp:'Bricolage Grotesque','Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r-s:6px; --r-m:12px; --r-l:18px;
+  --tab-h:52px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  /* aliases for older inline styles */
+  --text:var(--ink); --text2:var(--sub); --text3:var(--mute); --border:var(--line); --blue:var(--acc-t); --on-blue:var(--on-acc);
+  color-scheme:light;
+}
+:root[data-theme="dark"] {
+  --bg:#0E1A29; --surf:#162538; --surf2:#1C2F45; --line:#2B3F57; --page:#08111C;
+  --ink:#E6EEF7; --sub:#9FB1C7; --mute:#93A6BD;
+  --scrim:rgba(14,26,41,.94); --glass:rgba(22,37,56,.94); --shade:rgba(2,8,16,.6);
+  --acc:#2ED1A0; --acc-t:#2ED1A0; --acc-btn:#2ED1A0; --on-acc:#06231B; --acc-soft:rgba(46,209,160,.14);
+  --b-g:#15755A; --b-y:#7D6A12; --b-o:#9A5624; --b-r:#A8453A;
+  --bu-g:#34D3A0; --bu-y:#F0CF4A; --bu-o:#F29A5A; --bu-r:#F2796B;
+  --on-b:#E6EEF7;
+  --ok-t:#4CD9A8; --bad-t:#FF9C93; --warn-t:#F5C468; --warn-bg:#33290F; --warn-bd:#7A5F16;
+  --banner-bg:#3A1A1C; --banner-tx:#FFB4AC; --banner-bd:#7A2B2B;
+  --tag-bg:#162538; --tag-ink:#E6EEF7; --inv-bg:#E6EEF7; --inv-fg:#0E1A29;
+  --nav-bg:#0A1522; --nav-fg:#9FB1C7; --nav-on:#FFFFFF;
+  --handle:#6684A3; --map-bg:#0F1B2A; --rng:rgba(230,238,247,.26); --shadow:0 2px 10px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --bg:#0E1A29; --surf:#162538; --surf2:#1C2F45; --line:#2B3F57; --page:#08111C;
+  --ink:#E6EEF7; --sub:#9FB1C7; --mute:#93A6BD;
+  --scrim:rgba(14,26,41,.94); --glass:rgba(22,37,56,.94); --shade:rgba(2,8,16,.6);
+  --acc:#2ED1A0; --acc-t:#2ED1A0; --acc-btn:#2ED1A0; --on-acc:#06231B; --acc-soft:rgba(46,209,160,.14);
+  --b-g:#15755A; --b-y:#7D6A12; --b-o:#9A5624; --b-r:#A8453A;
+  --bu-g:#34D3A0; --bu-y:#F0CF4A; --bu-o:#F29A5A; --bu-r:#F2796B;
+  --on-b:#E6EEF7;
+  --ok-t:#4CD9A8; --bad-t:#FF9C93; --warn-t:#F5C468; --warn-bg:#33290F; --warn-bd:#7A5F16;
+  --banner-bg:#3A1A1C; --banner-tx:#FFB4AC; --banner-bd:#7A2B2B;
+  --tag-bg:#162538; --tag-ink:#E6EEF7; --inv-bg:#E6EEF7; --inv-fg:#0E1A29;
+  --nav-bg:#0A1522; --nav-fg:#9FB1C7; --nav-on:#FFFFFF;
+  --handle:#6684A3; --map-bg:#0F1B2A; --rng:rgba(230,238,247,.26); --shadow:0 2px 10px rgba(0,0,0,.5);
+  color-scheme:dark;
+  }
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; height:100dvh; overflow:hidden; font-family:var(--f-body); font-size:16px; line-height:1.4;
+  background:var(--bg); color:var(--ink); -webkit-tap-highlight-color:transparent; }
+button, input, select { font-family:inherit; color:inherit; }
+h1, h2, h3, .num, .st-name, .pk-p b, .trust-title { font-family:var(--f-disp); }
+.num, .pc .v, .pop-tbl .pr, .cmp-val, .rt-stop .pr, .ns-price { font-family:var(--f-disp); font-variant-numeric:tabular-nums; }
+.sr-only { position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+[hidden] { display:none !important; }
+
+/* ── One icon family: inline SVG symbols, 1.9 stroke, round caps ── */
+.ic { width:1.25em; height:1.25em; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.25em; }
+.ic.fill, .fav-btn.on .ic { fill:currentColor; }
+.ic.sm { width:1em; height:1em; vertical-align:-.15em; }
+
+/* ── Map fills the viewport ── */
+#map-wrap { position:fixed; inset:0; }
+#map { width:100%; height:100%; }
+.leaflet-container { background:var(--map-bg); font-family:var(--f-body); }
+
+/* ── Top row: search button + fuel chips (95 | 98+ | Diesel | more) ── */
+#topbar { position:absolute; top:calc(var(--safe-t) + 10px); left:10px; right:10px; z-index:1100; display:flex; gap:8px; align-items:center; }
+.rb { flex:none; width:44px; height:44px; border-radius:50%; background:var(--surf); border:1px solid var(--line); color:var(--ink);
+  display:grid; place-items:center; cursor:pointer; box-shadow:var(--shadow); font-size:1.15rem; }
+.rb:active { background:var(--surf2); }
+.rb.busy { color:var(--mute); }
+.rb.busy .ic { animation:spin .9s linear infinite; }
+.rb.on { background:var(--ink); color:var(--surf); border-color:var(--ink); }
+#chips { position:relative; display:flex; gap:6px; align-items:center; min-width:0; }
+.chip { flex:none; min-height:40px; display:inline-flex; align-items:center; gap:4px; padding:0 14px; border-radius:var(--r-s);
+  background:var(--surf); border:1px solid var(--line); color:var(--ink); font-size:.85rem; font-weight:700; cursor:pointer;
+  box-shadow:0 1px 4px rgba(15,32,55,.12); white-space:nowrap; user-select:none; }
+.chip.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
+#chips-more { position:absolute; top:48px; right:0; width:max-content; max-width:calc(100vw - 20px); z-index:2; display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; padding:8px;
+  background:var(--surf); border:1px solid var(--line); border-radius:var(--r-m); box-shadow:var(--shadow); }
+#chips-more[hidden] { display:none; }
+#sform { display:none; flex:1; min-width:0; align-items:center; gap:8px; height:44px; padding:0 4px 0 14px; border-radius:22px;
+  background:var(--surf); border:1px solid var(--line); box-shadow:var(--shadow); }
+#sform input { flex:1; min-width:0; border:none; background:none; outline:none; font-size:16px; color:var(--ink); height:100%; }
+#sform input::placeholder { color:var(--mute); }
+#sform .rb { width:36px; height:36px; box-shadow:none; border:none; background:none; }
+#topbar.s-on #sform { display:flex; }
+#topbar.s-on #sbtn, #topbar.s-on #chips { display:none; }
+
+@media (max-width:350px) { .chip { padding:0 10px; } #topbar { gap:6px; } }
+/* ── ONE column of round buttons at the right edge (filter, locate, favourites; zoom only on desktop) ── */
+#rcol { position:absolute; top:calc(var(--safe-t) + 66px); right:10px; z-index:1100; display:flex; flex-direction:column; gap:10px; }
+#rcol .zoomonly { display:none; }
+body.sheet #rcol, body.kb #rcol { display:none; }
+
+/* ── Country pill (small, under the chip row, never over the buttons) ── */
+#badge { position:absolute; top:calc(var(--safe-t) + 66px); left:10px; z-index:500; max-width:calc(100% - 76px);
+  display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; padding:5px 10px; min-height:30px;
+  background:var(--glass); border:1px solid var(--line); border-radius:16px; font-size:.7rem; color:var(--sub); line-height:1.3; box-shadow:0 1px 4px rgba(15,32,55,.1); }
+#badge.ok, #badge.loading { cursor:pointer; }
+.pl-row1 { display:flex; align-items:center; gap:5px; font-weight:700; color:var(--ink); }
+.pl-row2 { display:flex; gap:8px; font-variant-numeric:tabular-nums; color:var(--sub); }
+.pl-row2 b { color:var(--ink); font-weight:700; font-family:var(--f-disp); }
+.pl-sub { font-weight:500; color:var(--sub); }
+.spin { display:inline-block; width:9px; height:9px; border:2px solid var(--line); border-top-color:var(--acc); border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── The ONE peek card: cheapest in view ── */
+#peek { position:absolute; left:10px; right:10px; z-index:900; bottom:calc(var(--tab-h) + var(--safe-b) + 44px);
+  display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; cursor:pointer;
+  background:var(--surf); border:1px solid var(--line); border-radius:var(--r-m); padding:9px 14px; box-shadow:var(--shadow); }
+#peek:active { background:var(--surf2); }
+body.sheet #peek, body.kb #peek { display:none; }
+.pk-l { min-width:0; display:flex; flex-direction:column; gap:1px; }
+.pk-k { font-size:.64rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--acc-t); }
+.pk-n { font-size:.82rem; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pk-p { flex:none; display:flex; align-items:baseline; gap:4px; border-bottom:3px solid var(--pk-b, var(--line)); padding-bottom:1px; }
+.pk-p b { font-size:1.45rem; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+.pk-p small { font-size:.7rem; color:var(--sub); }
+
+/* ── Toast + banners ── */
+#toast { position:fixed; left:12px; right:12px; z-index:3000; text-align:center; top:calc(var(--safe-t) + 112px);
+  background:var(--ink); color:var(--bg); border-radius:var(--r-m); padding:11px 16px; font-size:.85rem; line-height:1.4; box-shadow:0 8px 30px rgba(0,0,0,.25);
+  opacity:0; transform:translateY(-10px); pointer-events:none; transition:opacity .22s, transform .22s; }
+#toast.on { opacity:1; transform:translateY(0); }
+#net-banner { display:none; position:absolute; left:10px; right:64px; top:calc(var(--safe-t) + 114px); z-index:1200; align-items:center; gap:10px;
+  background:var(--banner-bg); color:var(--banner-tx); border:1px solid var(--banner-bd); border-radius:var(--r-m); padding:8px 10px 8px 14px; font-size:.8rem; line-height:1.3; box-shadow:var(--shadow); }
+#net-banner.on { display:flex; }
+#net-banner span { flex:1; }
+#net-banner button { flex:none; background:var(--banner-tx); color:var(--banner-bg); border:none; border-radius:var(--r-s); padding:0 14px; min-height:40px; font-weight:700; cursor:pointer; }
+#progress { position:fixed; top:0; left:0; right:0; height:2px; z-index:2000; pointer-events:none; }
+#progress-fill { height:100%; background:var(--acc); transition:width .35s ease; width:0%; }
+
+/* ── Leaflet chrome ── */
+.leaflet-bottom { bottom:calc(var(--tab-h) + var(--safe-b) + 6px); }
+.leaflet-container .leaflet-control-attribution { max-width:calc(100vw - 20px); font-size:.62rem !important; line-height:1.3; padding:2px 6px !important; background:var(--glass); color:var(--sub); border-radius:4px 4px 0 0; }
+.leaflet-container .leaflet-control-attribution a { color:var(--acc-t); }
+.leaflet-popup-content-wrapper { border-radius:var(--r-l); box-shadow:var(--shadow); background:var(--surf); color:var(--ink); }
+.leaflet-popup-tip { background:var(--surf); }
+.leaflet-popup-content { margin:14px 16px; }
+.leaflet-container a.leaflet-popup-close-button { width:36px; height:36px; font-size:22px; line-height:36px; color:var(--sub); }
+.leaflet-bar a, .leaflet-bar a:hover { background:var(--surf); color:var(--ink); border-bottom-color:var(--line); }
+
+/* ── Price tags: paper tag, ink border, number, band underline. Cheapest in view = inverted. ── */
+.mk { position:relative; width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+.mk .dot { border-radius:50%; border:2px solid var(--tag-bg); box-shadow:0 0 0 1px var(--tag-ink), 0 1px 4px rgba(0,0,0,.3); }
+.mk .lbl { position:absolute; left:50%; bottom:calc(50% + 7px); transform:translateX(-50%); display:flex; flex-direction:column; align-items:stretch; gap:2px;
+  background:var(--tag-bg); color:var(--tag-ink); border:1.5px solid var(--tag-ink); border-radius:4px; padding:2px 6px 3px;
+  font-family:var(--f-disp); font-size:.74rem; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; transition:opacity .15s; }
+.mk .lbl::after { content:''; position:absolute; left:50%; bottom:-5px; width:7px; height:7px; background:inherit; border-right:1.5px solid var(--tag-ink); border-bottom:1.5px solid var(--tag-ink); transform:translateX(-50%) rotate(45deg); }
+.mk .lbl i { display:block; height:3px; border-radius:2px; background:var(--ub, var(--line)); }
+sup.p3 { font-size:.62em; font-weight:inherit; vertical-align:top; line-height:1.1; margin-left:1px; }
+.mk .lbl em { font-style:normal; font-size:.6rem; font-weight:700; opacity:.7; margin-right:3px; }
+.mk .lbl.off { opacity:0; }
+.mk .lbl u { text-decoration:none; font-size:.56rem; font-weight:700; opacity:.7; margin-left:2px; }
+.mk.best .lbl { background:var(--inv-bg); color:var(--inv-fg); border-color:var(--inv-bg); font-size:.84rem; padding:3px 8px 4px; z-index:5; }
+.mk.best .lbl::after { background:var(--inv-bg); border-color:var(--inv-bg); }
+.mk.best { z-index:5; }
+#map.hide-prices .mk:not(.best) .lbl { display:none; }
+.mk .lbl.unv { border-style:dashed; color:var(--sub); }
+.mk .lbl.unv b { text-decoration:line-through; text-decoration-thickness:1.5px; }
+.marker-cluster { width:40px; height:40px; border-radius:50%; background:var(--surf); border:1.5px solid var(--tag-ink); cursor:pointer; }
+.marker-cluster div { width:100%; height:100%; border-radius:50%; background:var(--cc, var(--surf2)); color:var(--on-b); font-family:var(--f-disp); font-weight:800; font-size:.76rem;
+  display:flex; align-items:center; justify-content:center; line-height:1; }
+.cty-b { width:66px; height:66px; border-radius:50%; background:var(--tag-bg); border:1.5px solid var(--tag-ink); box-shadow:var(--shadow);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; color:var(--ink); line-height:1.1; text-align:center; cursor:pointer; }
+.cty-b img { height:14px; width:auto; max-width:22px; border-radius:2px; box-shadow:0 0 0 1px rgba(0,0,0,.16); }
+.cty-b b { font-family:var(--f-disp); font-size:.76rem; font-variant-numeric:tabular-nums; }
+.cty-b small { font-size:.6rem; color:var(--sub); font-variant-numeric:tabular-nums; }
+.cty-b small.al { font-size:.54rem; }   /* no opacity: .8 pushed --sub to 3.8:1, below the 4.5:1 WCAG AA minimum */
+.cty-b.two img { height:11px; }
+.cty-b.two b { font-size:.7rem; }
+.loc-dot { width:14px; height:14px; border-radius:50%; background:var(--acc); border:3px solid #fff; box-shadow:0 0 0 4px rgba(11,143,110,.25); animation:pulse 1.8s infinite; }
+@keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(11,143,110,.4); } 70% { box-shadow:0 0 0 12px rgba(11,143,110,0); } 100% { box-shadow:0 0 0 0 rgba(11,143,110,0); } }
+.sel-ring { width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; border:3px solid var(--acc); box-shadow:0 0 0 3px rgba(11,143,110,.25); animation:pulse 1.8s infinite; pointer-events:none; }
+.rt-pin { background:var(--acc-btn); color:var(--on-acc); border:2px solid var(--surf); border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.78rem; box-shadow:0 1px 5px rgba(0,0,0,.4); }
+
+/* ══ Phone-sized app column at every width (wide screens centre it); the 1000 px block below turns it into sidebar + map ══ */
+html { background:var(--page); }
+body { max-width:520px; margin:0 auto; height:100%; height:var(--app-h, 100dvh); position:relative; overflow:hidden; overflow:clip; transform:translateZ(0); box-shadow:0 0 30px rgba(0,0,0,.08); overscroll-behavior:none; }
+@media (min-width:700px) { body { max-width:680px; } }
+button, .tb, .chip, select, input { touch-action:manipulation; }
+
+/* ── Tab bar: 4 tabs, 52 px + safe area ── */
+#tabbar { position:fixed; bottom:0; left:0; right:0; height:calc(var(--tab-h) + var(--safe-b)); padding-bottom:var(--safe-b); background:var(--nav-bg);
+  display:grid; grid-auto-flow:column; grid-auto-columns:1fr; z-index:800; }
+.tb { position:relative; background:none; border:none; color:var(--nav-fg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; padding:4px 2px; }
+.tb .ic { width:22px; height:22px; }
+.tb-lbl { font-size:.66rem; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
+.tb.on { color:var(--nav-on); }
+.tb.on::before { content:''; position:absolute; top:0; left:28%; right:28%; height:3px; background:var(--acc); border-radius:0 0 3px 3px; }
+body.kb #tabbar { display:none; }
+
+/* ── Sheets ── */
+.panel { position:fixed; bottom:calc(var(--tab-h) + var(--safe-b)); left:0; right:0; z-index:700; display:flex; flex-direction:column; overflow:hidden;
+  background:var(--surf); border-top:1px solid var(--line); border-radius:var(--r-l) var(--r-l) 0 0; box-shadow:0 -6px 24px rgba(15,32,55,.16);
+  max-height:78vh; max-height:min(78vh, calc(var(--app-h, 100dvh) - var(--tab-h) - var(--safe-b) - 6px));
+  transform:translateY(100%); transition:transform .28s cubic-bezier(.4,0,.2,1); }
+@media (min-width:700px) { .panel { max-height:72vh; max-height:min(72vh, calc(var(--app-h, 100dvh) - var(--tab-h) - var(--safe-b) - 6px)); } }
+.panel.open { transform:translateY(var(--sy, 0px)); }
+.panel.dragging { transition:none; }
+body.kb .panel { bottom:0; max-height:calc(var(--app-h, 100dvh) - 6px); }
+.panel-scroll { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; }
+.drag-handle { position:relative; margin:0 auto; width:100%; height:40px; cursor:grab; touch-action:none; flex-shrink:0; }
+.drag-handle::after { content:''; position:absolute; left:50%; top:17px; width:56px; height:6px; margin-left:-28px; border-radius:3px; background:var(--handle); }
+.panel.dragging .drag-handle::after { background:var(--acc); }
+.phead { touch-action:none; }   /* the title row drags the sheet too (its buttons still work) */
+.sheet-toggle { position:absolute; right:4px; top:0; width:48px; height:40px; display:flex; align-items:center; justify-content:center; background:none; border:0; color:var(--sub); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.sheet-toggle .ic { width:22px; height:22px; transition:transform .2s; }
+.panel[data-sheet="full"] .sheet-toggle .ic { transform:rotate(180deg); }
+body.hint-handle .panel.open .drag-handle::after { animation:handleNudge 1.1s ease-in-out 2; }
+@keyframes handleNudge { 0%,100% { transform:translateY(0); } 40% { transform:translateY(-6px); } }
+@media (prefers-reduced-motion:reduce) { body.hint-handle .panel.open .drag-handle::after { animation:none; } }
+#bd { display:none; position:fixed; inset:0; background:var(--shade); z-index:690; }
+#bd.on { display:block; }
+.ptr { position:absolute; left:50%; top:44px; width:34px; height:34px; margin-left:-17px; border-radius:50%; background:var(--surf); box-shadow:var(--shadow);
+  display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; z-index:5; transition:opacity .15s; }
+.ptr.spin-on { opacity:1; animation:spin .8s linear infinite; }
+.phead { padding:2px 16px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.phead h2 { font-size:1.05rem; font-weight:800; letter-spacing:-.01em; }
+.upd-row { padding:0 16px 6px; }
+.upd-line { background:none; border:none; font-size:.72rem; color:var(--sub); cursor:pointer; padding:12px 0; display:inline-flex; align-items:center; gap:5px; }
+.upd-line.old { color:var(--warn-t); }
+.sort-btn { background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--sub); font-size:.72rem; font-weight:600; min-height:40px; padding:0 10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+#p-stations .panel-scroll, #p-search .panel-scroll { padding:0 12px 14px; }
+#p-compare .panel-scroll, #p-route .panel-scroll { padding:0 14px 16px; }
+#p-car .panel-scroll, #p-charge .panel-scroll, #p-filter .panel-scroll { padding:4px 14px 20px; }
+
+/* ── Segment controls ── */
+.view-seg { display:flex; gap:4px; padding:0 14px 8px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+.view-seg button { flex:1; background:none; border:none; border-bottom:3px solid transparent; font-size:.84rem; font-weight:700; color:var(--sub); min-height:42px; padding:0 4px; cursor:pointer; margin-bottom:-9px; }
+.view-seg button.on { color:var(--ink); border-bottom-color:var(--acc); }
+.seg { display:flex; gap:6px; padding:0 14px 8px; }
+.seg button { flex:1; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-s); min-height:40px; font-size:.82rem; font-weight:700; color:var(--sub); cursor:pointer; }
+.seg button.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
+.stabs { display:flex; border-bottom:1px solid var(--line); padding:0 12px; }
+.stab { flex:1; background:none; border:none; border-bottom:3px solid transparent; color:var(--sub); font-size:.8rem; font-weight:700; min-height:42px; cursor:pointer; text-align:center; }
+.stab.on { color:var(--ink); border-bottom-color:var(--acc); }
+
+/* ── Station cards (list) ── */
+.scard { background:var(--surf); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:var(--r-m); padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+.scard:active, .scard.sel { border-color:var(--acc); border-left-color:var(--acc); background:var(--acc-soft); }
+.scard.fh { border-left-color:var(--bu-g); } .scard.fm { border-left-color:var(--acc); } .scard.fl { border-left-color:var(--bu-o); } .scard.fs { border-left-color:var(--bu-r); } .scard.fu { border-left-color:var(--mute); }
+.scard-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:3px; }
+.scard-name { font-size:.96rem; font-weight:700; flex:1; line-height:1.3; }
+.scard-meta { font-size:.74rem; color:var(--sub); margin-bottom:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.dist-badge { color:var(--ink); font-weight:600; display:inline-flex; align-items:center; gap:3px; }
+.nogps { color:var(--mute); }
+.pchips { display:flex; flex-wrap:wrap; gap:6px; }
+.pc { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-s); padding:4px 9px; font-size:.8rem; display:flex; align-items:baseline; gap:4px; }
+.pc .t { color:var(--sub); font-weight:600; }
+.pc .v { color:var(--ink); font-weight:800; }
+.pc .u { color:var(--sub); font-size:.68rem; }
+.pc.best { border-color:var(--acc); background:var(--acc-soft); }
+.pc.best .v { color:var(--ok-t); font-size:.92rem; }
+.pc.sus { border-style:dashed; border-color:var(--warn-bd); }
+.pc.sus .v { color:var(--sub); }
+.pc .q { color:var(--warn-t); font-size:.68rem; font-weight:800; }
+.pc.np { background:var(--warn-bg); border-color:var(--warn-bd); }
+.pc.np .t, .pc.np .v { color:var(--mute); text-decoration:line-through; font-weight:500; }
+.pc.np .npl { color:var(--warn-t); font-size:.64rem; font-weight:700; }
+.fill-line { margin-top:6px; font-size:.76rem; color:var(--sub); display:flex; align-items:center; gap:5px; }
+.fill-line b { color:var(--ink); font-family:var(--f-disp); font-variant-numeric:tabular-nums; }
+.unc-note { font-size:.74rem; color:var(--warn-t); margin-top:4px; }
+.age-line { font-size:.7rem; color:var(--sub); margin-top:5px; line-height:1.5; }
+.stale-note { margin-top:5px; padding:4px 8px; border-radius:var(--r-s); background:var(--banner-bg); color:var(--bad-t); font-size:.68rem; display:flex; align-items:center; gap:5px; }
+.gb { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:var(--r-s); font-size:.62rem; font-weight:800; letter-spacing:.2px; color:#0F2037; vertical-align:middle; }
+.gb.gA { background:#86E8A8; } .gb.gB { background:#A9CCFB; } .gb.gC { background:#FDD68B; } .gb.gD { background:#F5B5AE; } .gb.gL { background:#D7DADF; }
+button.gb { border:none; cursor:pointer; position:relative; padding:2px 8px; }
+button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px high badge: thumb-sized hit area without changing the look */
+.empty { color:var(--sub); font-size:.84rem; padding:24px 8px; text-align:center; line-height:1.6; }
+.load-more { text-align:center; padding:14px; font-size:.8rem; font-weight:700; color:var(--acc-t); cursor:pointer; border-top:1px solid var(--line); margin-top:4px; display:flex; align-items:center; justify-content:center; gap:6px; }
+.go-btn { flex:none; background:none; border:1px solid var(--line); border-radius:var(--r-s); color:var(--acc-t); font-size:.76rem; font-weight:700; padding:0 11px; min-height:40px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.go-btn:active { background:var(--surf2); }
+.fav-btn { flex:none; background:none; border:none; line-height:1; color:var(--mute); cursor:pointer; min-width:40px; min-height:40px; display:inline-grid; place-items:center; font-size:1.2rem; }
+.fav-btn.on { color:var(--acc-t); animation:pop .25s; }
+@keyframes pop { 50% { transform:scale(1.3); } }
+
+/* ── Nearby section (top of List) ── */
+.nearby-sec { padding:0 4px 8px; }
+.poll { margin:8px 14px 0; padding:12px 14px; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); font-size:.84rem; }
+.poll[hidden] { display:none; }
+.poll b { display:block; margin-bottom:6px; }
+.poll .po { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.poll .po button { background:var(--surf); border:1px solid var(--line); border-radius:999px; color:var(--ink); font-size:.82rem; font-weight:700; min-height:40px; padding:0 14px; cursor:pointer; }
+.poll .fbgo { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:999px; background:var(--acc-btn); color:var(--on-acc); font-size:.84rem; font-weight:800; text-decoration:none; }
+.poll .px { background:none; border:none; color:var(--sub); font-size:.8rem; font-weight:600; margin-top:6px; padding:0 4px; min-height:40px; cursor:pointer; }
+.sec-h { font-size:.7rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--sub); padding:2px 4px 6px; }
+.dc-card { margin:0 0 12px; padding:12px 14px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); }
+.dc-h { margin:0 0 6px; font-family:var(--f-disp); font-weight:800; font-size:1rem; color:var(--ink); }
+.dc-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.dc-row > div { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.dc-l { font-weight:700; color:var(--ink); } .dc-p { font-family:var(--f-disp); font-variant-numeric:tabular-nums; color:var(--ink); } .dc-n { font-size:.72rem; color:var(--sub); }
+.dc-row[data-dcx] { cursor:pointer; } .dc-x { margin:0 0 8px; } .dc-tap { margin:6px 0 0; }
+#dc-mini { position:absolute; top:calc(var(--safe-t) + 106px); left:10px; z-index:500; display:flex; gap:10px; padding:6px 12px; border-radius:99px; border:1px solid var(--line); background:var(--glass); box-shadow:var(--shadow); font:inherit; font-size:.76rem; font-weight:800; color:var(--ink); cursor:pointer; }
+#dc-mini[hidden] { display:none; }
+.dc-m.dc-g { color:var(--ok-t); } .dc-m.dc-y { color:var(--warn-t); } .dc-m.dc-r { color:var(--bad-t); } .dc-m.dc-n { color:var(--sub); }
+.dc-b { flex:none; padding:5px 10px; border-radius:99px; font-size:.78rem; font-weight:800; color:var(--on-b); }
+.dc-g { background:var(--b-g); } .dc-y { background:var(--b-y); } .dc-r { background:var(--b-r); }
+.dc-own { margin-top:6px; font-size:.8rem; } .dc-own summary { cursor:pointer; color:var(--sub); } .dc-own input { width:100%; margin-bottom:6px; }
+.nearby-summary { background:var(--acc-soft); border:1px solid var(--acc); border-radius:var(--r-m); padding:12px 14px; font-size:.8rem; display:flex; flex-direction:column; gap:3px; }
+.nearby-summary .ns-label { color:var(--acc-t); font-weight:800; font-size:.66rem; text-transform:uppercase; letter-spacing:.07em; }
+.nearby-summary .ns-price { font-size:1.5rem; font-weight:800; line-height:1.15; }
+.nearby-summary .ns-detail { color:var(--sub); font-size:.74rem; }
+.nearby-summary .ns-save { color:var(--ok-t); font-size:.78rem; font-weight:700; }
+.nearby-summary .ns-save:empty { display:none; }
+.nearby-summary .ns-go, .rt-go, .st-go, .trust-dismiss, .btn-acc { background:var(--acc-btn); color:var(--on-acc); border:none; border-radius:var(--r-m); min-height:46px; padding:0 16px; font-size:.92rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
+.nearby-summary .ns-go { margin-top:8px; }
+.btn-line { width:100%; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); color:var(--ink); font-size:.9rem; font-weight:700; min-height:46px; padding:0 14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
+.btn-line.link { background:none; color:var(--acc-t); }
+.btn-line.danger { color:#d93025; border-color:#d93025; }
+.type-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.type-cards button { text-align:left; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); color:var(--ink); padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+.type-cards button b { font-size:.92rem; }
+.type-cards button span { font-size:.74rem; color:var(--sub); font-weight:500; }
+.type-cards button.on { border-color:var(--acc); box-shadow:0 0 0 2px var(--acc) inset; }
+.type-cards.small button span { display:none; }
+.type-cards.small { margin:4px 0 12px; }
+.st-typeq { margin:10px 0 0; font-size:.8rem; font-weight:700; color:var(--sub); }
+
+/* ── Station sheet + desktop popup ── */
+#p-station { z-index:710; }
+.st-head { padding:0 14px 8px; flex-shrink:0; }
+.st-top { display:flex; align-items:flex-start; gap:8px; }
+.st-id { flex:1; min-width:0; }
+.st-name { font-size:1.15rem; font-weight:800; line-height:1.2; overflow-wrap:anywhere; outline:none; letter-spacing:-.01em; }
+.st-sub { font-size:.78rem; color:var(--sub); margin-top:2px; line-height:1.35; overflow-wrap:anywhere; }
+.st-x { flex:none; width:40px; height:40px; margin:-6px -6px 0 0; border:none; background:none; color:var(--sub); cursor:pointer; border-radius:var(--r-m); display:grid; place-items:center; }
+.st-x:active { background:var(--surf2); }
+.st-go { flex:1; }
+.acts4 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+.acts4 button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; border:1px solid var(--line); background:var(--surf); color:var(--sub); border-radius:var(--r-m); font:inherit; font-size:.64rem; font-weight:700; cursor:pointer; padding:4px 2px; }
+.acts4 button.on { color:var(--acc-t); border-color:var(--acc); }
+.acts4 button.go { background:var(--acc-btn); border-color:var(--acc-btn); color:var(--on-acc); }
+.veh-strip { margin-top:8px; padding:9px 12px; border-radius:var(--r-m); background:var(--surf2); font-size:.78rem; color:var(--sub); line-height:1.5; }
+.veh-strip b { color:var(--ink); font-family:var(--f-disp); font-variant-numeric:tabular-nums; }
+.veh-strip button { background:none; border:none; padding:0; font:inherit; color:var(--acc-t); text-decoration:underline; cursor:pointer; }
+.nobadge { display:inline-block; border:1px dashed var(--mute); border-radius:var(--r-s); padding:1px 8px; font-size:.7rem; color:var(--sub); }
+.nb-h { margin-top:12px; font-size:.7rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--sub); }
+.nb-row { display:flex; justify-content:space-between; gap:8px; width:100%; margin-top:4px; padding:10px 12px; border:1px solid var(--line); background:var(--surf); color:var(--ink); border-radius:var(--r-m); font:inherit; font-size:.82rem; text-align:left; cursor:pointer; }
+.nb-row .d { font-family:var(--f-disp); font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.nb-row .d.less { color:var(--ok-t); }
+.fac-b { display:flex; align-items:center; justify-content:space-between; width:100%; margin-top:12px; padding:6px 0; background:none; border:none; border-top:1px solid var(--line); font:inherit; font-size:.7rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--sub); cursor:pointer; text-align:left; }
+.fac-b[aria-expanded="true"] .ic { transform:rotate(180deg); }
+.fac-body { font-size:.8rem; color:var(--ink); padding-top:2px; }
+.fac-body h4 { margin:8px 0 2px; font-size:.7rem; color:var(--sub); }
+.fac-body .r { display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+.fac-body .at { font-size:.64rem; color:var(--sub); margin-top:8px; }
+.fac-body .at a { color:var(--acc-t); }
+.veh-q { margin-bottom:6px; }
+.veh-note { font-size:.7rem; color:var(--sub); margin:6px 0 10px; line-height:1.4; }
+#map.hide-prices .mk.reg .lbl { display:flex; }
+#p-station .panel-scroll { padding:0 14px 16px; }
+#p-station .pop { min-width:0; max-width:none; }
+.pop { font-size:.9rem; min-width:190px; max-width:290px; }
+.pop-name { font-family:var(--f-disp); font-weight:800; font-size:1.05rem; margin-bottom:2px; line-height:1.25; }
+.pop-addr { color:var(--sub); font-size:.78rem; margin-bottom:1px; }
+.pop-meta { color:var(--sub); font-size:.74rem; margin-bottom:8px; }
+.pop-tbl { width:100%; border-collapse:collapse; margin-bottom:4px; }
+.pop-tbl td { padding:3px 6px 3px 0; }
+.pop-tbl .ft { color:var(--sub); }
+.pop-tbl .pr { font-weight:800; font-size:1.1rem; text-align:right; }
+.pop-tbl .pv { font-size:.66rem; color:var(--sub); padding:0 0 4px; line-height:1.35; }
+.pop-tbl .pv details { margin-top:1px; } .pop-tbl .pv summary { cursor:pointer; }
+.pop-tbl .pv .reg { color:var(--warn-t); }
+.pop-tbl .un { color:var(--sub); font-size:.7rem; }
+.pop-tbl .un small { display:block; font-size:.66rem; }
+.fx-foot { font-size:.66rem; color:var(--sub); line-height:1.35; margin-top:6px; }
+.pop-tbl tr.np .pr, .pop-tbl tr.np .ft { text-decoration:line-through; text-decoration-thickness:2px; color:var(--mute); }
+.pop-tbl .npnote { color:var(--warn-t); font-size:.68rem; }
+.sus-note { color:var(--warn-t); font-size:.68rem; display:inline-flex; align-items:center; gap:4px; }
+.pop-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; }
+.pop-actions { display:flex; align-items:center; gap:6px; }
+.pop-act { background:none; border:1px solid var(--line); border-radius:var(--r-m); min-width:40px; min-height:40px; cursor:pointer; color:var(--sub); display:inline-grid; place-items:center; font-size:1.1rem; }
+.pop-act.on { color:var(--acc-t); border-color:var(--acc); }
+.pop-go { display:inline-flex; align-items:center; gap:6px; background:var(--acc-btn); color:var(--on-acc); border:none; border-radius:var(--r-m); padding:0 16px; min-height:42px; font-size:.88rem; font-weight:800; cursor:pointer; }
+.no95 { margin-top:8px; padding:10px 12px; border-radius:var(--r-m); background:var(--surf2); font-size:.8rem; }
+.no95 .st-go { margin-top:8px; width:100%; }
+.worth { margin-top:8px; }
+.worth .tverdict { margin-top:6px; padding:9px 10px; font-size:.84rem; }
+.worth .tverdict.same { background:var(--surf2); color:var(--ink); }
+.worth .wk { display:flex; gap:5px; flex-wrap:wrap; }
+.worth .wk button { border:1px solid var(--line); background:var(--surf); border-radius:var(--r-s); min-height:34px; padding:0 10px; font-size:.74rem; font-weight:600; cursor:pointer; color:var(--sub); }
+.worth .wk button.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
+.worth .wnote { font-size:.66rem; color:var(--sub); margin-top:4px; }
+.cty-note { margin-top:4px; font-size:.68rem; color:var(--sub); }
+.cty-note .stale { color:var(--warn-t); }
+
+/* ── Trip: Prices | Border run | Route ── */
+.tcard { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); padding:12px 14px; margin-bottom:12px; }
+.tcard h3 { font-size:.95rem; font-weight:800; margin-bottom:8px; display:flex; align-items:center; gap:7px; }
+.tcard label, .lbl-s { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); margin:12px 0 4px; }
+.tcard select, .tcard input[type=number], .car-box input, .car-box select, #p-filter select, .nav-sel { width:100%; background:var(--surf); color:var(--ink); border:1px solid var(--line); border-radius:var(--r-m); padding:0 12px; min-height:46px; font-size:16px; }
+.tcard input[type=range] { width:100%; accent-color:var(--acc); }
+.tstep { display:flex; align-items:center; gap:8px; }
+.tstep button { width:46px; height:46px; border-radius:var(--r-m); border:1px solid var(--line); background:var(--surf); font-size:1.2rem; cursor:pointer; }
+.tstep b { flex:1; text-align:center; font-size:1.1rem; font-family:var(--f-disp); font-variant-numeric:tabular-nums; }
+.tverdict { margin-top:10px; border-radius:var(--r-m); padding:12px; font-size:.9rem; font-weight:700; line-height:1.35; }
+.tverdict.good { background:var(--acc-soft); color:var(--ok-t); }
+.tverdict.bad { background:var(--banner-bg); color:var(--bad-t); }
+.tverdict small { display:block; font-weight:500; color:var(--sub); margin-top:3px; font-size:.76rem; }
+.tchips { display:flex; flex-wrap:wrap; gap:6px; }
+.tchips button { border:1px solid var(--line); background:var(--surf); border-radius:var(--r-s); min-height:38px; padding:0 11px; font-size:.8rem; font-weight:600; cursor:pointer; color:var(--sub); }
+.tchips button.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
+.trow { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:.84rem; }
+.trow:first-child { border-top:none; }
+.trow.best { font-weight:800; color:var(--ok-t); }
+.trow .d { color:var(--sub); font-size:.72rem; min-width:56px; text-align:right; }
+.rt-badge { display:inline-block; background:var(--surf); border:1px solid var(--line); color:var(--sub); border-radius:var(--r-s); font-size:.6rem; font-weight:800; padding:2px 7px; text-transform:uppercase; letter-spacing:.05em; }
+.rt-field { display:flex; gap:6px; margin-bottom:8px; }
+.rt-field input { flex:1; min-width:0; background:var(--surf); color:var(--ink); border:1px solid var(--line); border-radius:var(--r-m); padding:0 12px; min-height:46px; font-size:16px; }
+.rt-field button { border:1px solid var(--line); background:var(--surf); border-radius:var(--r-m); min-width:46px; min-height:46px; cursor:pointer; color:var(--ink); display:grid; place-items:center; font-size:1.1rem; }
+.rt-go { width:100%; margin-top:8px; }
+.rt-go:disabled { opacity:.6; }
+.rt-sh { margin-top:14px; border-top:1px solid var(--line); padding-top:4px; }
+.rt-sh .mc-btn { display:flex; align-items:center; gap:8px; }
+.rt-sh-url { width:100%; margin-top:8px; font-size:.72rem; min-height:40px; }
+.rt-sum { font-size:.82rem; color:var(--sub); margin:10px 0 4px; line-height:1.5; }
+.rt-stop { display:grid; grid-template-columns:30px 1fr auto; gap:10px; padding:10px 0; border-top:1px solid var(--line); align-items:start; cursor:pointer; }
+.rt-sumline { margin:8px 0 2px; font-size:.9rem; }
+.rt-lit { display:flex; gap:10px; align-items:center; margin:4px 0; }
+.rt-lit input { flex:1; min-width:0; }
+.rt-lit output { min-width:3.2em; font-weight:700; font-size:.8rem; font-variant-numeric:tabular-nums; }
+.rt-alt { margin-top:8px; }
+.rt-alt-r { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; padding:8px 10px; margin-top:6px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--surf); color:var(--ink); font:inherit; font-size:.84rem; cursor:pointer; }
+.rt-alt-r small { display:block; color:var(--sub); font-size:.72rem; }
+.rt-cty { position:relative; display:flex; height:34px; border-radius:8px; overflow:hidden; margin:6px 0 10px; border:1px solid var(--line); }
+.rt-cty > div { display:flex; align-items:center; justify-content:center; min-width:0; overflow:hidden; white-space:nowrap; font-size:.7rem; font-weight:700; color:#0F2037; }
+.rt-cty-m { position:absolute; top:7px; transform:translateX(-50%); width:20px; height:20px; display:flex; align-items:center; justify-content:center; background:var(--ink); color:var(--surf); font-style:normal; font-size:.7rem; font-weight:800; border-radius:50%; }
+.rt-days { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+.rt-day { display:flex; flex-direction:column; align-items:center; min-width:46px; padding:4px 6px; border:1px solid var(--line); border-radius:var(--r-s); font-size:.74rem; font-variant-numeric:tabular-nums; }
+.rt-day.best { border-color:var(--acc); background:var(--acc-soft); }
+.rt-var { display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+.rt-var span { grid-column:1; font-size:.8rem; color:var(--sub); }
+.rt-var button, .rt-var em { grid-row:1 / span 2; grid-column:2; font-style:normal; font-weight:700; font-size:.8rem; }
+.rt-n { width:28px; height:28px; border-radius:50%; background:var(--acc-btn); color:var(--on-acc); font-weight:800; font-size:.8rem; display:flex; align-items:center; justify-content:center; }
+.rt-pin.dot { width:14px; height:14px; border-width:2px; background:var(--sub); }
+.rt-n.dot { width:12px; height:12px; margin:8px 0 0 8px; background:var(--sub); }
+.rt-assume { font-size:.78rem; color:var(--sub); margin:6px 0 8px; line-height:1.45; }
+.rt-sd { margin-top:4px; }
+.rt-sd summary { font-size:.72rem; color:var(--sub); cursor:pointer; min-height:28px; display:flex; align-items:center; }
+.rt-stop .nm { font-weight:700; font-size:.92rem; }
+.rt-stop .sub { font-size:.72rem; color:var(--sub); line-height:1.45; margin-top:2px; }
+.rt-stop .pr { text-align:right; font-weight:800; font-size:1.05rem; }
+.rt-stop .pr small { display:block; font-family:var(--f-body); font-weight:600; color:var(--ok-t); font-size:.68rem; }
+.rt-stop.weak { opacity:.78; }
+.rt-plan { margin-top:12px; }
+.rt-plan h3 { margin:0 0 6px; }
+.rt-fresh { font-size:.76rem; color:var(--sub); line-height:1.5; margin:10px 0 0; }
+.rt-xc { margin-top:12px; }
+.rt-xh { font-size:.86rem; font-weight:800; margin:0 0 2px; }
+.rt-fl { margin:8px 0 0; padding-left:18px; font-size:.76rem; color:var(--sub); line-height:1.5; }
+.rt-lnk { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-decoration:underline; cursor:pointer; min-height:40px; }
+.rt-bk { margin-top:4px; }
+.rt-navb { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.rt-navb a, .rt-navb button { min-height:44px; padding:0 14px; border-radius:var(--r-s); border:1px solid var(--line); background:var(--surf2); color:var(--ink); font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; text-decoration:none; }
+.rt-navb .pri { background:var(--ink); color:var(--surf); border-color:var(--ink); }
+.rt-legs { margin:8px 0 0; padding-left:20px; font-size:.8rem; line-height:1.9; }
+.rt-legs a { color:var(--ink); }
+.rt-strip svg { width:100%; height:auto; display:block; margin-top:6px; }
+.rt-strip svg text { font:800 8px var(--f-body); }
+.rt-lg { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.72rem; color:var(--sub); margin-top:4px; }
+.rt-lg .sw { display:inline-block; width:14px; height:0; border-top:2px solid var(--ink); vertical-align:middle; margin-right:5px; }
+.rt-lg .sw.acc { border-color:var(--acc); } .rt-lg .sw.res { border-top:1px dashed var(--warn-t); }
+.rt-lg .sw.mk { width:10px; height:10px; border:0; border-radius:50%; background:var(--ink); }
+.rt-tip { font-size:.8rem; line-height:1.5; margin:8px 0 0; padding:10px 12px; background:var(--surf2); border-radius:var(--r-m); color:var(--ink); }
+.ev-tbl small { color:var(--sub); font-family:var(--f-body); }
+.rt-fare { display:grid; grid-template-columns:1fr auto; gap:10px; padding:10px 0; border-top:1px solid var(--line); align-items:start; }
+.rt-fare .nm { font-weight:700; font-size:.88rem; }
+.rt-fare .sub { font-size:.72rem; color:var(--sub); line-height:1.45; margin-top:2px; }
+.rt-fare .sub a { color:var(--ink); }
+.rt-fare .pr { text-align:right; font-weight:800; font-size:.95rem; font-family:var(--f-disp); max-width:44vw; }
+.rt-fare .pr small { display:block; font-family:var(--f-body); font-weight:500; color:var(--sub); font-size:.68rem; }
+.rt-fare.old { opacity:.55; }
+/* Charging posts (Type 2): one purple token for the map layer, shape (rounded square + bolt) carries the meaning too, not colour alone */
+:root { --chg:#6E49B8; --on-chg:#FFFFFF; }
+:root[data-theme="dark"] { --chg:#B9A3F0; --on-chg:#1E1236; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chg:#B9A3F0; --on-chg:#1E1236; } }
+.chg-mk { width:26px; height:26px; border-radius:7px; background:var(--chg); color:var(--on-chg); border:2px solid var(--surf); box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center; }
+.chg-mk.dc { border-radius:50%; background:var(--bu-o); color:var(--on-b); }
+.chg-mk .ic { width:14px; height:14px; stroke-width:2.2; }
+.chg-dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:.84rem; margin:10px 0 0; line-height:1.4; }
+.chg-dl dt { color:var(--sub); } .chg-dl dd { margin:0; }
+.chg-pr { font-size:.9rem; line-height:1.5; margin:10px 0 0; padding:10px 12px; background:var(--surf2); border-radius:var(--r-m); }
+.chg-pr.old { opacity:.6; } .chg-pr b { font-family:var(--f-disp); }
+.chg-p { font-size:.8rem; line-height:1.5; margin:8px 0 0; }
+.chg-li { display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:10px 0; border-top:1px solid var(--line); align-items:start; }
+.chg-li .nm { font-weight:700; font-size:.88rem; } .chg-li .sub { font-size:.72rem; color:var(--sub); line-height:1.45; margin-top:2px; }
+.chg-li .pr { text-align:right; font-weight:800; font-size:.9rem; font-family:var(--f-disp); max-width:40vw; } .chg-li .pr small { display:block; font-family:var(--f-body); font-weight:500; color:var(--sub); font-size:.68rem; }
+.chg-li .btns { grid-column:1 / -1; display:flex; gap:14px; }
+.rt-oh { font-size:1rem; font-weight:800; margin:18px 0 0; }
+.rt-pin.plan { background:var(--ink); color:var(--surf); width:30px; height:30px; font-size:.86rem; }
+.rt-spd { color:var(--ink); }
+.rt-sep { font-size:.72rem; color:var(--warn-t); margin:12px 0 0; padding-top:8px; border-top:2px solid var(--line); }
+.rt-stop .acts { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+.rt-stop .acts button { border:1px solid var(--line); background:var(--surf); border-radius:var(--r-s); min-height:36px; padding:0 10px; font-size:.74rem; font-weight:600; cursor:pointer; color:var(--ink); display:inline-flex; align-items:center; gap:5px; }
+.cmp-sum { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.cmp-stat { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); padding:9px 11px; }
+.cmp-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); font-weight:700; }
+.cmp-stat .v { font-family:var(--f-disp); font-size:1.25rem; font-weight:800; line-height:1.2; margin-top:1px; font-variant-numeric:tabular-nums; border-bottom:3px solid var(--sc, var(--line)); display:inline-block; }
+.cmp-stat .d { font-size:.7rem; color:var(--sub); margin-top:3px; }
+.cmp-axis, .cmp-row { display:grid; grid-template-columns:104px 1fr 76px; align-items:center; gap:8px; }
+.cmp-axis { position:sticky; top:0; z-index:2; background:var(--surf); padding:4px 0 2px; font-size:.6rem; color:var(--sub); }
+.cmp-axis .ax { position:relative; height:12px; }
+.cmp-axis .ax span { position:absolute; transform:translateX(-50%); font-variant-numeric:tabular-nums; }
+.cmp-row { padding:4px; margin:0 -4px; border-radius:var(--r-s); cursor:pointer; font-size:.78rem; min-height:38px; }
+.cmp-row:active, .cmp-row.sel { background:var(--acc-soft); }
+.cmp-row.me .cmp-name { font-weight:800; }
+.cmp-row.me .cmp-name::after { content:''; display:inline-block; width:7px; height:7px; margin-left:5px; border-radius:50%; background:var(--acc); }
+.cmp-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cmp-track { position:relative; height:18px; }
+.cmp-track .gl { position:absolute; top:0; bottom:0; width:1px; background:var(--line); }
+.cmp-track .rng { position:absolute; top:7px; height:4px; border-radius:2px; background:var(--rng); }
+.cmp-track .dot { position:absolute; top:3px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2px solid var(--surf); box-shadow:0 0 0 1px var(--ink); }
+.cmp-row.few { opacity:.6; }
+.cmp-val small { display:block; font-weight:600; font-size:.62rem; color:var(--sub); }
+.cmp-val { text-align:right; line-height:1.15; white-space:nowrap; font-family:var(--f-disp); font-weight:800; font-variant-numeric:tabular-nums; }
+.cmp-note { font-size:.68rem; color:var(--sub); line-height:1.5; margin-top:12px; }
+.cmp-key { display:flex; gap:12px; font-size:.66rem; color:var(--sub); margin:0 0 4px; align-items:center; flex-wrap:wrap; }
+.cmp-key .kd { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ink); vertical-align:-1px; margin-right:3px; }
+.cmp-key .kr { display:inline-block; width:18px; height:4px; border-radius:2px; background:var(--rng); vertical-align:1px; margin-right:3px; }
+
+/* ── Filter + My car ── */
+#p-filter label, #p-car .lbl-s, #p-charge .lbl-s, .car-box label { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); margin:16px 0 6px; }
+.car-box { border:1px solid var(--line); border-radius:var(--r-m); padding:4px 14px 14px; background:var(--surf2); }
+.car-box h3 { font-size:1rem; font-weight:800; margin:10px 0 0; }
+.car-card { margin-top:12px; padding:10px 12px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); font-size:.8rem; color:var(--sub); }
+.car-card b { color:var(--ink); font-family:var(--f-disp); font-variant-numeric:tabular-nums; }
+.car-card .ev-link, .ev-link { background:none; border:none; padding:0; font:inherit; color:var(--acc-t); text-decoration:underline; cursor:pointer; }
+/* petrol or electricity */
+.ev-box { margin-top:14px; }
+#tf-card > summary { cursor:pointer; font-size:1rem; font-weight:800; padding:12px 0 8px; font-family:var(--f-disp); color:var(--ink); }
+#tf-card[open] > summary { padding-bottom:0; }
+.ev-sub { font-family:var(--f-disp); font-weight:800; font-size:.9rem; color:var(--ink); margin:14px 0 2px; }
+.ev-how { margin-top:10px; font-size:.74rem; color:var(--sub); line-height:1.5; }
+.ev-how summary { cursor:pointer; font-weight:700; color:var(--ink); padding:6px 0; min-height:24px; }
+.ev-how p { margin:6px 0 0; }
+.ev-tbl.wide th, .ev-tbl.wide td { padding-left:6px; }
+.ev-tbl.wide th:first-child, .ev-tbl.wide td:first-child { padding-left:0; }
+.op-bars { list-style:none; margin:8px 0 0; padding:0; }
+.op-bars li { margin:0; }
+.op-bars button { display:grid; grid-template-columns:4.8rem 1fr auto; gap:8px; align-items:center; width:100%; background:none; border:0; border-top:1px solid var(--line); padding:7px 0; min-height:40px; cursor:pointer; text-align:left; color:var(--sub); font:inherit; font-size:.76rem; }
+.op-bars button[aria-pressed=true] { color:var(--ink); font-weight:700; }
+.op-bars button[aria-pressed=true] .op-m { text-decoration:underline; text-decoration-color:var(--acc); text-underline-offset:3px; }
+.op-bar { position:relative; height:12px; background:var(--surf); border-radius:3px; }
+.op-bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:var(--acc-soft); border:1px solid var(--acc); box-sizing:border-box; }
+.op-bar b { position:absolute; top:-2px; bottom:-2px; width:3px; margin-left:-1px; background:var(--acc-t); border-radius:2px; }
+.op-v { font-family:var(--f-disp); font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap; }
+.ev-in2 { display:flex; gap:8px; align-items:center; margin-top:6px; }
+.ev-in2 input { max-width:7.5rem; }
+.ev-verdict { margin-top:12px; padding:12px 14px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); }
+.ev-verdict.e { background:var(--acc-soft); border-color:var(--acc); }
+.ev-verdict .ev-h { font-family:var(--f-disp); font-weight:800; font-size:1.05rem; color:var(--ink); }
+.ev-verdict .ev-s { font-size:.78rem; color:var(--sub); margin-top:2px; }
+.ev-tbl { width:100%; border-collapse:collapse; margin-top:10px; font-size:.8rem; color:var(--sub); }
+.ev-tbl th { font-size:.64rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; text-align:right; padding:4px 0; }
+.ev-tbl th:first-child, .ev-tbl td:first-child { text-align:left; }
+.ev-tbl td { padding:5px 0; text-align:right; border-top:1px solid var(--line); font-family:var(--f-disp); font-variant-numeric:tabular-nums; color:var(--ink); }
+.ev-tbl td:first-child { font-family:inherit; color:var(--sub); }
+.ev-st { list-style:none; margin:8px 0 0; padding:0; }
+.ev-st li { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:.8rem; color:var(--sub); }
+.ev-st li b { color:var(--ink); font-family:var(--f-disp); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ev-st .ev-n { color:var(--ink); font-weight:700; }
+.ev-note { font-size:.72rem; color:var(--sub); margin-top:8px; line-height:1.45; }
+.ev-warn { color:var(--warn-t); }
+/* My car clarity pass: intro, answer card, numbered steps, tap-to-open help */
+.mc-intro { font-size:.9rem; line-height:1.5; color:var(--ink); margin:2px 0 12px; }
+.mc-sum { border:1px solid var(--acc); background:var(--acc-soft); border-radius:var(--r-m); padding:14px; margin-bottom:12px; }
+.mc-sum.wait { border-color:var(--line); background:var(--surf2); }
+.mc-sum p { margin:0; font-size:.95rem; line-height:1.5; color:var(--ink); }
+.mc-sum p + p { margin-top:8px; }
+.mc-sum .mc-fine { font-size:.72rem; color:var(--sub); margin-top:10px; line-height:1.45; }
+.mc-btn { margin-top:12px; min-height:44px; padding:0 18px; border-radius:var(--r-s); background:var(--ink); color:var(--surf); border:0; font:inherit; font-size:.88rem; font-weight:700; cursor:pointer; }
+.mc-h { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.mc-n { width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--surf); display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:800; flex:none; }
+.mc-st { margin-left:auto; font-size:.68rem; font-weight:700; color:var(--sub); }
+.mc-st.done { color:var(--ok-t); } .mc-st.todo { color:var(--warn-t); }
+.mc-step label, .mc-step .mc-lbl { text-transform:none; letter-spacing:0; font-size:.84rem; font-weight:700; color:var(--ink); margin:14px 0 4px; display:block; }
+.mc-step .tchips { margin-top:2px; }
+.cur-sel { font:inherit; font-size:.85rem; border:1px solid var(--line); border-radius:6px; background:var(--surf); color:var(--ink); padding:1px 4px; margin-left:4px; }
+#ac-list { position:fixed; z-index:3500; margin:0; padding:4px; list-style:none; background:var(--surf); border:1px solid var(--line); border-radius:var(--r-m); box-shadow:var(--shadow); overflow-y:auto; overscroll-behavior:contain; }
+#ac-list li[role=option] { display:grid; grid-template-columns:1fr auto; column-gap:8px; align-items:baseline; padding:9px 10px; border-radius:var(--r-s); cursor:pointer; }
+#ac-list li[role=option][aria-selected=true], #ac-list li[role=option]:hover { background:var(--acc-soft); }
+#ac-list .ac-n { font-weight:700; font-size:.92rem; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ac-list .ac-s { grid-column:1; font-size:.76rem; color:var(--sub); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ac-list .ac-k { grid-row:1; grid-column:2; font-size:.66rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sub); }
+#ac-list .ac-foot { padding:6px 10px 4px; font-size:.68rem; line-height:1.4; color:var(--sub); border-top:1px solid var(--line); margin-top:2px; }
+.mc-hint { font-size:.72rem; color:var(--sub); margin:4px 0 0; line-height:1.45; }
+.mc-step details.car-box { background:var(--surf); margin-top:14px; }
+.scard:focus-visible { outline:3px solid var(--acc); outline-offset:-3px; }
+.st-more > summary { cursor:pointer; font-size:.84rem; font-weight:800; font-family:var(--f-disp); color:var(--ink); padding:12px 0; min-height:44px; }
+.st-more > summary small { display:block; font-family:var(--f-body); font-weight:500; font-size:.7rem; color:var(--sub); margin-top:2px; }
+.st-more { margin-top:8px; border-top:1px solid var(--line); }
+.pv-r .reg { color:var(--warn-t); }
+.pv-r { font-size:.72rem; color:var(--sub); line-height:1.45; margin:6px 0; }
+.mc-details section.car-box { border:0; border-top:1px solid var(--line); border-radius:0; background:none; padding:4px 0 14px; margin:0; }
+.mc-q { background:none; border:0; padding:0; min-height:44px; font:inherit; font-size:.76rem; font-weight:700; color:var(--acc-t); text-decoration:underline; cursor:pointer; text-align:left; }
+.mc-a { font-size:.76rem; color:var(--sub); line-height:1.5; margin:0 0 6px; padding:8px 10px; border-left:3px solid var(--acc); background:var(--surf); border-radius:0 var(--r-s) var(--r-s) 0; }
+.mc-pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.mc-pair div { background:var(--surf); border:1px solid var(--line); border-radius:var(--r-s); padding:8px 10px; }
+.mc-pair b { display:block; font-family:var(--f-disp); font-size:1.15rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+.mc-pair span { font-size:.68rem; color:var(--sub); }
+.mc-fold > summary { cursor:pointer; font-size:.95rem; font-weight:800; padding:14px 0; min-height:44px; font-family:var(--f-disp); color:var(--ink); }
+.mc-fold > summary small { display:block; font-family:var(--f-body); font-weight:500; font-size:.72rem; color:var(--sub); margin-top:2px; }
+.mc-def { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.72rem; color:var(--sub); margin-top:4px; }
+.mc-def .ev-link { min-height:44px; }
+.tank-row { display:flex; gap:6px; }
+.tank-row button, .lang-btn, .theme-btn { flex:1; min-width:56px; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-s); min-height:44px; padding:0 6px; font-size:.84rem; font-weight:700; color:var(--sub); cursor:pointer; }
+.tank-row button.on, .lang-btn.on, .theme-btn.on { background:var(--ink); border-color:var(--ink); color:var(--surf); }
+.lang-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:6px; }
+.brand-card { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-l); padding:14px 16px; margin:2px 0 6px; }
+.brand-card img { display:block; height:36px; width:auto; max-width:100%; }
+.brand-card p { margin-top:8px; font-size:.78rem; color:var(--sub); line-height:1.45; }
+/* dark mode: swap to the light-ink logo variant (same size, no white box) */
+:root[data-theme="dark"] .brand-card img, :root[data-theme="dark"] .trust-logo, :root[data-theme="dark"] #brandbar img, :root[data-theme="dark"] #start .st-logo { content:url(logo-dark.svg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-card img, :root:not([data-theme="light"]) .trust-logo, :root:not([data-theme="light"]) #brandbar img, :root:not([data-theme="light"]) #start .st-logo { content:url(logo-dark.svg); } }
+.flg { display:inline-block; height:15px; width:auto; max-width:22px; border-radius:2px; vertical-align:-2px; box-shadow:0 0 0 1px rgba(0,0,0,.16); object-fit:cover; }
+.lang-btn .flg { vertical-align:-3px; margin-right:3px; }
+.install-row { width:100%; margin-top:14px; }
+.trust-link { margin-top:10px; }
+
+/* ── Legend (inside the filter sheet) ── */
+#legend { background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); padding:10px 12px; font-size:.74rem; color:var(--sub); line-height:1.3; }
+#legend .lg-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+#legend .lg-title { font-weight:800; color:var(--ink); font-size:.8rem; }
+#legend .lg-btns { display:flex; gap:6px; }
+#legend .lg-mode { border:1px solid var(--line); background:var(--surf); color:var(--ink); border-radius:var(--r-s); min-width:40px; min-height:40px; cursor:pointer; display:grid; place-items:center; }
+#legend .lg-ramp { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+#legend .lg-ramp i { height:10px; border-radius:3px; border-bottom:3px solid transparent; }
+#legend .lg-ends { display:flex; justify-content:space-between; margin-top:4px; }
+#legend .lg-un { display:flex; align-items:center; gap:6px; margin-top:8px; }
+#legend .lg-un i { width:10px; height:10px; border-radius:50%; background:#94A3B8; display:inline-block; }
+#legend .lg-grades { display:flex; gap:10px; flex-wrap:wrap; }
+#legend .lg-grades span { display:inline-flex; align-items:center; gap:4px; }
+#legend .lg-grades i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+
+/* ── Overlays: source grades, navigation chooser ── */
+.trust-overlay { display:none; position:fixed; inset:0; z-index:2500; background:var(--shade); align-items:flex-end; justify-content:center; }
+.trust-overlay.on { display:flex; }
+.trust-card { width:100%; max-width:520px; background:var(--surf); border-radius:var(--r-l) var(--r-l) 0 0; padding:22px 20px calc(22px + var(--safe-b)); box-shadow:0 -4px 30px rgba(0,0,0,.2); }
+.trust-logo { display:block; height:34px; width:auto; margin-bottom:14px; }
+.trust-title { font-size:1.15rem; font-weight:800; margin-bottom:8px; }
+.trust-intro { font-size:.84rem; color:var(--sub); line-height:1.5; margin-bottom:14px; }
+.trust-row { display:flex; align-items:center; gap:10px; font-size:.84rem; padding:8px 0; border-top:1px solid var(--line); }
+.trust-row .gb { flex:none; font-size:.72rem; padding:3px 9px; }
+.trust-more { display:block; text-align:center; margin-top:16px; font-size:.84rem; font-weight:700; color:var(--acc-t); text-decoration:none; }
+.trust-dismiss { width:100%; margin-top:12px; }
+.nav-row { display:flex; align-items:center; gap:14px; padding:11px 2px; border:0; border-top:1px solid var(--line); min-height:56px; cursor:pointer; font-size:1rem; font-weight:700; background:none; width:100%; text-align:left; color:var(--ink); }
+.nav-row:active { background:var(--surf2); }
+.nav-ico { width:40px; height:40px; border-radius:var(--r-m); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.05rem; flex:none; }
+.nav-sub { font-size:.8rem; color:var(--sub); margin:-4px 0 10px; line-height:1.4; }
+.nav-rem { display:flex; align-items:center; gap:10px; font-size:.84rem; color:var(--sub); margin-top:12px; text-transform:none !important; letter-spacing:0 !important; font-weight:500 !important; }
+.nav-rem input { width:20px; height:20px; accent-color:var(--acc); }
+
+/* ── Start screen: first visit only ── */
+#start { position:fixed; inset:0; z-index:2400; display:flex; justify-content:center; padding:calc(var(--safe-t) + 20px) 16px calc(var(--safe-b) + 20px);
+  background:var(--scrim); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); overflow-y:auto; }
+#start .st-card { margin:auto; width:100%; max-width:420px; display:flex; flex-direction:column; gap:14px; }
+#start .st-logo { height:40px; width:auto; align-self:flex-start; }
+#start h2 { font-size:1.9rem; line-height:1.08; font-weight:800; letter-spacing:-.02em; }
+#start p { color:var(--sub); font-size:.95rem; line-height:1.45; }
+.st-search { display:flex; align-items:center; gap:8px; height:52px; padding:0 14px; border-radius:var(--r-m); background:var(--surf); border:1px solid var(--line); }
+.st-search input { flex:1; min-width:0; border:none; background:none; outline:none; font-size:16px; color:var(--ink); height:100%; }
+.st-search input::placeholder { color:var(--mute); }
+.st-big { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.st-big button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:92px; padding:10px 6px; background:var(--surf); border:1px solid var(--line); border-radius:var(--r-m); color:var(--ink); font-size:.86rem; font-weight:700; cursor:pointer; }
+.st-big button .ic { width:26px; height:26px; color:var(--acc-t); }
+.st-big button:active { background:var(--surf2); }
+.st-skip { align-self:center; background:none; border:none; color:var(--sub); text-decoration:underline; font-size:.9rem; min-height:44px; padding:0 14px; cursor:pointer; }
+
+/* ── Desktop (>= 1000 px): sidebar + full-width map, same tokens and icons ── */
+#brandbar { display:none; }
+@media (min-width:1000px) {
+  :root { --side-w:460px; --brand-h:68px; --tabs-h:54px; }
+  html { background:var(--bg); }
+  body { max-width:none; box-shadow:none; }
+  #map-wrap { left:var(--side-w); }
+  #bd, #bd.on { display:none; }
+  .drag-handle { display:none; }
+  #brandbar { display:flex; align-items:center; justify-content:space-between; gap:10px; position:fixed; top:0; left:0; width:var(--side-w); height:var(--brand-h); z-index:810;
+    padding:0 18px; background:var(--surf); border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+  #brandbar img { height:34px; width:auto; display:block; }
+  #brandbar .bb-links { display:flex; gap:14px; font-size:.78rem; font-weight:600; }
+  #brandbar .bb-links a { color:var(--sub); text-decoration:none; }
+  #brandbar .bb-links a:hover { color:var(--acc-t); }
+  #tabbar { top:var(--brand-h); bottom:auto; left:0; right:auto; width:var(--side-w); height:var(--tabs-h); padding-bottom:0; grid-template-columns:none;
+    background:var(--surf); border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+  #tb-map { display:none; }
+  .tb { flex-direction:row; gap:7px; color:var(--sub); }
+  .tb:hover { background:var(--surf2); }
+  .tb .ic { width:19px; height:19px; }
+  .tb-lbl { font-size:.82rem; }
+  .tb.on { color:var(--ink); }
+  .tb.on::before { top:auto; bottom:0; height:3px; border-radius:3px 3px 0 0; left:18%; right:18%; }
+  .panel { top:calc(var(--brand-h) + var(--tabs-h)); bottom:0; left:0; right:auto; width:var(--side-w); max-height:none; border-radius:0; border-top:none; border-right:1px solid var(--line); box-shadow:none; transform:translateX(-102%); padding-top:10px; }
+  .panel.open { transform:translateX(0); }
+  .scard:hover { border-color:var(--acc); }
+  .cmp-row:hover { background:var(--acc-soft); }
+  .chip:hover { border-color:var(--ink); }
+  #topbar { top:14px; left:14px; right:80px; }
+  #rcol { top:14px; right:14px; }
+  #rcol .zoomonly { display:grid; }
+  body.sheet #rcol { display:flex; }
+  #badge { top:70px; left:14px; }
+  #dc-mini { display:none !important; }   /* the desktop side panel already shows the card */
+  #peek { left:14px; right:auto; width:380px; bottom:46px; }
+  body.sheet #peek { display:flex; }
+  #toast { left:calc(var(--side-w) + 12px); top:70px; }
+  #net-banner { left:14px; right:80px; top:120px; }
+  .leaflet-bottom { bottom:6px; }
+  .leaflet-container .leaflet-control-attribution { max-width:none; }
+  .trust-overlay { align-items:center; }
+  .trust-card { border-radius:var(--r-l); max-width:460px; }
+  #start { left:var(--side-w); }
+}
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--line); border-radius:2px; }
+:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+#sform:has(input:focus-visible), .st-search:has(input:focus-visible) { outline:3px solid var(--acc); outline-offset:2px; }   /* the inputs themselves have outline:none */
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  .spin, .ptr.spin-on, .rb.busy .ic { animation-duration:.9s !important; animation-iteration-count:infinite !important; }
+}
+
+/* ── "Cheapest" pulse ring (drawn by cheapestInView) ── */
+.pulse-ring { position:relative; width:56px; height:56px; margin:-28px 0 0 -28px; }
+.pulse-ring i { position:absolute; inset:0; border-radius:50%; border:3px solid var(--acc); animation:ring 1.4s ease-out infinite; }
+.pulse-ring i:nth-child(2) { animation-delay:.45s; }
+.pulse-ring i:nth-child(3) { animation-delay:.9s; }
+@keyframes ring { 0% { transform:scale(.25); opacity:1; } 100% { transform:scale(1.2); opacity:0; } }
+</style>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4266c1f5c19845839b3163f64446320f"}'></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"EuroFuelPrices","url":"https://eurofuelprices.com/","applicationCategory":"TravelApplication","operatingSystem":"Any","isAccessibleForFree":true,"description":"Live petrol and diesel prices at fuel stations across Europe, EV charging points and a route fuel planner. Free, no account.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"inLanguage":["en","sv","de","fr","es"],"sameAs":["https://www.facebook.com/eurofuelprices"]}</script>
+</head>
+<body>
+
+<!-- Progress bar -->
+<div id="progress"><div id="progress-fill"></div></div>
+
+<!-- ══ ICONS: the one line-icon family (24 grid, stroke 1.9, round caps; the .ic class draws them) ══ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M6 16.8V9a3 3 0 0 1 3-3h6.8M18 7.2V15a3 3 0 0 1-3 3H8.2"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16V12l2-5h12l2 5v4M3 16h18v3H3z"/><path d="M7 19v1.5M17 19v1.5M5.5 12h13"/><circle cx="7.5" cy="14.2" r=".4"/><circle cx="16.5" cy="14.2" r=".4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M12 3l8 18-8-4-8 4z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chev-u" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></symbol>
+    <symbol id="i-pump" viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3.5 21h13M5 10h10"/><path d="M15 8h2.2a1.8 1.8 0 0 1 1.8 1.8V16a1.5 1.5 0 0 0 3 0v-6l-2.5-2.5"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 4-13 15-14 0 10-5 14-12 14"/><path d="M5 19c2-4 5-7 9-9"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.01"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6.5 11.5L12 17l5.5-5.5M5 20h14"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4v16M4.5 7.5L8 4l3.5 3.5M16 20V4M12.5 16.5L16 20l3.5-3.5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 15.5L15.5 3 21 8.5 8.5 21z"/><path d="M7.5 12.5l2.5 2.5M10.5 9.5l2 2M13.5 6.5l2.5 2.5"/></symbol>
+  </defs>
+</svg>
+
+<!-- ══ MAP ══ -->
+<main id="map-wrap">
+  <h1 class="sr-only">EuroFuelPrices — live fuel prices at stations across Europe</h1>
+  <div id="map"></div>
+
+  <!-- Top row: search + fuel chips. Search expands over the chips. -->
+  <div id="topbar">
+    <button class="rb" id="sbtn" type="button" data-on-click="openSearch()" data-i18n-aria="tabSearch" aria-label="Search"><svg class="ic"><use href="#i-search"/></svg></button>
+    <div id="chips" role="group" data-i18n-aria="labelFuelType" aria-label="Fuel type">
+      <button class="chip" data-f="P95" type="button" data-on-click="chipTap(this,'P95')">95</button>
+      <button class="chip" data-f="P98" type="button" data-on-click="chipTap(this,'P98')">98+</button>
+      <button class="chip" data-f="DIESEL" type="button" data-on-click="chipTap(this,'DIESEL')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+      <button class="chip" id="chip-more" type="button" aria-expanded="false" aria-controls="chips-more" data-on-click="toggleMore()"><span data-i18n="moreFuels">More</span><svg class="ic sm"><use href="#i-chev-d"/></svg></button>
+    <div id="chips-more" hidden>
+      <button class="chip" data-f="" type="button" data-on-click="chipTap(this,'');toggleMore(false)"><span data-i18n="fuelAll">All fuels</span></button>
+      <button class="chip" data-f="HVO100" type="button" data-on-click="chipTap(this,'HVO100');toggleMore(false)"><svg class="ic sm"><use href="#i-leaf"/></svg> HVO</button>
+      <button class="chip" data-f="E85" type="button" data-on-click="chipTap(this,'E85');toggleMore(false)">E85</button>
+      <button class="chip" data-f="LPG" type="button" data-on-click="chipTap(this,'LPG');toggleMore(false)">LPG</button>
+      <button class="chip" data-f="CNG" type="button" data-on-click="chipTap(this,'CNG');toggleMore(false)">CNG</button>
+      <button class="chip" id="chip-chg" type="button" aria-pressed="false" data-on-click="chgToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgChip">Charging posts (Type 2)</span></button>
+      <button class="chip" id="chip-dcf" type="button" aria-pressed="false" data-on-click="chgDcToggle()"><svg class="ic sm"><use href="#i-bolt"/></svg><span data-i18n="chgDcChip">Fast charging (CCS, CHAdeMO)</span></button>
+    </div>
+    </div>
+    <form id="sform" role="search" data-on-submit="runSearch(true);return false;">
+      <svg class="ic" style="color:var(--sub)"><use href="#i-search"/></svg>
+      <input type="search" id="mobSearch" data-ac="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" placeholder="City, address, or station…" data-i18n-ph="searchPhAddr" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button class="rb" type="button" data-on-click="closeSearch()" data-i18n-aria="close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </form>
+  </div>
+
+  <!-- Country pill (status) -->
+  <div id="badge" class="loading">Loading…</div>
+  <button id="dc-mini" type="button" hidden data-on-click="dcOpenCard()" data-i18n-aria="dcMiniAria" aria-label="Fuel or charge: open the details"></button>
+
+  <!-- ONE column of round buttons -->
+  <div id="rcol">
+    <button class="rb" type="button" id="b-filter" data-on-click="goTab('filter')" data-i18n-aria="tabFilter" aria-label="Filter"><svg class="ic"><use href="#i-filter"/></svg></button>
+    <button class="rb" type="button" id="fab" data-on-click="goNearby()" data-i18n-aria="locateMe" aria-label="Use my location"><svg class="ic"><use href="#i-locate"/></svg></button>
+    <button class="rb" type="button" id="b-fav" data-on-click="showFavs()" data-i18n-aria="saved" aria-label="Saved"><svg class="ic"><use href="#i-star"/></svg></button>
+    <button class="rb zoomonly" type="button" data-on-click="map.zoomIn()" data-i18n-aria="zoomIn" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="rb zoomonly" type="button" data-on-click="map.zoomOut()" data-i18n-aria="zoomOut" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
+  </div>
+
+  <!-- ONE peek card: cheapest in view (filled by updPeek) -->
+  <button id="peek" type="button" data-on-click="peekTap()" hidden>
+    <span class="pk-l"><span class="pk-k" data-i18n="cheapView">Cheapest in view</span><span class="pk-n" id="pk-n"></span></span>
+    <span class="pk-p" id="pk-p"><b id="pk-v"></b><small id="pk-u"></small></span>
+  </button>
+
+  <!-- Load failure / offline -->
+  <div id="net-banner" role="status" aria-live="polite"><span></span><button type="button" data-on-click="retryFailed()" data-i18n="retry">Retry</button></div>
+</main>
+
+<!-- ══ SHEETS ══ -->
+
+<!-- List (with the Nearby section on top) -->
+<div class="panel" id="p-stations" role="region" data-i18n-aria="stationsHeader">
+  <div class="drag-handle"></div>
+  <div class="ptr"><svg class="ic"><use href="#i-refresh"/></svg></div>
+  <div class="phead">
+    <h2><span data-i18n="stationsHeader">Stations</span> <span id="mobCount">—</span></h2>
+    <button class="sort-btn" type="button" data-on-click="cycleSort()"><svg class="ic sm"><use href="#i-sort"/></svg><span id="mob-sort-lbl" data-i18n="sortView">In view</span></button>
+  </div>
+  <div class="upd-row"><button class="upd-line" id="upd-line" type="button" data-on-click="refreshData(true)"><svg class="ic sm"><use href="#i-refresh"/></svg><span id="upd-lbl"></span></button><div class="cty-note" id="cty-note"></div></div>
+  <div class="seg" id="list-seg">
+    <button class="on" type="button" data-m="all" data-on-click="setListMode('all')"><span data-i18n="allSt">All</span></button>
+    <button type="button" data-m="saved" data-on-click="setListMode('saved')"><svg class="ic sm"><use href="#i-star"/></svg> <span data-i18n="saved">Saved</span> <span id="fav-n"></span></button>
+  </div>
+  <div class="poll" id="poll-card" hidden></div>
+  <div class="panel-scroll" id="list-scroll">
+    <section class="dc-card" id="dc-card" hidden aria-live="polite" data-i18n-aria="dcAria" aria-label="Fuel or charge summary"></section>
+    <section class="nearby-sec" id="nearby-sec" aria-labelledby="nearby-h">
+      <div class="sec-h" id="nearby-h" data-i18n="nearbyTitle">Cheapest Near You</div>
+      <div id="nearby-summary" style="display:none" class="nearby-summary">
+        <div class="ns-label" data-i18n="bestPriceNearby">Best price nearby</div>
+        <div class="ns-price" id="ns-price">—</div>
+        <div class="ns-detail" id="ns-detail"></div>
+        <div class="ns-save" id="ns-save"></div>
+        <button class="ns-go" id="ns-go" type="button" data-on-click="nearGo()"></button>
+      </div>
+      <div id="nearby-note"><button class="btn-line" type="button" data-on-click="goNearby()"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="locateMe">Use my location</span></button></div>
+    </section>
+    <div id="mobList"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
+  </div>
+</div>
+
+<!-- Search results (the search field itself lives in the top row of the map) -->
+<div class="panel" id="p-search" role="region" data-i18n-aria="tabSearch">
+  <div class="drag-handle"></div>
+  <div class="stabs">
+    <button class="stab on" type="button" data-on-click="setSMode(this,'addr')"><svg class="ic sm"><use href="#i-pin"/></svg> <span data-i18n="tabAddress">Address</span></button>
+    <button class="stab" type="button" data-on-click="setSMode(this,'name')"><svg class="ic sm"><use href="#i-pump"/></svg> <span data-i18n="tabStationName">Station name</span></button>
+  </div>
+  <div class="panel-scroll" id="search-results">
+    <p class="empty" style="padding:18px 0" data-i18n="enterLocationOrStation">Enter a location or station name</p>
+  </div>
+</div>
+
+<!-- Route: its own tab (planner: start, destination, fuel plan, cost, share link) -->
+<div class="panel" id="p-route" role="region" data-i18n-aria="routeTab">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="routeTab">Route</h2></div>
+  <div class="seg" id="route-fuel">
+    <button class="on" type="button" data-k="p95" data-on-click="setCmpKey('p95')">95</button>
+    <button type="button" data-k="diesel" data-on-click="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+  </div>
+  <div class="panel-scroll" id="route-body"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
+</div>
+
+<!-- Trip: Prices | Border run -->
+<div class="panel" id="p-compare" role="region" data-i18n-aria="tabTrip">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="tabTrip">Trip</h2></div>
+  <div class="view-seg" id="cmp-views">
+    <button class="on" type="button" data-v="countries" data-on-click="setCmpView('countries')"><span data-i18n="segPrices">Prices</span></button>
+    <button type="button" data-v="trip" data-on-click="setCmpView('trip')"><span data-i18n="segBorder">Border run</span></button>
+  </div>
+  <div class="seg">
+    <button class="on" type="button" data-k="p95" data-on-click="setCmpKey('p95')">95</button>
+    <button type="button" data-k="diesel" data-on-click="setCmpKey('diesel')"><span data-i18n="fuelOptDiesel">Diesel</span></button>
+  </div>
+  <div class="panel-scroll" id="cmp-body"><p class="empty" data-i18n="loadingEllipsis">Loading…</p></div>
+</div>
+
+<!-- My car: answer card, four steps, advanced + app settings -->
+<div class="panel" id="p-car" role="region" data-i18n-aria="tabCar">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="tabCar">My car</h2></div>
+  <div class="panel-scroll">
+    <p class="mc-intro" data-i18n="mcIntro">Tell us about your car: pick your model and we fill in the details.</p>
+    <section class="car-box" id="mc-typebox"><h3 class="mc-h"><span data-i18n="typeQ">What drives your car?</span></h3><div id="mc-type" class="type-cards"></div></section>
+
+    <section class="car-box mc-step" id="car-box" aria-labelledby="mc-h1">
+      <h3 class="mc-h" id="mc-h1"><span class="mc-n" aria-hidden="true">1</span><span data-i18n="mcS1">Your car</span><span class="mc-st" id="mc-st1"></span></h3>
+      <p class="ev-note" id="mc-s1i" data-i18n="mcS1i">Pick your model and we fill in the details. Or type your own.</p>
+      <div id="veh" hidden>
+        <label for="veh-q" data-i18n="vehFind">Pick your car model</label>
+        <input id="veh-q" class="veh-q" type="search" aria-describedby="mc-s1i" autocomplete="off" data-i18n-ph="vehSearch" placeholder="Type a make or model, e.g. Santa Fe" data-on-input="vehBuild()">
+        <select id="veh-sel" aria-describedby="veh-note" data-i18n-aria="vehFind" aria-label="Pick your car model" data-on-change="vehPick(this.value)"></select>
+        <div class="veh-note" id="veh-note" aria-live="polite"></div>
+      </div>
+      <label for="car-type" data-i18n="carType">What does your car run on?</label>
+      <select id="car-type" aria-describedby="h-type" data-on-change="carSet('type',this.value)"><option value="" data-i18n="carNone">Choose...</option><option value="petrol" data-i18n="carPetrol">Petrol</option><option value="diesel" data-i18n="fuelOptDiesel">Diesel</option><option value="hev" data-i18n="carHev">Hybrid (no plug)</option><option value="phev" data-i18n="carPhev">Plug-in hybrid</option><option value="ev" data-i18n="carEv">Electric car</option></select>
+      <p class="mc-hint" id="h-type" data-i18n="mcTypeH">Only plug-in hybrids can be compared with electricity.</p>
+      <label for="car-tank" data-i18n="carTank">Fuel tank size (litres)</label><input id="car-tank" aria-describedby="h-tank" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" data-on-change="carSet('tank',this.value)">
+      <p class="mc-hint" id="h-tank" data-i18n="mcTankH">Most cars: 40 to 60 litres. Or tap a quick pick:</p>
+      <div class="tank-row" id="tank-row" role="group" data-i18n-aria="carTank" aria-label="Fuel tank size">
+        <button type="button" data-l="20" data-on-click="tankPick(20)">20 L</button><button type="button" data-l="30" data-on-click="tankPick(30)">30 L</button><button type="button" data-l="40" data-on-click="tankPick(40)">40 L</button><button type="button" data-l="50" data-on-click="tankPick(50)">50 L</button><button type="button" data-l="70" data-on-click="tankPick(70)">70 L</button>
+      </div>
+      <label for="car-cons" data-i18n="carCons">Petrol use (litres per 100 km)</label><input id="car-cons" aria-describedby="h-cons" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('cons',this.value)">
+      <p class="mc-hint" id="h-cons" data-i18n="mcConsH">Example: 7 means the car uses 7 litres of petrol to drive 100 km. For a plug-in hybrid, use the figure for when the battery is empty.</p>
+      <div id="car-phev" style="display:none">
+        <label for="car-batt" data-i18n="carBatt">Battery size (kWh)</label><input id="car-batt" aria-describedby="h-batt" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('batt',this.value)">
+        <p class="mc-hint" id="h-batt" data-i18n="mcBattH">kWh is a unit of energy, like litres for fuel. Plug-in hybrids have about 10 to 25 kWh.</p>
+        <div data-hq="kwh"></div>
+        <label for="car-range" data-i18n="carRange">Range on a full battery (km)</label><input id="car-range" aria-describedby="h-range" type="text" inputmode="decimal" autocomplete="off" min="1" step="1" data-on-change="carSet('range',this.value)">
+        <p class="mc-hint" id="h-range" data-i18n="mcRangeH">The official figure. In daily driving you get less, and in winter much less; the results below take that into account.</p>
+        <div data-hq="range"></div>
+      </div>
+      <div id="mc-gochg" hidden><p class="ev-note"><button type="button" class="rt-lnk" data-on-click="goTab('charge')" data-i18n="mcGoCharge">Charging, the electricity price and the results are in the Charge tab</button></p></div>
+      <label for="car-cardpct" data-i18n="cardLbl">Card currency fee (%)</label><input id="car-cardpct" aria-describedby="h-card" type="text" inputmode="decimal" autocomplete="off" min="0" max="10" step="0.1" placeholder="0" data-on-change="cardSet(this.value)">
+      <p class="mc-hint" id="h-card" data-i18n="cardHint">Only matters when you buy abroad. Check your bank; 0 to 3 percent is common. Stored on this device only.</p><p class="cmp-note fx-src" style="margin:2px 0 0"></p>
+    </section>
+
+
+    <details class="car-box ev-box mc-step mc-fold" id="mc-app">
+      <summary><span data-i18n="mcApp">App settings</span><small data-i18n="mcAppS">Language, appearance, currency, navigation app</small></summary>
+      <label for="navPref" data-i18n="navPrefLabel">Navigation app</label>
+      <select id="navPref" class="nav-sel" data-on-change="setNavPref(this.value)"></select>
+      <span class="mc-lbl" data-i18n="labelLanguage">Language</span>
+      <div class="lang-row">
+        <button class="lang-btn" type="button" data-lang="en" data-on-click="setLang('en')"><img class="flg" src="flags/gb.png" alt=""> EN</button>
+        <button class="lang-btn" type="button" data-lang="sv" data-on-click="setLang('sv')"><img class="flg" src="flags/se.png" alt=""> SV</button>
+        <button class="lang-btn" type="button" data-lang="de" data-on-click="setLang('de')"><img class="flg" src="flags/de.png" alt=""> DE</button>
+        <button class="lang-btn" type="button" data-lang="fr" data-on-click="setLang('fr')"><img class="flg" src="flags/fr.png" alt=""> FR</button>
+        <button class="lang-btn" type="button" data-lang="es" data-on-click="setLang('es')"><img class="flg" src="flags/es.png" alt=""> ES</button>
+        <button class="lang-btn" type="button" data-lang="it" data-on-click="setLang('it')"><img class="flg" src="flags/it.png" alt=""> IT</button>
+        <button class="lang-btn" type="button" data-lang="nl" data-on-click="setLang('nl')"><img class="flg" src="flags/nl.png" alt=""> NL</button>
+      </div>
+      <span class="mc-lbl" data-i18n="labelTheme">Appearance</span>
+      <div class="lang-row">
+        <button class="theme-btn" type="button" data-theme="auto" data-on-click="setTheme('auto')" data-i18n="themeAuto">Auto</button>
+        <button class="theme-btn" type="button" data-theme="light" data-on-click="setTheme('light')" data-i18n="themeLight">Light</button>
+        <button class="theme-btn" type="button" data-theme="dark" data-on-click="setTheme('dark')" data-i18n="themeDark">Dark</button>
+      </div>
+      <span class="mc-lbl" data-i18n="curSwitch">Show prices in</span>
+      <div class="lang-row" role="group" data-i18n-aria="curSwitch" aria-label="Show prices in"><button class="theme-btn cur-btn" type="button" data-m="local" data-on-click="setCurMode('local')" data-i18n="curLocal">Local</button><button class="theme-btn cur-btn" type="button" data-m="eur" data-on-click="setCurMode('eur')">EUR</button></div>
+      <span class="mc-lbl" data-i18n="acSet">Address suggestions from an online service</span>
+      <div class="lang-row" role="group" data-i18n-aria="acSet" aria-label="Address suggestions"><button class="theme-btn ac-btn" type="button" data-on="1" data-on-click="setAcNet(true)" data-i18n="acOn">On</button><button class="theme-btn ac-btn" type="button" data-on="0" data-on-click="setAcNet(false)" data-i18n="acOff">Off</button></div>
+      <p class="mc-hint" data-i18n="acPriv">Suggestions for places in your own data work without any service. For addresses, what you type and your rounded map position are sent to photon.komoot.io (OpenStreetMap data). Switch off to keep everything on your device.</p>
+      <p class="cmp-note fx-src" style="margin-top:6px"></p>
+      <button class="btn-acc install-row" id="install-row" type="button" data-on-click="installApp()" style="display:none"><svg class="ic"><use href="#i-down"/></svg><span data-i18n="installApp2">Add to Home Screen</span></button>
+      <button class="btn-line link trust-link" type="button" data-on-click="openTrust()"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="trustLinkLabel">How we grade sources</span></button>
+      <button class="btn-line link" id="factory-btn" type="button" data-on-click="factoryReset()"><svg class="ic"><use href="#i-refresh"/></svg><span id="factory-lbl" data-i18n="factoryReset">Reset everything to factory settings</span></button>
+      <p class="mc-hint" data-i18n="factoryHint">Deletes your car, prices, favourites, language, appearance and all other settings saved on this device. Nothing is stored on a server.</p>
+    </details>
+    <div class="brand-card" style="margin-top:14px"><img src="logo.svg" alt="EuroFuelPrices" width="220" height="36"><p data-i18n="brandTag">Live fuel prices at every station across Europe.</p></div>
+  </div>
+</div>
+
+<!-- Charge (Where to charge today?): the answer, the electricity price, your day, tomorrow and trip, speeds, tariff, log -->
+<div class="panel" id="p-charge" role="region" data-i18n-aria="tabCharge">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="tabCharge">Charge</h2></div>
+  <div class="panel-scroll">
+    <p class="mc-intro" data-i18n="chIntro">Where to charge today: at home, on the road, or drive on petrol?</p>
+    <section class="mc-sum" id="mc-summary" aria-live="polite" data-i18n-aria="mcSumAria" aria-label="Summary"></section>
+    <p class="ev-note"><button type="button" class="rt-lnk" data-on-click="goTab('car')" data-i18n="chSetup">Set your car in My car</button></p>
+
+    <section class="car-box mc-step" id="mc-s2" aria-labelledby="mc-h2" hidden>
+      <h3 class="mc-h" id="mc-h2"><span class="mc-n" aria-hidden="true">2</span><span data-i18n="mcS2">Your electricity price</span><span class="mc-st" id="mc-st2"></span></h3>
+      <p class="ev-note" data-i18n="mcS2i">This is the number that decides the result. Find it on your bill.</p>
+      <label for="car-elec"><span data-i18n="carElec">What you pay for electricity at home (per kWh, including VAT)</span> <select id="car-cur" class="cur-sel" aria-label="Currency" data-on-change="carCur('elec', this.value)"></select></label><input id="car-elec" aria-describedby="h-elec" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" data-on-change="carSet('elec',this.value)">
+      <p class="mc-hint" id="h-elec-w" hidden data-i18n="mcElecW">That looks high for euro. If you enter kronor, change the currency next to the field.</p>
+      <p class="mc-hint" id="h-elec" data-i18n="mcElecH">Find it on your electricity bill. Sweden is roughly 1.50 to 3.50 kr per kWh including grid fees and tax. Not sure? Work it out below.</p>
+      <div data-hq="price"></div>
+      <span class="mc-lbl" id="ev-mode-l" data-i18n="evMode">Where do you charge?</span>
+      <div id="ev-in" role="group" aria-labelledby="ev-mode-l"></div>
+    </section>
+
+    <section class="car-box ev-box" id="ch-day"><h3 class="mc-h"><span data-i18n="chDay">Your day</span></h3><div id="ev-in2"></div></section>
+    <section class="car-box ev-box" id="xt-card" hidden></section>
+
+    <details class="car-box ev-box mc-step mc-fold mc-details" id="mc-details" hidden>
+      <summary><span data-i18n="mcDet">Details</span><small data-i18n="mcDetS">Temperature, trip cost, nearby prices, electricity tariff, advanced settings</small></summary>
+    <section class="car-box ev-box mc-step" id="ev-card" aria-labelledby="mc-h3" hidden>
+      <h3 class="mc-h" id="mc-h3"><span class="mc-n" aria-hidden="true">3</span><span data-i18n="mcS3">Result: charging or filling up?</span><span class="mc-st" id="mc-st3"></span></h3>
+      <p class="ev-note" data-i18n="mcS3i">What 100 km costs on electricity and on petrol, and what a trip costs.</p>
+      <div id="ev-v"></div>
+      <div id="ev-mix"></div>
+      <div id="ev-body"><div id="ev-st"></div></div>
+    </section>
+
+    <section class="car-box ev-box mc-step" id="op-card" aria-labelledby="mc-h4" hidden></section>
+    <section class="car-box ev-box" id="sp-card" aria-labelledby="sp-h" hidden></section>
+
+    <details class="car-box ev-box" id="tf-card" hidden>
+        <summary data-i18n="tfTitle">Work out my real electricity price (optional)</summary>
+        <div id="kommun-box"></div><div id="tf-form"></div><div id="tf-out" aria-live="polite"></div>
+      </details>
+    <section class="car-box mc-step" id="mc-adv" aria-labelledby="mc-h5">
+      <h3 class="mc-h" id="mc-h5" data-i18n="mcAdv">Advanced settings</h3><p class="ev-note" id="mc-adv-sum"></p>
+      <label for="car-eff" data-i18n="carEff">Charging efficiency (%)</label><input id="car-eff" aria-describedby="h-eff" type="text" inputmode="decimal" autocomplete="off" min="1" max="100" step="1" placeholder="87" data-on-change="carSet('eff',this.value)">
+      <p class="mc-hint" id="h-eff" data-i18n="mcEffH">Default: 90. Some electricity is lost as heat when charging, so 90 means 10 percent is lost.</p>
+      <div data-hq="loss"></div>
+      <div id="car-phev2" style="display:none">
+        <label for="car-chg" data-i18n="carChg">Charger rating on the road, kW</label><input id="car-chg" aria-describedby="h-chg" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" data-on-change="carSet('chg',this.value)">
+        <p class="mc-hint" id="h-chg" data-i18n="mcChgH">Only used for the public charging verdict on the Route tab. Leave empty if unsure.</p>
+        <label for="car-acp"><span data-i18n="carAcp">Public AC charging price (per kWh, including VAT)</span> <select id="car-cur2" class="cur-sel" aria-label="Currency" data-on-change="carCur('acp', this.value)"></select></label><input id="car-acp" aria-describedby="h-acp" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" data-on-change="carSet('acp',this.value)">
+        <p class="mc-hint" id="h-acp" data-i18n="mcAcpH">Only used for the public charging verdict. In Sweden 3.50 kr per kWh is assumed until you enter your own.</p>
+      </div>
+    </section>
+    </details>
+
+  </div>
+</div>
+
+<!-- Filter (the map's filter button): fuel, country, price bands, appearance -->
+<div class="panel" id="p-filter" role="region" data-i18n-aria="tabFilter">
+  <div class="drag-handle"></div>
+  <div class="phead"><h2 data-i18n="tabFilter">Filter</h2></div>
+  <div class="panel-scroll">
+    <label for="mobFuel" data-i18n="labelFuelType" style="margin-top:4px">Fuel Type</label>
+    <select id="mobFuel" data-on-change="setFuel(null,this.value)">
+      <option value="" data-i18n="fuelAll">All fuels</option>
+      <option value="P95" data-i18n="fuelOpt95">95 Octane</option>
+      <option value="P98" data-i18n="fuelOpt98">98+ Octane</option>
+      <option value="DIESEL" data-i18n="fuelOptDiesel">Diesel</option>
+      <option value="HVO100">HVO100</option>
+      <option value="E85">E85</option>
+      <option value="LPG" data-i18n="fuelOptLPG">LPG</option>
+      <option value="CNG" data-i18n="fuelOptCNG">CNG</option>
+    </select>
+    <label for="mobCountry" data-i18n="labelCountry">Country</label>
+    <select id="mobCountry" data-on-change="setCountry(this.value)"></select>
+    <label data-i18n="lgBands">Price bands on the map</label>
+    <div id="legend"></div>
+    <button class="btn-line" type="button" style="margin-top:18px" data-on-click="resetAll()"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="resetFilters">Reset all filters</span></button>
+  </div>
+</div>
+
+<!-- Station details: a bottom sheet on phones/tablets (desktop keeps the map popup) -->
+<div class="panel" id="p-station" role="dialog" aria-label="Station details" aria-labelledby="st-name">
+  <div class="drag-handle"></div>
+  <div class="st-head" id="st-head"></div>
+  <div class="panel-scroll" id="st-body"></div>
+</div>
+
+<!-- Start screen: first visit only -->
+<div id="start" role="region" aria-labelledby="start-h" hidden>
+  <div class="st-card">
+    <img class="st-logo" src="logo.svg" alt="EuroFuelPrices" width="133" height="40">
+    <h2 id="start-h" data-i18n="startPromise">Find the cheapest fuel near you.</h2>
+    <form class="st-search" role="search" data-on-submit="startSearch();return false;">
+      <svg class="ic" style="color:var(--sub)"><use href="#i-search"/></svg>
+      <input type="search" id="startQ" data-ac="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" placeholder="City, address, or station…" data-i18n-ph="searchPhAddr" data-i18n-aria="tabSearch" aria-label="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    </form>
+    <p class="st-typeq" data-i18n="typeQ">What drives your car?</p><div id="st-type" class="type-cards small"></div>
+    <div class="st-big">
+      <button type="button" data-on-click="startGo('nearby')"><svg class="ic"><use href="#i-locate"/></svg><span data-i18n="startNearby">Nearby</span></button>
+      <button type="button" data-on-click="startGo('route')"><svg class="ic"><use href="#i-route"/></svg><span data-i18n="routeTab">Route</span></button>
+      <button type="button" data-on-click="startGo('favs')"><svg class="ic"><use href="#i-star"/></svg><span data-i18n="saved">Saved</span></button>
+    </div>
+    <button class="st-skip" type="button" data-on-click="closeStart()" data-i18n="startSkip">Skip</button>
+  </div>
+</div>
+
+<!-- Trust / source-grade explainer (reopenable from My car and the legend) -->
+<div id="trust-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="trust-title" data-on-click="if(event.target===this)closeTrust()">
+  <div class="trust-card">
+    <img class="trust-logo" src="logo.svg" alt="EuroFuelPrices" height="34">
+    <div class="trust-title" id="trust-title" data-i18n="trustTitle">How we grade sources</div>
+    <p class="trust-intro" data-i18n="trustIntro">Every price shows where it came from and how old it is. We grade each country’s data source so you know how much to trust it:</p>
+    <div class="trust-row"><span class="gb gA">A</span><span data-i18n="grade_A">Official feed · stations must report price changes</span></div>
+    <div class="trust-row"><span class="gb gB">B</span><span data-i18n="grade_B">Official feed · periodic / regulated prices</span></div>
+    <div class="trust-row"><span class="gb gC">C</span><span data-i18n="grade_C">Third-party data · price time unknown</span></div>
+    <div class="trust-row"><span class="gb gD">D</span><span data-i18n="grade_D">Community-reported prices</span></div>
+    <div class="trust-row"><span class="gb gL">L</span><span data-i18n="grade_L">Location only</span></div>
+    <p class="trust-intro fx-src"></p>
+    <a class="trust-more" href="about.html"><span data-i18n="fullMethod">Full methodology</span> <svg class="ic sm"><use href="#i-chev-r"/></svg></a>
+    <button class="trust-dismiss" type="button" data-on-click="closeTrust()"><span data-i18n="trustDismiss">Got it</span></button>
+  </div>
+</div>
+
+<!-- Desktop brand bar (hidden below 1000 px) -->
+<div id="brandbar">
+  <a href="./"><img src="logo.svg" alt="EuroFuelPrices"></a>
+  <div class="bb-links"><a href="about.html" data-i18n="bbAbout">About</a><a href="about.html#sources" data-i18n="bbSources">Sources</a><a href="privacy.html">Privacy</a><a href="https://www.facebook.com/eurofuelprices" target="_blank" rel="me noopener">Facebook</a></div>
+</div>
+
+<!-- Tab bar: Map | List | Route | Trip | My car -->
+<nav id="tabbar" aria-label="Main">
+  <button class="tb on" id="tb-map" type="button" data-on-click="goTab('map')"><svg class="ic"><use href="#i-map"/></svg><span class="tb-lbl" data-i18n="tabMap">Map</span></button>
+  <button class="tb" id="tb-stations" type="button" data-on-click="goTab('stations')"><svg class="ic"><use href="#i-list"/></svg><span class="tb-lbl" id="tb-list-lbl" data-i18n="tabList">List</span></button>
+  <button class="tb" id="tb-route" type="button" data-on-click="goTab('route')"><svg class="ic"><use href="#i-route"/></svg><span class="tb-lbl" data-i18n="routeTab">Route</span></button>
+  <button class="tb" id="tb-compare" type="button" data-on-click="goTab('compare')"><svg class="ic"><use href="#i-calc"/></svg><span class="tb-lbl" data-i18n="tabTrip">Trip</span></button>
+  <button class="tb" id="tb-charge" type="button" data-on-click="goTab('charge')"><svg class="ic"><use href="#i-plug"/></svg><span class="tb-lbl" data-i18n="tabCharge">Charge</span></button>
+  <button class="tb" id="tb-car" type="button" data-on-click="goTab('car')"><svg class="ic"><use href="#i-car"/></svg><span class="tb-lbl" data-i18n="tabCar">My car</span></button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Navigation app chooser -->
+<div id="nav-overlay" class="trust-overlay" role="dialog" aria-modal="true" aria-labelledby="nav-title" data-on-click="if(event.target===this)closeNav()">
+  <div class="trust-card">
+    <div class="trust-title" id="nav-title" data-i18n="navTitle">Navigate with</div>
+    <div class="nav-sub" id="nav-sub"></div>
+    <div id="nav-list"></div>
+    <label class="nav-rem"><input type="checkbox" id="nav-rem"> <span data-i18n="navRemember">Use this app next time</span></label>
+    <button class="btn-line" type="button" style="margin-top:14px" data-on-click="closeNav()"><span data-i18n="cancel">Cancel</span></button>
+  </div>
+</div>
+
+<!-- Backdrop -->
+<div id="bd" data-on-click="closePanel()"></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js?v=31908823da"></script>
+</body>
+</html>
