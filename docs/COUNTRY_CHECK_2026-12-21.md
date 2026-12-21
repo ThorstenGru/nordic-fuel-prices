@@ -51,3 +51,12 @@ Live-Daten von eurofuelprices.com. Median je Land in EUR/l (Oktan 95 oder unbeka
 | XK | C | 638 (0) | 0 % | - | - | - | - | - | - | Lücke | 638 Stationen, keine Preise |
 
 Benzin 98: In vielen ANWB-Ländern (BE, CH, CY, DE, ES, LU, MT, LV …) liegt 98 an etwa 35–40 % der Stationen unter 95; die Pipeline markiert diese Preise als unplausibel (z. B. BE 626 von 2166, DE 1686 von 4647).
+
+## Gegenproben für die Reiseländer (2026-12-21)
+
+| Land | Unabhängige Quelle | Ergebnis |
+|---|---|---|
+| NL | CBS "Pompprijzen motorbrandstoffen per dag" (80416NED, gewichteter Landesdurchschnitt aus Transaktionen, 14.12.): Euro95 2,082 €, Diesel 2,048 € | ANWB-Median 2,109 / 2,069 € = +1,3 % / +1,0 %: Landesniveau passt. Stationsgenaue Preise nicht gegengeprüft (keine offene Stationsquelle). |
+| CH | TCS "Entwicklung des durchschnittlichen Benzinpreises" (Meldungen der App-Nutzer, 17.12.): Bleifrei 95 1,76 CHF, 98 1,87, Diesel 2,12 | ANWB-Median 95 = 1,865 CHF (+6 %), Diesel ca. 2,20 CHF (+3,6 %). Eher etwas zu hoch; TCS ist selbst nur ein Crowd-Durchschnitt. Keine offene Stationsquelle. |
+| BE | FPS Economy / Statbel, amtlicher Höchstpreis (95: 1,777, 98: 1,844, Diesel B7: 2,11 €) | 43–49 % der ANWB-Preise lagen darüber; jetzt nur noch ANWB-Preise im Rahmen Höchstpreis −0,20 bis Höchstpreis, Rest = Höchstpreis (`regulated_max`). |
+| LU | Ministerium, amtlicher Höchstpreis (95: 1,558, 98: 1,677, Diesel 1,745 €) | ANWB-Preise streuten ±25 ct um den Höchstpreis; jetzt nur noch der Höchstpreis. |
