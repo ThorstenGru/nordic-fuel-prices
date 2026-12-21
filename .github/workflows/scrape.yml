@@ -73,6 +73,7 @@ jobs:
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/cf_state.json -o data/cf_state.json || rm -f data/cf_state.json
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/de_tk_state.json -o data/de_tk_state.json || rm -f data/de_tk_state.json
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/at_accuracy.json -o data/at_accuracy.json || rm -f data/at_accuracy.json
+          curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/wob_history.json -o data/wob_history.json || rm -f data/wob_history.json   # the Swedish petrol stop-gap reads it
 
       - name: Run scrapers
         env:

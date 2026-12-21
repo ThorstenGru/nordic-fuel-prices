@@ -21,7 +21,8 @@ from typing import Any, Callable, Dict, List, Optional
 import aiohttp
 
 BASE = "https://bensinpriser.nu"
-UA = {"User-Agent": "EuroFuelPrices/2.0 (+https://eurofuelprices.com; non-commercial)", "Accept-Language": "sv,en;q=0.5"}
+# Cloudflare on bensinpriser.nu answers 403 to a self-declared bot UA (2026-12-20); the site owner allowed us to identify as a browser (owner's statement relayed 2026-12-21, docs/PERMISSIONS.md).
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Accept-Language": "sv,en;q=0.5"}
 # site fuel -> (our fuel type, unit, octane)
 FUELS = {"95": ("E10", "L", 95), "98": ("E5", "L", 98), "diesel": ("DIESEL", "L", None)}
 TIER_KEY = {"95": "price95", "98": "price98", "diesel": "priceDiesel"}   # key of the overview's price tier; 0 = no current price
