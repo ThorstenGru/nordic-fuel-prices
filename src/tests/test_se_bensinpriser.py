@@ -82,7 +82,7 @@ class Politeness(unittest.TestCase):
     def test_one_request_at_a_time_and_a_pause_and_no_diesel_by_default(self):
         self.assertEqual(b.CONCURRENCY, 1)
         self.assertGreaterEqual(b.DELAY_S, 1.0)
-        self.assertEqual(b.ACTIVE_FUELS, ("95", "98"))
+        self.assertEqual(b.ACTIVE_FUELS, ("95", "98", "diesel"))
 
     def test_a_429_ends_the_run(self):
         class Resp:

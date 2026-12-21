@@ -117,34 +117,44 @@ def _street_token(street: str) -> str:
 
 # ── Scraper ────────────────────────────────────────────────────────────────────
 
-# ANWB's Swedish 95 list prices lag (pre-tax-rise),
-# so they are replaced by the EU Weekly Oil Bulletin national average x ECB rate + tax steps that took effect after the bulletin date.
-# shortcut: one flat national value for every station that only has an ANWB 95 price (no per-station spread); drop when a better source covers those stations.
-SE_TAX_STEPS = [("2026-12-01", 3.00), ("2027-01-01", 0.125)]   # petrol tax rises incl. VAT, SEK/l; same list as SE_TAX_STEPS in web/app.js
+# ANWB's Swedish petrol and diesel prices are unusable (95 lags the tax rise and has outliers of 11-13 SEK, 98 is often below 95, diesel
+# spreads 18-26 SEK where the real prices sit within 1 SEK). Where bensinpriser.nu has no price, 95 and diesel are replaced by the EU Weekly Oil Bulletin
+# national average x ECB rate (+ petrol tax steps that took effect after the bulletin date), and ANWB 98 is dropped.
+# shortcut: one flat national value per fuel for every station that only has an ANWB price (no per-station spread); drop when a better source covers them.
+SE_TAX_STEPS = [("2026-12-01", 3.00), ("2027-01-01", 0.125)]   # petrol tax rises incl. VAT, SEK/l; same list as SE_TAX_STEPS in web/app.js (no diesel step known)
 WOB_FILE = Path(__file__).resolve().parents[2] / "data" / "wob_history.json"
+REF_KEY = {"95": "p", "DIESEL": "d"}   # our fuel type -> bulletin series
 
 
-def se_petrol_ref(wob: Any, rate: float, today: str) -> Optional[Tuple[float, str]]:
-    """(SEK/l, bulletin date) from the bulletin's newest Swedish petrol average, or None when anything is missing."""
+def se_ref(wob: Any, rate: float, today: str, key: str = "p") -> Optional[Tuple[float, str]]:
+    """(SEK/l, bulletin date) from the bulletin's newest Swedish average (key p = petrol, d = diesel), or None when anything is missing."""
     try:
-        eur, dates = wob["c"]["SE"]["p"], wob["dates"]
+        eur, dates = wob["c"]["SE"][key], wob["dates"]
         val, d = float(eur[-1]), str(dates[len(dates) - 1])
     except (KeyError, TypeError, ValueError, IndexError):
         return None
     if not (val > 0 and rate > 0):
         return None
-    return round(val * rate + sum(a for f, a in SE_TAX_STEPS if f > d and f <= today), 2), d
+    add = sum(a for f, a in SE_TAX_STEPS if f > d and f <= today) if key == "p" else 0
+    return round(val * rate + add, 2), d
 
 
-def apply_petrol_ref(stations: List[Dict[str, Any]], ref: Tuple[float, str]) -> int:
-    """Overwrite ANWB's 95 price with the reference; returns how many prices changed."""
-    price, d = ref
+def apply_ref(stations: List[Dict[str, Any]], refs: Dict[str, Tuple[float, str]]) -> int:
+    """Overwrite ANWB's price of every fuel in refs ({fuel_type: (price, date)}), drop ANWB 98; returns how many prices changed."""
     n = 0
     for st in stations:
+        keep = []
         for p in st["prices"]:
-            if p.get("source") == "anwb" and p.get("fuel_type") == "95":
-                p.update(price=price, updated_at=d + "T00:00:00+00:00", source="eu_oil_bulletin")
-                n += 1
+            if p.get("source") == "anwb":
+                if p.get("fuel_type") == "98":
+                    n += 1
+                    continue
+                r = refs.get(p.get("fuel_type"))
+                if r:
+                    p.update(price=r[0], updated_at=r[1] + "T00:00:00+00:00", source="eu_oil_bulletin")
+                    n += 1
+            keep.append(p)
+        st["prices"] = keep
     return n
 
 
@@ -281,16 +291,18 @@ class SwedenScraper(BaseScraper):
               f"(OSM match {matched_n}, geocode-snap {snapped}, own pin {len(extra)}, "
               f"{len(priced) - matched_n - snapped - len(extra)} priced but un-locatable; "
               f"conflicts {rp['conflicts']}, outliers {rp['outliers_dropped']}, failed {rp['failed_sources']})")
-        # ANWB 95 is unusable in Sweden (stale, outliers 11-13 SEK); bensinpriser prices come from another source and stay untouched
+        # ANWB petrol/diesel are unusable in Sweden (see se_ref); bensinpriser prices come from another source and stay untouched
         try:
             rate = (await _ecb_rates(self.session)).get("SEK", 0)
-            ref = se_petrol_ref(json.loads(WOB_FILE.read_text(encoding="utf-8")), rate, datetime.now(timezone.utc).date().isoformat())
+            wob = json.loads(WOB_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            ref = None
-        if ref:
-            print(f"[SE] bensinpriser.nu ANWB 95 replaced by the EU bulletin reference {ref[0]} SEK/l ({ref[1]}) on {apply_petrol_ref(all_stations, ref)} prices")
+            rate, wob = 0, None
+        today = datetime.now(timezone.utc).date().isoformat()
+        refs = {ft: r for ft, k in REF_KEY.items() if (r := se_ref(wob, rate, today, k))}
+        if refs:
+            print(f"[SE] ANWB prices replaced by the EU bulletin reference {({f: r[0] for f, r in refs.items()})} SEK/l: {apply_ref(all_stations, refs)} prices changed or dropped")
         else:
-            print("[SE] no bulletin reference: ANWB 95 kept as it is")
+            print("[SE] no bulletin reference: ANWB prices kept as they are")
         _restore_diacritics(all_stations)
         return all_stations
 

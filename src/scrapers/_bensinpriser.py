@@ -29,7 +29,7 @@ TIER_KEY = {"95": "price95", "98": "price98", "diesel": "priceDiesel"}   # key o
 MAX_PAGES = 8            # the biggest commune has 26 priced stations (2 pages); the cap only stops a runaway loop
 DELAY_S = 1.0            # pause before every request
 CONCURRENCY = 1          # one request at a time: with three at once the site answered 429 (too many requests)
-ACTIVE_FUELS = ("95", "98")   # 98 adds about 16 communes (the only Swedish 98 source: ANWB 98 is hidden by the guard); diesel stays with ANWB, whose diesel list prices follow the chains (95 is the one that lagged); add "diesel" to read it here too
+ACTIVE_FUELS = ("95", "98", "diesel")   # 98 adds about 16 communes; diesel (about 450 stations, ~100 more requests) replaced ANWB, whose diesel list prices spread 18-26 SEK where the real ones sit within 1 SEK
 MAX_AGE = timedelta(days=3)   # the site's own rule: a price is current for at most 3 days
 PRICE_MIN, PRICE_MAX = 8.0, 45.0   # SEK per litre, plausibility band
 
