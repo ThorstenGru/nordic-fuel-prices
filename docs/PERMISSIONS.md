@@ -21,3 +21,4 @@ Status of the right to reuse each source. "Granted" is the EuroFuelPrices owner'
 | data.economie.gouv.fr | FR | Official / open | Licence Ouverte 2.0, attribution |
 | Other official government feeds (ES, PT, AT, SI, HR, LU, ...) | | Official / open | Per-country terms in `REGULATORY_REPORTING.md`; not individually confirmed in writing |
 | OpenStreetMap (Overpass) | locations | Open | ODbL, attribution |
+| FPS Economy / Statbel "official rate for petroleum products" (open data CSV) | BE | Belgian open data, public CSV, robots.txt allows; attribution "FPS Economy / Statbel" | Belgian legal maximum pump prices, 1 request per run, honest user agent; used in `src/scrapers/belgium.py` (2026-12-21) |

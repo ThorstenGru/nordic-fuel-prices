@@ -2,8 +2,8 @@
 
 Luxembourg fixes ONE maximum retail price per fuel for the whole country. That is a LEGAL MAXIMUM, NOT a
 price observed at a station (stations may sell below it). It only fills price buckets (95, 98, diesel)
-for which ANWB has no price; the merge engine flags them basis='regulated_max' and never overrides an
-ANWB station price.
+for which ANWB has no price; the merge engine flags them basis='regulated_max'. Since 2026-12-21 ANWB's own LU prices are
+not used at all (they scatter +-25 ct around the maximum): ANWB only supplies the station list, see fetch_stations.
 
 Source: STATEC/LUSTAT SDMX API (open data, CC0, also listed on data.public.lu), series
 DSD_PRIX_ESSENCE@DF_E5301 (SP95, SP98) and @DF_E5302 (DIE): "Maxima motor petrol/diesel prices", EUR/L,
