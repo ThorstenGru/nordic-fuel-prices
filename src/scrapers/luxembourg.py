@@ -74,6 +74,10 @@ def validate_cap(series: Dict[tuple, Any], today=None) -> Optional[str]:
     return None
 
 
+def strip_prices(stations: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [{**s, "prices": []} for s in stations]
+
+
 class LuxembourgScraper(ANWBScraper):
     COUNTRY    = "LU"
     ISO3       = "LUX"
@@ -135,7 +139,9 @@ class LuxembourgScraper(ANWBScraper):
             cap = None
         if not cap or not anwb:
             return anwb
-        results = [SourceResult("anwb", "ANWB", anwb, 9, "aggregator", self.CURRENCY),
+        # ANWB's Luxembourg prices scatter +-25 ct around the legal maximum (half are above it, none within 6 ct, 2026-12-21 audit), while real
+        # prices sit a few cents under it: keep ANWB for the station list only and let the legal maximum fill every price (flagged regulated_max).
+        results = [SourceResult("anwb", "ANWB (stations only, prices unusable)", strip_prices(anwb), 9, "aggregator", self.CURRENCY),
                    self.build_cap_result(anwb, cap)]
         merged, report = merge_sources(results, MergeConfig(country="LU"))
         self.merge_report = report
