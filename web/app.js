@@ -5367,6 +5367,8 @@ function minOfTrusted(s, f) {
 //  · any price more than 20 % below the country's median for that fuel: stations don't differ that much, so it is a typo or a special
 //    pump (agricultural diesel, a crowd entry), not what a driver will pay.
 const FRESH_H = 36, MEDIAN_FLOOR = 0.80, MIN_DATED = 20, DATED_SHARE = 0.15;
+// MTS-K (Germany's official feed) gives no price time, but it is the reference the undated ANWB lows are judged against.
+const isVerified = p => p.source === 'tankerkoenig' || isFresh(p);
 function isFresh(p) { if (!p.updated_at) return false; const h = (Date.now() - tsDate(p.updated_at)) / 3600000; return h >= -1 && h <= FRESH_H; }
 const _dm = {};
 function priceStats(cc, key) {
@@ -5375,7 +5377,7 @@ function priceStats(cc, key) {
   const all = [], dated = [];
   for (const s of (data[cc] || [])) for (const p of (s.prices || [])) {
     if (!(p.price > 0) || p.plausible === false || p.basis === 'regulated_max' || fuelKeyOf(p) !== key) continue;
-    all.push(p.price); if (isFresh(p)) dated.push(p.price);
+    all.push(p.price); if (isVerified(p)) dated.push(p.price);
   }
   let r = null;
   if (all.length >= MIN_DATED) {
@@ -5394,7 +5396,7 @@ function suspectWhy0(cc, p) {
   const st = priceStats(cc, fuelKeyOf(p));
   if (!st) return '';
   if (p.price < st.med * MEDIAN_FLOOR) return 'low';
-  return (!isFresh(p) && st.dp05 != null && st.dn >= st.n * DATED_SHARE && p.price < st.dp05 * 0.98) ? 'low' : '';
+  return (!isVerified(p) && st.dp05 != null && st.dn >= st.n * DATED_SHARE && p.price < st.dp05 * 0.98) ? 'low' : '';
 }
 const suspectLow = (cc, p) => !!suspectWhy(cc, p);
 const suspectMsg = (cc, p) => suspectWhy(cc, p) ? t('suspectNote') : '';
