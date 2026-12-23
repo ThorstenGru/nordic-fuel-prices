@@ -108,7 +108,9 @@ Plan a route (A -> B, optional via points) and list the cheapest pumps *along* i
 
 ### ROADMAP (owner, 2026-11-11) - Price-drop alerts
 
-Decided: stays on the roadmap, not built yet. Plan when picked up: phase 1 = Telegram channel per country plus RSS/Atom feed per town (no personal data, no server; a drop of >= 3 cents in a town's cheapest price vs its 7-day median, grade A/B data only, never grade D); phase 2 = web push through `sw.js` and a Cloudflare Worker with KV (iPhone needs the site on the Home Screen).
+Update 2026-12-23 (owner): no Telegram; alerts and outreach go through Facebook and Meta's own tools only. The Telegram bot (commit 841c6bc) was removed before it ever had users.
+
+Decided: stays on the roadmap, not built yet. Earlier plan: phase 1 = RSS/Atom feed per town (no personal data, no server; a drop of >= 3 cents in a town's cheapest price vs its 7-day median, grade A/B data only, never grade D); phase 2 = web push through `sw.js` and a Cloudflare Worker with KV (iPhone needs the site on the Home Screen).
 
 ### ROADMAP (owner, 2026-11-11) - Town-page ideas from fuel-prices.eu, not yet built
 

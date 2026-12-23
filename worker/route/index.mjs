@@ -1,7 +1,6 @@
 // Routing proxy for eurofuelprices.com, served at eurofuelprices.com/api/route (Worker Route on the zone).
 // Why: one place to cache, validate and (later) swap the routing provider; the browser never talks to the router directly.
 // Privacy: coordinates are rounded to ~100 m and never logged (no console.log of the request, no analytics binding).
-import { safeEq, webhook, jobApi } from './tg.mjs';             // Telegram price-alert bot (Belgium)
 const UPSTREAM = 'https://valhalla1.openstreetmap.de/route';   // FOSSGIS public Valhalla: ferries included. Swap provider here only.
 const SITE = /^https:\/\/(www\.)?eurofuelprices\.com(\/|$)/;
 const EUROPE = { la: [27, 72], lo: [-32, 45] };                  // rough bounding box; everything outside is refused
@@ -85,6 +84,10 @@ export async function tally(req, env, now = Date.now()) {
 
 // Read-only export of the counters for the weekly usage report (GET /api/stats?days=N, header Authorization: Bearer <STATS_TOKEN>, a Worker secret).
 // Nothing personal is in these tables, but the endpoint is closed anyway so that nobody can hammer the database.
+async function safeEq(a, b) {   // compare SHA-256 digests: constant length, so no early return on a length mismatch
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
 export async function stats(req, env, now = Date.now()) {
   const tok = env.STATS_TOKEN || '';
   if (!tok || !(await safeEq(req.headers.get('Authorization') || '', 'Bearer ' + tok))) return json({ error: 'auth' }, 401);
@@ -131,9 +134,6 @@ async function openData(req) {
 export default {
   async fetch(req, env, ctx) {
     if (new URL(req.url).pathname.startsWith('/open-data/')) return openData(req);
-    const tgPath = new URL(req.url).pathname;
-    if (tgPath === '/api/tg') return webhook(req, env);                                  // Telegram: authenticated by its own secret header, not by Origin
-    if (tgPath.startsWith('/api/tg/')) return (await overLimit(req, Date.now(), 10, 'tg')) ? json({ error: 'rate' }, 429, { 'retry-after': '60' }) : jobApi(req, env, tgPath);
     if (new URL(req.url).pathname.startsWith('/api/stats')) {
       if (req.method !== 'GET') return json({ error: 'method' }, 405);
       return (await overLimit(req, Date.now(), 10, 'st')) ? json({ error: 'rate' }, 429, { 'retry-after': '60' }) : stats(req, env);   // throttle before the token check: guessing is capped per visitor and minute
