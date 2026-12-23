@@ -55,6 +55,27 @@ class Posts(unittest.TestCase):
         text, fmt = fb.compose("Ask.", "https://x/", "", "local-ask", [], today)
         self.assertFalse(any(a in text for a in fb.TOWN_ASKS))                  # the ask itself is not asked twice
 
+    def test_belgian_price_drop(self):
+        import tempfile
+        today = date(2026, 12, 23)
+        ago = lambda n: (today - timedelta(days=n)).isoformat()
+        def ask(week, prev, now, used=(), fuel="diesel"):
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, "h.csv")
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(f"date,country,fuel,median_eur_per_litre\n{ago(7)},BE,{fuel},{week}\n{ago(7)},NL,{fuel},9\n{ago(1)},BE,{fuel},{prev}\n{ago(0)},BE,{fuel},{now}\n")
+                return fb.be_drop(fb.medians(doc([("BE", fuel, now, 3100, "C")])), today, list(used), p)
+        text = ask(2.02, 1.96, 1.953)
+        for part in ("Diesel: 1,95 € per liter, 7 cent minder", "Diesel : 1,95 € le litre, 7 centimes de moins", "3100", "ANWB", "“Gent, België”", "« Liège, Belgique »"):
+            self.assertIn(part, text)
+        self.assertNotIn("95:", text.replace("1,95", ""))                              # petrol did not drop: not mentioned
+        self.assertNotIn("http", text)
+        self.assertIsNone(ask(1.98, 1.96, 1.953))                                         # under 3 cents
+        self.assertIsNone(ask(1.70, 1.70, 1.65, fuel="p95"))                              # one odd day is no drop
+        self.assertIsNone(ask(1.70, 1.65, 1.70, fuel="p95"))                              # and gone again
+        self.assertIsNone(ask(2.02, 1.96, 1.953, [{"date": ago(6), "format": "price-drop"}]))      # once a week
+        self.assertTrue(ask(2.02, 1.96, 1.953, [{"date": ago(7), "format": "price-drop"}]))
+
     def test_pick_skips_recent_keys(self):
         used = [{"date": "2026-11-10", "key": "a"}, {"date": "2026-10-01", "key": "b"}]
         self.assertEqual(fb.pick(["a", "b", "c"], used, date(2026, 11, 11)), "b")   # a is recent, b is old

@@ -9,6 +9,7 @@ Rules baked in: one post a day (the log in docs/facebook/post_log.csv is checked
 no engagement bait ("like/share"), figures are always "median station price", the data grade is mentioned when it is not A/B,
 a pair/country is not repeated within 14 days. Weekday plan: Mon Nordic ranking (odd weeks) or advice for one town (even weeks), Tue border pair, Wed price quiz, Thu feature tip,
 Fri local spotlight (cheapest within 10 km of a town), Sat "comment your town", Sun feature tip.
+A price drop in Belgium (be_drop, Dutch + French) takes the place of that day's post: at most once a week, never instead of an advice post.
 """
 import csv
 import json
@@ -218,6 +219,37 @@ def week_news(m, today, path):
     return text, f"{cc}-{fuel}-{today.isoformat()}"
 
 
+DROP_MIN, DROP_EVERY = 0.03, 7      # EUR per litre against a week ago; at most one price-drop post in this many days
+BE_TEXT = (("In België is tanken goedkoper geworden", "Euro 95", "Diesel", "{f}: {p} € per liter, {c} cent minder dan een week geleden", "Mediaanprijs van {n} tankstations, bron ANWB, indicatief.",
+            "Waar tank je? Reageer met je gemeente, bijvoorbeeld “Gent, België”, en we antwoorden met de goedkoopste tankstations binnen 10 km."),
+           ("Faire le plein en Belgique coûte moins cher", "Sans plomb 95", "Diesel", "{f} : {p} € le litre, {c} centimes de moins qu’il y a une semaine", "Prix médian de {n} stations, source ANWB, à titre indicatif.",
+            "Où faites-vous le plein ? Commentez votre commune, par exemple « Liège, Belgique », et nous répondons avec les stations les moins chères dans un rayon de 10 km."))
+
+
+def be_drop(m, today, used, path):
+    """Dutch + French post text when fuel in Belgium is at least DROP_MIN cheaper than a week ago, else None.
+    The previous reading (at most 3 days old) must show the drop too: single days jump by 5 cents and back."""
+    if any(r.get("format") == "price-drop" and (today - date.fromisoformat(r["date"])).days < DROP_EVERY for r in used) or not path or not Path(path).exists():
+        return None
+    hist = {}
+    for r in csv.DictReader(Path(path).open(encoding="utf-8")):
+        try:
+            if r["country"] == "BE":
+                hist.setdefault(r["fuel"], {})[(today - date.fromisoformat(r["date"])).days] = float(r["median_eur_per_litre"])
+        except (ValueError, KeyError):
+            continue
+    hits = []
+    for i, fuel in ((1, "p95"), (2, "diesel")):
+        h, now = hist.get(fuel, {}), m.get(("BE", fuel))
+        week, prev = next((h[d] for d in (7, 8, 6) if d in h), None), next((h[d] for d in (1, 2, 3) if d in h), None)
+        if now and week and prev and round(week - max(now[0], prev), 4) >= DROP_MIN:
+            hits.append((i, now[0], round((week - now[0]) * 100), now[1]))
+    if not hits:
+        return None
+    return "\n\n".join("\n".join([T[0] + ".", *(T[3].format(f=T[i], p=f"{p:.2f}".replace(".", ","), c=c) + "." for i, p, c, _ in hits),
+                                   T[4].format(n=f"{min(h[3] for h in hits)}"), T[5]]) for T in BE_TEXT)
+
+
 def grade_note(grades):
     g = set(grades)
     if "D" in g:
@@ -253,7 +285,7 @@ def pair_post(m, a, b, quiz=False, today=None):
 
 # Cadence (2026-11-16): 7 pieces a week instead of 11 - posts Mon, Wed, Fri, Sat; Reels Tue and Thu; the weekly video on Sunday.
 POST_DAYS = (0, 2, 4, 5)
-FORCE_WD = {"ranking": 0, "border-pair": 1, "quiz": 2, "feature": 3, "spotlight": 4, "local-ask": 5, "de-ranking": 0, "de-local-ask": 5}   # a forced format uses that weekday's recipe
+FORCE_WD = {"ranking": 0, "border-pair": 1, "quiz": 2, "feature": 3, "spotlight": 4, "local-ask": 5, "de-ranking": 0, "de-local-ask": 5, "price-drop": 2}   # a forced format uses that weekday's recipe
 
 
 def build(today: date, out: Path, audience=None, download=True, force=None, nolink=False):
@@ -282,12 +314,17 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         import fb_local
         adv = fb_local.advice_post(fetch, used, today)          # one recommendation where official prices exist (fb_local.ADVICE_CC)
         wd = 4 if adv else wd
+    drop = be_drop(m, today, used, HIST) if force == "price-drop" or (not force and not adv) else None      # never in place of an advice post
+    if force == "price-drop" and not drop:
+        return {"skip": "no price drop in Belgium"}
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None
     force_de = bool(force and force.startswith("de-"))   # one-off German post, whatever the ISO week
     lang = None
     nordic = [c for c in ("SE", "DK", "NO") if (c, "p95") in m]
-    if wd == 0 and not force_de and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
+    if drop:
+        result = (drop, f"{SITE}/og-image.png", "price-drop", f"be-{today.isoformat()}", SITE, "")
+    elif wd == 0 and not force_de and today.isocalendar()[1] % 2 and len(nordic) == 3:   # Swedish Nordic ranking on odd ISO weeks
         v = {c: m[(c, "p95")][0] for c in nordic}
         result = (f"Bensin 95 i Norden idag: Sverige {v['SE']:.2f} €/l, Danmark {v['DK']:.2f} €, Norge {v['NO']:.2f} € "
                   f"(medianpris per mack{SV_NOTE if m[('SE', 'p95')][2] == 'D' else ''}). {rotate(SV_RANKING_ASKS, today)}",
@@ -350,7 +387,7 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
     if not result:
         return {"skip": "not enough data for today's format"}
     body, img_url, fmt, key, url, label = result
-    text, logged = compose(body, url, label, fmt, used, today, allow_link=not nolink, lang=lang)
+    text, logged = (body, fmt) if drop else compose(body, url, label, fmt, used, today, allow_link=not nolink, lang=lang)      # the drop post has its own invitation in both languages
     res = {"text": text, "image_url": img_url, "format": logged, "key": key, "date": today.isoformat()}
     if download:                      # the browser route needs a local file; the Graph API route posts the public URL
         out.mkdir(parents=True, exist_ok=True)

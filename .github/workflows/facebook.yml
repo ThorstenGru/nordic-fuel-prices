@@ -18,7 +18,7 @@ on:
         type: boolean
         default: true
       post_format:
-        description: 'one-off format for mode post (ranking, border-pair, quiz, feature, spotlight, local-ask); empty = today''s plan'
+        description: 'one-off format for mode post (ranking, border-pair, quiz, feature, spotlight, local-ask, price-drop); empty = today''s plan'
         default: ''
       nolink:
         description: 'never print the link in the post'
