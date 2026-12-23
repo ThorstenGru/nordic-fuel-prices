@@ -97,4 +97,4 @@ Not reproduced: one CSP-blocked inline event handler in the console from an earl
 
 ## One recommendation (2026-12-23)
 
-Austria, Germany and France: the List sheet opens with one station (or "stay close") for the position, the town typed on the start screen, or a link `/?at=lat,lon&n=Town&f=DIESEL`. Official prices only (`recOfficial`, `recPick` in `web/app.js`; same rule in `tools/fb_local.py`, change both). Share on Facebook never carries the user position. Other countries keep the old card.
+Austria, Germany, France, Portugal and Italy: the List sheet opens with one station (or "stay close") for the position, the town typed on the start screen, or a link `/?at=lat,lon&n=Town&f=DIESEL`. Official prices only (`recOfficial`, `recPick` in `web/app.js`; same rule in `tools/fb_local.py`, change both). Share on Facebook never carries the user position. Other countries keep the old card.

@@ -33,6 +33,6 @@ Do not reply automatically. The report lists how many new comments there are; th
 (drafts can be prepared on request). Never delete or hide comments.
 
 ## Content rules (enforced by the script)
-One post per day; weekday plan Mon Nordic ranking (odd weeks) or advice for one town (even weeks), Tue border pair, Wed quiz, Thu feature tip, Fri advice for one town in AT, DE or FR (one station per fuel, detour included; official prices only), Sat "comment your town" (answered by the GitHub bot),
+One post per day; weekday plan Mon Nordic ranking (odd weeks) or advice for one town (even weeks), Tue border pair, Wed quiz, Thu feature tip, Fri advice for one town in AT, DE, FR, PT or IT (one station per fuel, detour included; official prices only), Sat "comment your town" (answered by the GitHub bot),
 Sun feature tip. Country medians with >= 300 priced stations are quoted (grade D too, marked as estimates), always as
 "median station price", with a note when the source is unofficial. No "like/share" bait. Pairs/features are not repeated within 14 days.

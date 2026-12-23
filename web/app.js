@@ -6801,13 +6801,15 @@ function nearGo() { if (_nearBest) doNav(_nearBest.id); }
 // the Nearby section sits at the top of the List sheet; the round locate button only centres the map and fills it
 // REC-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_recommend.js; tools/fb_local.py holds the same rule for Facebook)
 // One piece of advice: the station where filling up costs least once the drive there and back is paid for, or "stay close" when the gain is too small.
-const REC_MIN_SAVE = 2, REC_MIN_N = 3;      // EUR (all three launch countries use it); fewer checked prices than this is no basis for advice
-// Only prices a driver can rely on: Austria's and Germany's official feeds, France's official prices reported in the last 3 days.
+const REC_MIN_SAVE = 2, REC_MIN_N = 3;      // EUR (every advice country uses it); fewer checked prices than this is no basis for advice
+// Only prices a driver can rely on: Austria's and Germany's official feeds, official prices reported in the last 3 days (FR, PT) or 7 days (IT: stations must report every change and at least weekly).
 function recOfficial(cc, s, p, now) {
   const src = String(p.source || s.source || ''), h = iso => iso ? (now - Date.parse(iso)) / 3600000 : Infinity;
   if (cc === 'AT') return /^e-?control/i.test(src);
   if (cc === 'DE') return src === 'tankerkoenig' && h(p.checked_at) <= 12;
   if (cc === 'FR') return /economie\.gouv\.fr/.test(src) && h(p.updated_at) <= 72;
+  if (cc === 'PT') return src === 'dgeg.gov.pt' && h(p.updated_at) <= 72;
+  if (cc === 'IT') return src === 'mimit.gov.it' && h(p.updated_at) <= 168;
   return false;
 }
 // c: [{ s, p, km }] with km = one-way road distance. litres = the fill-up, burn = litres per km
@@ -6819,7 +6821,8 @@ function recPick(c, litres, burn) {
   return { drive, pick: drive ? best : near, near, save, cheaper: !drive && low.p.price < near.p.price ? low : null };
 }
 // REC-PURE-END
-const REC_CC = ['AT', 'DE', 'FR'];
+const REC_CC = ['AT', 'DE', 'FR', 'PT', 'IT'];
+const REC_FLOOR = { IT: 0.9 };                // share of the national median below which a price is a typo: Italian prices lie close together (PT has real discounters at 0.85)
 let recAt = null;                             // a town picked on the start screen or in a link; null = the user's own position
 const nearRef = () => recAt || (myLat != null ? { lat: myLat, lon: myLon } : null);
 function recPlace(lat, lon, name, open) { recAt = { lat, lon, name }; if (open) { goTab('stations'); setSheet('full'); $id('list-scroll').scrollTop = 0; } }
@@ -6830,11 +6833,11 @@ function recRender(cc, near) {
   recClear();
   const el = $id('rec-card'), key = fFuel || F95, now = Date.now();
   if (!el || !REC_CC.includes(cc) || !['P95', 'P98', 'DIESEL'].includes(key)) return false;
-  const c = [];
+  const c = [], low = (priceStats(cc, key)?.med || 0) * (REC_FLOOR[cc] || 0);
   for (const { s, km } of near) {
     if (s.country !== cc || memberOnly(s)) continue;
     let p = null;
-    for (const q of (s.prices || [])) if (inFuel(q, key) && q.price > 0 && q.plausible !== false && q.basis !== 'regulated_max' && recOfficial(cc, s, q, now) && !suspectLow(cc, q) && (!p || q.price < p.price)) p = q;
+    for (const q of (s.prices || [])) if (inFuel(q, key) && q.price > 0 && q.plausible !== false && q.basis !== 'regulated_max' && recOfficial(cc, s, q, now) && q.price >= low && !suspectLow(cc, q) && (!p || q.price < p.price)) p = q;
     if (p) c.push({ s, p, km: km * ROAD_FACTOR });
   }
   const r = recPick(c, tank, trip.cons / 100);

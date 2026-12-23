@@ -42,7 +42,8 @@ COUNTRY_WORDS.update({"deutschland": "DE", "österreich": "AT", "oesterreich": "
 NATIVE_WORDS = {
     "de": ["deutschland", "österreich", "oesterreich", "schweiz", "schweden", "dänemark", "norwegen", "finnland", "frankreich", "spanien", "italien", "polen", "niederlande", "belgien"],
     "sv": ["sverige"], "da": ["danmark"], "nb": ["norge", "noreg"], "fi": ["suomi"], "es": ["españa", "espana"], "nl": ["nederland", "belgië", "belgie"],
-    "fr": ["suisse", "belgique", "danemark"],
+    "it": ["italia"], "pt": ["portugal"],                  # "Portugal" and "France" are the same word in English: most people naming a town there are locals
+    "fr": ["france", "suisse", "belgique", "danemark"],
 }
 REPLY = {
     "en": dict(lead="Here are the cheapest stations within {km} km of {town}:", p95="Petrol 95", diesel="Diesel", ok="Prices as listed on our map; check at the pump.",
@@ -72,6 +73,12 @@ REPLY = {
     "nl": dict(lead="Dit zijn de goedkoopste tankstations binnen {km} km van {town}:", p95="Euro 95", diesel="Diesel", ok="Prijzen zoals op onze kaart; controleer bij de pomp.",
                est="Schattingen uit meldingen van gebruikers, geen officiële prijzen; controleer bij de pomp.", chain="* dezelfde prijs bij veel stations van deze keten, waarschijnlijk de lijstprijs.",
                more="Meer:", another="Een andere plaats? Reageer maar."),
+    "it": dict(lead="Ecco i distributori più economici entro {km} km da {town}:", p95="Benzina 95", diesel="Gasolio", ok="Prezzi come sulla nostra mappa; controlla alla pompa.",
+               est="Stime da segnalazioni degli utenti, non prezzi ufficiali; controlla alla pompa.", chain="* stesso prezzo in molti distributori di questa catena, probabilmente il prezzo di listino.",
+               more="Altro:", another="Un’altra città? Scrivila nei commenti."),
+    "pt": dict(lead="Estes são os postos mais baratos num raio de {km} km de {town}:", p95="Gasolina 95", diesel="Gasóleo", ok="Preços como no nosso mapa; confirme na bomba.",
+               est="Estimativas de utilizadores, não preços oficiais; confirme na bomba.", chain="* o mesmo preço em muitos postos desta cadeia, provavelmente o preço de tabela.",
+               more="Mais:", another="Outra localidade? Basta comentar."),
 }
 
 NO_TOWN = {   # the person named a town and a country we cover, but we have nothing to say about it
@@ -84,29 +91,40 @@ NO_TOWN = {   # the person named a town and a country we cover, but we have noth
     "fr": "Nous n’avons pas trouvé assez de prix récents pour cet endroit. Quelle grande ville est la plus proche ? Indiquez la ville et le pays.",
     "es": "No encontramos suficientes precios actuales para ese lugar. ¿Qué ciudad más grande queda más cerca? Comenta la ciudad y el país.",
     "nl": "We vonden niet genoeg actuele prijzen voor die plaats. Welke grotere plaats is het dichtstbij? Reageer met plaats en land.",
+    "it": "Non abbiamo trovato abbastanza prezzi aggiornati per questa località. Qual è la città più grande più vicina? Scrivi città e paese.",
+    "pt": "Não encontrámos preços atuais suficientes para essa localidade. Qual é a cidade maior mais próxima? Comente a cidade e o país.",
 }
 
 # One recommendation instead of a list, only where official prices exist. Same rule as recPick / recOfficial in web/app.js (REC-PURE): change both.
-ADVICE_CC = ("at", "de", "fr")
+ADVICE_CC = ("at", "de", "fr", "pt", "it")
+ADV_FLOOR = {"it": 0.9}       # else 0.8 of the national median; Italian prices lie close together, so 10 % below is a typo
 ADV_LITRES, ADV_BURN, ADV_ROAD, ADV_KM, ADV_MIN_SAVE, ADV_MIN_N = 50, 0.07, 1.3, 15, 2.0, 3
 ADVICE = {
     "en": dict(lead="Where to fill up from the centre of {town}:", go="{fuel}: fill up at {st}, {p}. That saves about {s} on {l} litres compared with the nearest station with an official price, detour included.",
                stay="{fuel}: stay close, {st}, {p}. Driving further isn't worth it.",
-               age={"de": " (read at most 12 hours ago)", "fr": " (at most 3 days old)"},
+               age={"de": " (read at most 12 hours ago)", "fr": " (at most 3 days old)", "pt": " (at most 3 days old)", "it": " (at most 7 days old)"},
                src="Official price data{age}; distances are estimates. Check the price at the pump.", here="Not in the centre? Check from where you are:"),
     "de": dict(lead="So tankst du ab Zentrum {town} am sinnvollsten:", go="{fuel}: Tanke bei {st}, {p}. Das spart etwa {s} auf {l} Liter gegenüber der nächsten Tankstelle mit amtlichem Preis, Umweg eingerechnet.",
                stay="{fuel}: Bleib in der Nähe, {st}, {p}. Weiterfahren lohnt sich nicht.",
-               age={"de": " (vor höchstens 12 Stunden abgerufen)", "fr": " (höchstens 3 Tage alt)"},
+               age={"de": " (vor höchstens 12 Stunden abgerufen)", "fr": " (höchstens 3 Tage alt)", "pt": " (höchstens 3 Tage alt)", "it": " (höchstens 7 Tage alt)"},
                src="Amtliche Preisdaten{age}; Entfernungen sind geschätzt. Bitte den Preis an der Zapfsäule prüfen.", here="Nicht im Zentrum? Von deinem Standort aus prüfen:"),
     "fr": dict(lead="Où faire le plein depuis le centre de {town} :", go="{fuel} : allez chez {st}, {p}. Vous économisez environ {s} sur {l} litres par rapport à la station la plus proche avec un prix officiel, détour compris.",
                stay="{fuel} : restez à proximité, {st}, {p}. Aller plus loin n’en vaut pas la peine.",
-               age={"de": " (relevées il y a 12 heures au plus)", "fr": " (3 jours au plus)"},
+               age={"de": " (relevées il y a 12 heures au plus)", "fr": " (3 jours au plus)", "pt": " (3 jours au plus)", "it": " (7 jours au plus)"},
                src="Données de prix officielles{age} ; distances estimées. Vérifiez le prix à la pompe.", here="Pas dans le centre ? Vérifiez depuis votre position :"),
+    "it": dict(lead="Dove conviene fare il pieno partendo dal centro di {town}:", go="{fuel}: fai il pieno da {st}, {p}. Risparmi circa {s} su {l} litri rispetto al distributore più vicino con prezzo ufficiale, deviazione inclusa.",
+               stay="{fuel}: resta vicino, {st}, {p}. Andare più lontano non conviene.",
+               age={"de": " (rilevati al massimo 12 ore fa)", "fr": " (al massimo di 3 giorni fa)", "pt": " (al massimo di 3 giorni fa)", "it": " (al massimo di 7 giorni fa)"},
+               src="Dati ufficiali sui prezzi{age}; distanze stimate. Controlla il prezzo alla pompa.", here="Non sei in centro? Controlla dalla tua posizione:"),
+    "pt": dict(lead="Onde compensa abastecer a partir do centro de {town}:", go="{fuel}: abasteça em {st}, {p}. Poupa cerca de {s} em {l} litros face ao posto mais próximo com preço oficial, desvio incluído.",
+               stay="{fuel}: fique por perto, {st}, {p}. Ir mais longe não compensa.",
+               age={"de": " (obtidos há 12 horas, no máximo)", "fr": " (com 3 dias, no máximo)", "pt": " (com 3 dias, no máximo)", "it": " (com 7 dias, no máximo)"},
+               src="Dados oficiais de preços{age}; distâncias estimadas. Confirme o preço na bomba.", here="Não está no centro? Veja a partir da sua localização:"),
 }
 
 
 def official(cc, s, p, now):
-    """True for a price a driver can rely on: Austria's and Germany's official feeds, France's official prices of the last 3 days."""
+    """True for a price a driver can rely on: Austria's and Germany's official feeds, official prices of the last 3 days (FR, PT) or 7 days (IT: every change and at least weekly must be reported)."""
     src = str(p.get("source") or s.get("source") or "")
 
     def hours(iso):
@@ -118,6 +136,10 @@ def official(cc, s, p, now):
         return src == "tankerkoenig" and hours(p.get("checked_at")) <= 12
     if cc == "fr":
         return "economie.gouv.fr" in src and hours(p.get("updated_at")) <= 72
+    if cc == "pt":
+        return src == "dgeg.gov.pt" and hours(p.get("updated_at")) <= 72
+    if cc == "it":
+        return src == "mimit.gov.it" and hours(p.get("updated_at")) <= 168
     return False
 
 
@@ -134,7 +156,7 @@ def advise(stations, cc, lat, lon, fuel, now=None):
             rows.append((min(ps), s))
     if not rows:
         return None
-    floor = 0.8 * statistics.median(p for p, _ in rows)      # far below the country's median = a typo or a special pump
+    floor = ADV_FLOOR.get(cc, 0.8) * statistics.median(p for p, _ in rows)      # far below the country's median = a typo or a special pump
     near = [(km(lat, lon, float(s["lat"]), float(s["lon"])), p, s) for p, s in rows if p >= floor]
     near = [(d * ADV_ROAD, p, s) for d, p, s in near if d <= ADV_KM]
     if len(near) < ADV_MIN_N:
@@ -157,7 +179,7 @@ def advice_text(cc, town, stations, lang, now=None):
         a = advise(stations, cc, town["lat"], town["lon"], fuel, now)
         if a:
             drive, s, price, save = a
-            st = ", ".join(x for x in sp.station_label(s) if x)
+            st = " ".join(", ".join(x for x in sp.station_label(s) if x).split())
             lines.append(A["go" if drive else "stay"].format(fuel=label, st=st, p=sp.money(price, cfg), s=f"{round(save)} €", l=ADV_LITRES))
     if not lines:
         return None

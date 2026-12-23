@@ -82,7 +82,13 @@ DE_LOCAL_ASK = ("Wo tankst du? Schreib deinen Ort (und das Land, z. B. “Hambur
 FR_TOWN_ASKS = ["Où faites-vous le plein ? Écrivez « ville, pays » (p. ex. « Lyon, France ») et nous vous répondons avec un conseil.",
                 "Vous prenez la route ? Écrivez la ville et le pays, nous vous dirons où faire le plein."]
 FR_CTA_NOLINK = "La carte en direct se trouve derrière le bouton du site web sur notre Page."
-TEXTS = {"sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK), "fr": (FR_TOWN_ASKS, FR_CTA_NOLINK)}
+IT_TOWN_ASKS = ["Dove fai il pieno? Scrivi “città, paese” (es. “Bologna, Italia”) e ti rispondiamo con un consiglio.",
+                "Ti metti in viaggio? Scrivi città e paese e ti diciamo dove conviene fare il pieno."]
+IT_CTA_NOLINK = "La mappa in tempo reale è dietro il pulsante del sito sulla nostra Pagina."
+PT_TOWN_ASKS = ["Onde abastece? Escreva “cidade, país” (ex.: “Braga, Portugal”) e respondemos com um conselho.",
+                "Vai viajar? Escreva a cidade e o país e dizemos onde compensa abastecer."]
+PT_CTA_NOLINK = "O mapa em direto está no botão do site na nossa Página."
+TEXTS = {"it": (IT_TOWN_ASKS, IT_CTA_NOLINK), "pt": (PT_TOWN_ASKS, PT_CTA_NOLINK), "sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK), "fr": (FR_TOWN_ASKS, FR_CTA_NOLINK)}
 SV_LOCAL_ASK = ("Var tankar du? Skriv din ort (och land, t.ex. “Malmö, Sverige”) så svarar vi med de billigaste bensin- och dieselmackarna "
                 "inom 10 km, enligt vår karta. Gratis, utan konto, utan reklam. Vi täcker Sverige, Norge, Danmark, Finland och större delen av Europa.")
 
@@ -269,7 +275,7 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
     adv = None
     if wd == 4 or (wd == 0 and not force and today.isocalendar()[1] % 2 == 0):   # even-week Mondays too: advice instead of a ranking (odd weeks stay Swedish: no official prices there)
         import fb_local
-        adv = fb_local.advice_post(fetch, used, today)          # one recommendation where official prices exist (AT, DE, FR)
+        adv = fb_local.advice_post(fetch, used, today)          # one recommendation where official prices exist (fb_local.ADVICE_CC)
         wd = 4 if adv else wd
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None

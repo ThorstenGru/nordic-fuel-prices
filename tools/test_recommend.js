@@ -18,5 +18,7 @@ eq(recOfficial('DE', { source: 'anwb.nl (ANWB POI API)' }, {}, now), false);
 eq(recOfficial('AT', { source: 'e-control.at' }, { updated_at: null }, now), true);
 eq(recOfficial('FR', { source: 'data.economie.gouv.fr' }, { updated_at: ago(24) }, now), true);
 eq(recOfficial('FR', { source: 'data.economie.gouv.fr' }, { updated_at: ago(100) }, now), false);
+eq(recOfficial('PT', { source: 'dgeg.gov.pt' }, { updated_at: ago(70) }, now), true); eq(recOfficial('PT', { source: 'dgeg.gov.pt' }, { updated_at: ago(80) }, now), false);
+eq(recOfficial('IT', { source: 'mimit.gov.it' }, { updated_at: ago(160) }, now), true); eq(recOfficial('IT', { source: 'mimit.gov.it' }, { updated_at: ago(170) }, now), false);
 eq(recOfficial('SE', { source: 'bensinpriser.nu' }, { updated_at: ago(1) }, now), false);
 console.log('recommendation tests ok');

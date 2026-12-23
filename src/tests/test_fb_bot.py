@@ -96,7 +96,25 @@ class Advice(unittest.TestCase):
         self.assertFalse(fb_local.official("de", {}, {"source": "tankerkoenig", "checked_at": ago(13)}, self.NOW))
         self.assertFalse(fb_local.official("de", {"source": "anwb.nl"}, {}, self.NOW))
         self.assertFalse(fb_local.official("fr", {"source": "data.economie.gouv.fr"}, {"updated_at": ago(100)}, self.NOW))
+        self.assertTrue(fb_local.official("it", {"source": "mimit.gov.it"}, {"updated_at": ago(160)}, self.NOW))
+        self.assertFalse(fb_local.official("it", {"source": "mimit.gov.it"}, {"updated_at": ago(170)}, self.NOW))
+        self.assertFalse(fb_local.official("pt", {"source": "dgeg.gov.pt"}, {"updated_at": ago(80)}, self.NOW))
         self.assertFalse(fb_local.official("se", {"source": "bensinpriser.nu"}, {"updated_at": ago(1)}, self.NOW))
+
+    def test_italian_typo_price_never_wins(self):
+        rows = self.at((0.2, 2.13), (1, 1.80), (3, 2.12), (4, 2.13), (5, 2.14))
+        for s in rows:
+            s["source"], s["prices"][0]["updated_at"] = "mimit.gov.it", "2026-12-22T08:00:00+00:00"
+        self.assertEqual(fb_local.advise(rows, "it", 48.3, 14.28, "DIESEL", self.NOW)[1]["id"], 0)
+
+    def test_every_advice_language_has_every_string(self):
+        for c in fb_local.ADVICE_CC:
+            lang = fb_local.sp.COUNTRIES[c]["lang"]
+            self.assertEqual(set(fb_local.ADVICE[lang]), set(fb_local.ADVICE["en"]))
+            self.assertIn(lang, fb_daily.TEXTS)
+            for a in fb_local.ADVICE.values():
+                self.assertTrue(c == "at" or c in a["age"])
+        self.assertEqual([fb_local.comment_lang(x) for x in ("Lyon, France", "Bologna, Italia", "Braga, Portugal")], ["fr", "it", "pt"])
 
     def test_reply_and_post_give_one_station_per_fuel_and_a_town_link(self):
         doc = json.dumps({"stations": self.at((-9, 1.95), (-1, 1.99), (0, 1.969), (1, 1.899), (9, 1.871))})
