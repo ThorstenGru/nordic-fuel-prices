@@ -7,7 +7,7 @@ and tested. Prints one JSON object: {"skip": "<reason>"} or {"text", "image", "f
 
 Rules baked in: one post a day (the log in docs/facebook/post_log.csv is checked), data older than 36 h -> skip,
 no engagement bait ("like/share"), figures are always "median station price", the data grade is mentioned when it is not A/B,
-a pair/country is not repeated within 14 days. Weekday plan: Mon ranking, Tue border pair, Wed price quiz, Thu feature tip,
+a pair/country is not repeated within 14 days. Weekday plan: Mon Nordic ranking (odd weeks) or advice for one town (even weeks), Tue border pair, Wed price quiz, Thu feature tip,
 Fri local spotlight (cheapest within 10 km of a town), Sat "comment your town", Sun feature tip.
 """
 import csv
@@ -79,7 +79,10 @@ DE_NAMES = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz", "PL":
 DE_NOTE = "; Medianpreise von heute, an einzelnen Tankstellen kann es abweichen"
 DE_LOCAL_ASK = ("Wo tankst du? Schreib deinen Ort (und das Land, z. B. “Hamburg, Deutschland”), dann antworten wir mit den günstigsten Benzin- und "
                 "Dieseltankstellen im Umkreis von 10 km, laut unserer Karte. Kostenlos, ohne Konto, ohne Werbung. Wir decken Deutschland, Österreich, die Schweiz und fast ganz Europa ab.")
-TEXTS = {"sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK)}
+FR_TOWN_ASKS = ["Où faites-vous le plein ? Écrivez « ville, pays » (p. ex. « Lyon, France ») et nous vous répondons avec un conseil.",
+                "Vous prenez la route ? Écrivez la ville et le pays, nous vous dirons où faire le plein."]
+FR_CTA_NOLINK = "La carte en direct se trouve derrière le bouton du site web sur notre Page."
+TEXTS = {"sv": (SV_TOWN_ASKS, SV_CTA_NOLINK), "de": (DE_TOWN_ASKS, DE_CTA_NOLINK), "fr": (FR_TOWN_ASKS, FR_CTA_NOLINK)}
 SV_LOCAL_ASK = ("Var tankar du? Skriv din ort (och land, t.ex. “Malmö, Sverige”) så svarar vi med de billigaste bensin- och dieselmackarna "
                 "inom 10 km, enligt vår karta. Gratis, utan konto, utan reklam. Vi täcker Sverige, Norge, Danmark, Finland och större delen av Europa.")
 
@@ -263,6 +266,11 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
         return {"skip": "no post planned today (Reel or weekly-video day)"}
     if not force and wd == 2 and today.isocalendar()[1] % 2:   # Wednesdays alternate quiz / feature tip
         wd = 3
+    adv = None
+    if wd == 4 or (wd == 0 and not force and today.isocalendar()[1] % 2 == 0):   # even-week Mondays too: advice instead of a ranking (odd weeks stay Swedish: no official prices there)
+        import fb_local
+        adv = fb_local.advice_post(fetch, used, today)          # one recommendation where official prices exist (AT, DE, FR)
+        wd = 4 if adv else wd
     pairs = [p for p in BORDER_PAIRS if pair_data(m, *p)]
     result = None
     force_de = bool(force and force.startswith("de-"))   # one-off German post, whatever the ISO week
@@ -289,9 +297,11 @@ def build(today: date, out: Path, audience=None, download=True, force=None, noli
                     f"(median station prices{note}). {rotate(RANKING_ASKS, today)}")
             result = (text, f"{SITE}/og/europe.png", "ranking", "europe", f"{SITE}/europe/", "Full ranking: ")
     elif wd == 4:   # local spotlight: cheapest within 10 km of a town (aggregate: rotating town or where followers are)
-        import fb_local
-        built = fb_local.spotlight(fetch, used, today, audience)
-        if built:
+        built = None if adv else fb_local.spotlight(fetch, used, today, audience)
+        if adv:
+            lang = adv[3]
+            result = (adv[0], f"{SITE}/og-image.png", "spotlight", adv[1], adv[2], fb_local.ADVICE[lang]["here"] + " ")
+        elif built:
             body, _, url = built[0].rpartition(" More: ")          # fb_local.local_text ends with "More: <town page>"
             result = (body or built[0], f"{SITE}/og-image.png", "spotlight", built[1], url if body else SITE, "More: ")
     elif wd == 5:   # opt-in: people comment their town, the bot replies with the cheapest nearby (Swedish odd weeks, German even weeks)

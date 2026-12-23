@@ -129,7 +129,7 @@ class TestSwedishTrack(unittest.TestCase):
                 for c, v, g in self.COUNTRIES for f in ("p95", "diesel")]
         doc = {"updated": "2999-01-01 00:00Z", "rows": rows}
         orig = fb.fetch
-        fb.fetch = lambda url, dest=None, timeout=30: json.dumps(doc).encode()
+        fb.fetch = lambda url, dest=None, timeout=30: json.dumps(doc).encode() if url.endswith('national-averages.json') else None
         fb.read_log, old = (lambda: []), fb.read_log
         try:
             return fb.build(day, Path("."), download=False)
@@ -160,7 +160,19 @@ class TestGermanTrack(TestSwedishTrack):
         self.assertEqual(r["key"], "de-local-ask")
         self.assertIn("Schreib", r["text"])
 
-    def test_even_week_monday_is_german_dach_ranking(self):
+    def test_even_week_monday_is_advice_when_official_prices_exist(self):
+        import fb_local
+        orig = fb_local.advice_post
+        fb_local.advice_post = lambda *a, **k: ("Tanke bei X", "at-linz", "https://eurofuelprices.com/?at=48.3,14.3&n=Linz", "de")
+        try:
+            r = self._post(date(2026, 12, 7))
+            self.assertEqual(r["key"], "at-linz")
+            self.assertIn("Schreib", r["text"])
+            self.assertEqual(self._post(date(2026, 12, 14))["key"], "sv-nordic")      # odd weeks stay Swedish
+        finally:
+            fb_local.advice_post = orig
+
+    def test_even_week_monday_falls_back_to_german_dach_ranking(self):
         r = self._post(date(2026, 12, 7))   # ISO week 50
         self.assertEqual(r["key"], "de-dach")
         self.assertIn("abweichen", r["text"])

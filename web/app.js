@@ -5142,7 +5142,7 @@ function setLang(l) {
   if (typeof renderLegend === 'function') { renderLegend(); renderCompare(); if (activeTab === 'route') renderRoute(); fillNavPref(); renderCarCard(); evAll(); updPeek(_peekBest); }
   if (typeof vehBuild === 'function') vehBuild();
   if (typeof rebuildList === 'function') rebuildList();
-  if (activeTab === 'stations' && myLat != null) showNearby();
+  if (activeTab === 'stations' && nearRef()) showNearby();
   try { pollRender(); } catch (_) {}   // the survey/follow card is built once; rebuild it in the new language
 }
 
@@ -5538,7 +5538,7 @@ function setCurMode(m) {
   if (typeof rt !== 'undefined' && rt.res) rtRenderOut();
   if (stId) { const s = findStation(stId), b = document.getElementById('st-body'); if (s && b) { const y = b.scrollTop; b.innerHTML = `<div class="pop">${stBody(s)}</div>`; b.scrollTop = y; } }
   else if (typeof chg !== 'undefined' && chg.sel && document.getElementById('p-station')?.classList.contains('open')) { const b = document.getElementById('st-body'); if (b) { const y = b.scrollTop; b.innerHTML = `<div class="pop">${chgBody(chg.sel)}</div>`; b.scrollTop = y; } }
-  if (activeTab === 'stations' && myLat != null) showNearby();
+  if (activeTab === 'stations' && nearRef()) showNearby();
 }
 function curUi() { document.querySelectorAll('.cur-btn').forEach(b => { const on = b.dataset.m === curMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const e = document.getElementById('car-cardpct'); if (e && document.activeElement !== e) e.value = cardPct || ''; fxSrcUpd(); }
 function cardSet(v) { cardPct = cardClamp(v); store.set('efp_card', cardPct); curUi(); setCurMode(curMode); }
@@ -6050,7 +6050,7 @@ function closeStart() { const el = $id('start'); if (el) el.hidden = true; start
 function startSearch() {
   const q = $id('startQ').value.trim(); closeStart();
   openSearch();
-  if (q) { $id('mobSearch').value = q; runSearch(true); }
+  if (q) { $id('mobSearch').value = q; runSearch(true, true); }
 }
 function startGo(k) {
   closeStart();
@@ -6509,7 +6509,7 @@ async function refreshData(manual) {
       const jobs = [];
       for (const cc of [...loaded]) if (metaIdx[cc] && metaIdx[cc] !== metaOf[cc]?.fetched_at) jobs.push(loadCC(cc, { force:true }).then(() => n++));
       await Promise.all(jobs);
-      if (n) { applyFilters(); if (activeTab === 'stations' && myLat != null) showNearby(); }
+      if (n) { applyFilters(); if (activeTab === 'stations' && nearRef()) showNearby(); }
       renderCompare();
     }
   } finally {
@@ -6565,7 +6565,7 @@ function onNewData() {
   const tot = Object.values(data).reduce((s,a) => s+a.length, 0);
   if (tot < 2000 || loading.size === 0) rebuildList();
   else updCounts();
-  if (activeTab === 'stations' && myLat != null) showNearby();
+  if (activeTab === 'stations' && nearRef()) showNearby();
 }
 
 // ════════════════════════════════════════════════════
@@ -6610,6 +6610,7 @@ function setFuel(chipEl, val, noSave) {
   applyFilters();
   ctyNote(centerCountry());
   evSync();
+  if (activeTab === 'stations' && nearRef()) showNearby();
 }
 
 function applyFilters() {
@@ -6798,7 +6799,76 @@ const NEARBY_RADIUS_KM = 15;
 let _nearBest = null, _locating = false;
 function nearGo() { if (_nearBest) doNav(_nearBest.id); }
 // the Nearby section sits at the top of the List sheet; the round locate button only centres the map and fills it
+// REC-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_recommend.js; tools/fb_local.py holds the same rule for Facebook)
+// One piece of advice: the station where filling up costs least once the drive there and back is paid for, or "stay close" when the gain is too small.
+const REC_MIN_SAVE = 2, REC_MIN_N = 3;      // EUR (all three launch countries use it); fewer checked prices than this is no basis for advice
+// Only prices a driver can rely on: Austria's and Germany's official feeds, France's official prices reported in the last 3 days.
+function recOfficial(cc, s, p, now) {
+  const src = String(p.source || s.source || ''), h = iso => iso ? (now - Date.parse(iso)) / 3600000 : Infinity;
+  if (cc === 'AT') return /^e-?control/i.test(src);
+  if (cc === 'DE') return src === 'tankerkoenig' && h(p.checked_at) <= 12;
+  if (cc === 'FR') return /economie\.gouv\.fr/.test(src) && h(p.updated_at) <= 72;
+  return false;
+}
+// c: [{ s, p, km }] with km = one-way road distance. litres = the fill-up, burn = litres per km
+function recPick(c, litres, burn) {
+  if (c.length < REC_MIN_N) return null;
+  const cost = x => (litres + 2 * x.km * burn) * x.p.price, min = f => c.reduce((a, b) => f(b) < f(a) ? b : a);
+  const near = min(x => x.km), best = min(cost), low = min(x => x.p.price), save = cost(near) - cost(best);
+  const drive = best !== near && save >= REC_MIN_SAVE;
+  return { drive, pick: drive ? best : near, near, save, cheaper: !drive && low.p.price < near.p.price ? low : null };
+}
+// REC-PURE-END
+const REC_CC = ['AT', 'DE', 'FR'];
+let recAt = null;                             // a town picked on the start screen or in a link; null = the user's own position
+const nearRef = () => recAt || (myLat != null ? { lat: myLat, lon: myLon } : null);
+function recPlace(lat, lon, name, open) { recAt = { lat, lon, name }; if (open) { goTab('stations'); setSheet('full'); $id('list-scroll').scrollTop = 0; } }
+function recTown(q) { return String(q || '').replace(/[^\p{L}\p{M} .'’()\/-]/gu, '').trim().slice(0, 40); }
+function recClear() { const el = $id('rec-card'); if (el) { el.hidden = true; el.innerHTML = ''; } const n = $id('nearby-sec'); if (n) n.hidden = false; }
+// draws the advice and returns true; false = no advice here (other country, too few checked prices)
+function recRender(cc, near) {
+  recClear();
+  const el = $id('rec-card'), key = fFuel || F95, now = Date.now();
+  if (!el || !REC_CC.includes(cc) || !['P95', 'P98', 'DIESEL'].includes(key)) return false;
+  const c = [];
+  for (const { s, km } of near) {
+    if (s.country !== cc || memberOnly(s)) continue;
+    let p = null;
+    for (const q of (s.prices || [])) if (inFuel(q, key) && q.price > 0 && q.plausible !== false && q.basis !== 'regulated_max' && recOfficial(cc, s, q, now) && !suspectLow(cc, q) && (!p || q.price < p.price)) p = q;
+    if (p) c.push({ s, p, km: km * ROAD_FACTOR });
+  }
+  const r = recPick(c, tank, trip.cons / 100);
+  if (!r) return false;
+  const nm = x => { const n = x.s.brand || x.s.name || '—'; return /^station-service/i.test(n) && x.s.address ? x.s.address : n; };
+  const pr = x => cTxtH(x.p.price, x.p.currency), P = r.pick, ts = P.p.updated_at || P.p.checked_at;
+  const seg = [['P95', '95'], ['DIESEL', t('fuelOptDiesel')]].map(([k, l]) => `<button type="button" class="${k === key ? 'on' : ''}" aria-pressed="${k === key}" data-on-click="setFuel(null,'${k}')">${esc(l)}</button>`).join('');
+  const why = r.drive ? t('recSave', { s: money(r.save, P.p.currency), l: tank }) : r.cheaper ? t('recNoDrive', { d: fmtDist(r.cheaper.km), p: pr(r.cheaper) }) : t('recBest', { r: NEARBY_RADIUS_KM });
+  el.innerHTML = `<div class="ns-label">${esc([recAt?.name, fuelLabel(P.p), tank + ' L'].filter(Boolean).join(' · '))}</div>
+    <div class="ns-price rec-h">${t(r.drive ? 'recGo' : 'recStay', { n: esc(nm(P)) })}</div>
+    <div>${pr(P)} · ${t('recDist', { d: fmtDist(P.km) })}</div>
+    <div class="${r.drive ? 'ns-save' : ''}">${why}</div>
+    <div class="ns-detail">${esc([P.s.address, P.s.city].filter(Boolean).join(', '))}</div>
+    <div class="ns-detail">${r.drive ? t('recVs', { n: esc(nm(r.near)), p: pr(r.near) }) + ' ' : ''}${t('recSrc')}${ts ? ' (' + esc(fmtAgo(ts)) + ')' : ''}</div>
+    <div class="seg rec-seg">${seg}</div>
+    <button class="ns-go" type="button" data-on-click="nearGo()">${ico('go')}<span>${t('go')}</span></button>
+    <button class="btn-line" type="button" data-on-click="recShare()">${ico('share')}<span>${t('recShare')}</span></button>`;
+  el.hidden = false; $id('nearby-sec').hidden = true; _nearBest = P.s;      // the advice takes the place of the Nearby section, above everything else in the sheet
+  return true;
+}
+// The link never holds the user's own position: a town page shares the town, "near me" shares only the station.
+function recShare() {
+  if (!_nearBest) return;
+  const u = recAt?.name ? `?at=${recAt.lat.toFixed(3)},${recAt.lon.toFixed(3)}&n=${encodeURIComponent(recAt.name)}&f=${fFuel || F95}` : `?s=${encodeURIComponent(_nearBest.id)}`;
+  window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent('https://eurofuelprices.com/' + u), '_blank', 'noopener');
+}
+// ?at=48.306,14.286&n=Linz&f=DIESEL (links in our Facebook replies and shared advice)
+function recLink() {
+  const q = new URLSearchParams(location.search), m = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(q.get('at') || '');
+  if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return null;
+  return { lat: +m[1], lon: +m[2], name: recTown(q.get('n')), f: ['P95', 'DIESEL'].includes(q.get('f')) ? q.get('f') : null };
+}
 function nearbyNote(html) {
+  recClear();
   const el = document.getElementById('nearby-note'); if (el) el.innerHTML = html;
   const s = document.getElementById('nearby-summary'); if (s) s.style.display = 'none';
 }
@@ -6817,7 +6887,7 @@ function goNearby() {
   wd = setTimeout(() => { if (_locating) done(); }, 25000);
 
   navigator.geolocation.getCurrentPosition(async pos => {
-    myLat = pos.coords.latitude; myLon = pos.coords.longitude;
+    myLat = pos.coords.latitude; myLon = pos.coords.longitude; recAt = null;
 
     if (myMark) { map.removeLayer(myMark); map.removeLayer(myCirc); }
     myMark = L.marker([myLat,myLon], {
@@ -6845,20 +6915,25 @@ function goNearby() {
 }
 
 function showNearby() {
-  if (myLat == null) return;
+  const at = nearRef(); if (!at) return;
+  const nh = $id('nearby-h'); if (nh) nh.textContent = recAt?.name || t('nearbyTitle');
   // Only the ~30 km around you matters: pre-filter on a lat/lon box so 120k stations are never measured and sorted
-  const dLat = 0.28, dLon = 0.28 / Math.max(0.2, Math.cos(myLat * Math.PI / 180));
+  const dLat = 0.28, dLon = 0.28 / Math.max(0.2, Math.cos(at.lat * Math.PI / 180));
   const all = [];
   for (const arr of Object.values(data))
     for (const s of arr) {
-      if (!s.lat || !s.lon || Math.abs(s.lat - myLat) > dLat || Math.abs(s.lon - myLon) > dLon) continue;
-      all.push({ s, km: dist(myLat,myLon,s.lat,s.lon) });
+      if (!s.lat || !s.lon || Math.abs(s.lat - at.lat) > dLat || Math.abs(s.lon - at.lon) > dLon) continue;
+      all.push({ s, km: dist(at.lat,at.lon,s.lat,s.lon) });
     }
   all.sort((a,b) => a.km-b.km);   // only used below to find the nearest country; final order comes from splitPricedFirst
 
   // Same-country only: the user's own country (reverse-geocoded), falling back to whatever
   // country the nearest already-loaded station belongs to. Never suggests a cross-border station.
-  const country = myCountry || all.find(c => c.km <= NEARBY_RADIUS_KM * 2)?.s.country || null;
+  const country = (!recAt && myCountry) || all.find(c => c.km <= NEARBY_RADIUS_KM * 2)?.s.country || null;
+  if (recRender(country, all.filter(c => c.km <= NEARBY_RADIUS_KM))) {
+    $id('nearby-summary').style.display = 'none'; $id('nearby-note').innerHTML = '';
+    return;
+  }
   const byKm = (a,b) => a.km - b.km;
   const cands = splitPricedFirst(
     all.filter(c => c.km <= NEARBY_RADIUS_KM && (!country || c.s.country === country) && matches(c.s)),
@@ -6901,7 +6976,7 @@ function showNearby() {
     sumEl.style.display = 'none';
   }
 
-  const note = document.getElementById('nearby-note'); if (note) note.innerHTML = '';      // the list below already shows distances once a position is known
+  const note = document.getElementById('nearby-note'); if (note) note.innerHTML = REC_CC.includes(country) && bestGlobal ? `<p class="ns-detail">${t('recNone')}</p>` : '';      // the list below already shows distances once a position is known
 }
 
 // ════════════════════════════════════════════════════
@@ -6915,7 +6990,7 @@ function setSMode(el, mode) {
   document.getElementById('search-results').innerHTML = `<p class="empty" style="padding:18px 0">${t('enterSearchQuery')}</p>`;
 }
 
-async function runSearch(isMob) {
+async function runSearch(isMob, advise) {
   const q = document.getElementById('mobSearch')?.value.trim();
   if (!q) return;
   track('search_used');                                    // a count only: the search text is never sent anywhere but the geocoder
@@ -6961,6 +7036,7 @@ async function runSearch(isMob) {
     const { lat, lon, display_name } = rows[0];   // display_name comes live from Nominatim — not trusted
     map.setView([+lat,+lon], 13);
     if (isMob) { if (resEl) resEl.innerHTML = `<p class="empty">${esc(display_name)}</p>`; autoClose(); }   // never leave "Searching…" behind the peeking sheet
+    if (advise) { recPlace(+lat, +lon, recTown(display_name.split(',')[0]), true); return; }   // asked on the start screen: answer with the advice
     L.popup().setLatLng([+lat,+lon]).setContent(`<div style="font-size:0.82rem;max-width:220px">${esc(display_name)}</div>`).openOn(map);
   } catch(e) {
     const msg = t('searchErrorPrefix') + esc(e.message);
@@ -7109,10 +7185,12 @@ function acPick(i) {
     return;
   }
   inp.value = label; try { inp.blur(); } catch (_) {}
-  if (inp.id === 'startQ') { closeStart(); openSearch(); }
+  const start = inp.id === 'startQ';
+  if (start) { closeStart(); openSearch(); }
   closeSearch();
   map.setView([it.lat, it.lon], it.kind === 'city' || it.place ? 12 : 15);
   if (it.kind === 'station' && it.id) selectStation(it.id, true);
+  else if (start) recPlace(it.lat, it.lon, recTown(it.name), true);
   else { L.popup().setLatLng([it.lat, it.lon]).setContent(`<div style="font-size:0.82rem;max-width:220px">${esc(label)}</div>`).openOn(map); autoClose(); }
 }
 function setAcNet(on) { acNet = !!on; store.set('efp_acnet', acNet); acUi(); acHide(); }
@@ -7163,7 +7241,7 @@ function goTab(tab) {
   if (tab === 'charge') { vehLoad(); evAll(); }
   if (tab === 'stations') {
     rebuildList();
-    if (myLat != null) showNearby();
+    if (nearRef()) showNearby();
   }
 }
 
@@ -8483,7 +8561,7 @@ function no95Html(s) {
 function setTank(n) {
   tank = n; store.set('efp_tank', n); syncTankUi();
   rebuildList();
-  if (activeTab === 'stations' && myLat != null) showNearby();
+  if (activeTab === 'stations' && nearRef()) showNearby();
 }
 function syncTankUi() { document.querySelectorAll('#tank-row button').forEach(b => { const on = !!car.tank && +b.dataset.l === tank; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 
@@ -10661,6 +10739,13 @@ map.on('moveend', () => {
 // ════════════════════════════════════════════════════
 // PWA
 // ════════════════════════════════════════════════════
+Object.assign(I18N.en, {"recGo":"Fill up at {n}","recStay":"Stay close: {n}","recDist":"about {d} away","recSave":"You save about {s} on {l} L, detour included.","recVs":"Compared with the nearest station with an official price, {n} ({p}).","recNoDrive":"A cheaper pump is about {d} away ({p}), but the detour isn’t worth it.","recBest":"It is also the cheapest within {r} km.","recSrc":"Official price data; distances are estimates.","recNone":"Too few checked prices here for advice. This is the lowest listed price.","recShare":"Share on Facebook"});
+Object.assign(I18N.sv, {"recGo":"Tanka på {n}","recStay":"Stanna i närheten: {n}","recDist":"cirka {d} bort","recSave":"Du sparar cirka {s} på {l} L, omvägen inräknad.","recVs":"Jämfört med närmaste station med officiellt pris, {n} ({p}).","recNoDrive":"En billigare mack finns cirka {d} bort ({p}), men omvägen lönar sig inte.","recBest":"Den är också billigast inom {r} km.","recSrc":"Officiella prisdata; avstånden är uppskattade.","recNone":"För få kontrollerade priser här för ett råd. Detta är det lägsta listade priset.","recShare":"Dela på Facebook"});
+Object.assign(I18N.de, {"recGo":"Tanke bei {n}","recStay":"Bleib in der Nähe: {n}","recDist":"etwa {d} entfernt","recSave":"Du sparst etwa {s} bei {l} L, Umweg eingerechnet.","recVs":"Verglichen mit der nächsten Tankstelle mit amtlichem Preis, {n} ({p}).","recNoDrive":"Eine günstigere Tankstelle ist etwa {d} entfernt ({p}), aber der Umweg lohnt sich nicht.","recBest":"Sie ist auch die günstigste im Umkreis von {r} km.","recSrc":"Amtliche Preisdaten; Entfernungen sind geschätzt.","recNone":"Zu wenige geprüfte Preise für einen Rat. Das ist der niedrigste gelistete Preis.","recShare":"Auf Facebook teilen"});
+Object.assign(I18N.fr, {"recGo":"Faites le plein chez {n}","recStay":"Restez à proximité : {n}","recDist":"à environ {d}","recSave":"Vous économisez environ {s} sur {l} L, détour compris.","recVs":"Par rapport à la station la plus proche avec un prix officiel, {n} ({p}).","recNoDrive":"Une station moins chère se trouve à environ {d} ({p}), mais le détour n’en vaut pas la peine.","recBest":"C’est aussi la moins chère à moins de {r} km.","recSrc":"Données de prix officielles ; distances estimées.","recNone":"Trop peu de prix vérifiés ici pour un conseil. Voici le prix affiché le plus bas.","recShare":"Partager sur Facebook"});
+Object.assign(I18N.es, {"recGo":"Reposta en {n}","recStay":"Quédate cerca: {n}","recDist":"a unos {d}","recSave":"Ahorras unos {s} en {l} L, desvío incluido.","recVs":"En comparación con la estación más cercana con precio oficial, {n} ({p}).","recNoDrive":"Hay una más barata a unos {d} ({p}), pero el desvío no compensa.","recBest":"También es la más barata en {r} km.","recSrc":"Datos de precios oficiales; distancias estimadas.","recNone":"Hay muy pocos precios verificados aquí para dar un consejo. Este es el precio más bajo listado.","recShare":"Compartir en Facebook"});
+Object.assign(I18N.it, {"recGo":"Fai il pieno da {n}","recStay":"Resta vicino: {n}","recDist":"a circa {d}","recSave":"Risparmi circa {s} su {l} L, deviazione inclusa.","recVs":"Rispetto al distributore più vicino con prezzo ufficiale, {n} ({p}).","recNoDrive":"Ce n’è uno più economico a circa {d} ({p}), ma la deviazione non conviene.","recBest":"È anche il più economico entro {r} km.","recSrc":"Dati ufficiali sui prezzi; distanze stimate.","recNone":"Troppo pochi prezzi verificati qui per un consiglio. Questo è il prezzo più basso in elenco.","recShare":"Condividi su Facebook"});
+Object.assign(I18N.nl, {"recGo":"Tank bij {n}","recStay":"Blijf in de buurt: {n}","recDist":"ongeveer {d} verderop","recSave":"Je bespaart ongeveer {s} op {l} L, omweg meegerekend.","recVs":"Vergeleken met het dichtstbijzijnde station met een officiële prijs, {n} ({p}).","recNoDrive":"Een goedkopere pomp is ongeveer {d} verderop ({p}), maar de omweg loont niet.","recBest":"Het is ook de goedkoopste binnen {r} km.","recSrc":"Officiële prijsgegevens; afstanden zijn geschat.","recNone":"Te weinig gecontroleerde prijzen hier voor advies. Dit is de laagste vermelde prijs.","recShare":"Delen op Facebook"});
 Object.assign(I18N.en, { shareGone:'This shared station was not found. It may have closed or been removed.' });
 Object.assign(I18N.sv, { shareGone:'Den delade stationen hittades inte. Den kan ha stängt eller tagits bort.' });
 Object.assign(I18N.de, { shareGone:'Die geteilte Station wurde nicht gefunden. Sie ist möglicherweise geschlossen oder entfernt worden.' });
@@ -10778,11 +10863,12 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
 (async () => {
   applyStaticI18n(); applyTheme(); curUi();
   typeSync();
+  const link = recLink();
   // desktop (list and map are already side by side) goes straight to the map; the start screen is for phones, where it hides nothing useful
-  try { if (!DESK.matches && !localStorage.getItem('efp_start_seen') && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!DESK.matches) showStart(); }
+  try { if (!DESK.matches && !localStorage.getItem('efp_start_seen') && !link && !new URLSearchParams(location.search).get('s')) showStart(); } catch (_) { if (!DESK.matches) showStart(); }
   metaReady = fetchMeta();
   await Promise.race([metaReady, _sleep(2500)]);
-  setFuel(null, fFuel, true); carInit();
+  setFuel(null, link?.f || fFuel, true); carInit();
   updStatus(); updPriceLbls(); renderLegend(); renderCompare(); updLabel();
   document.querySelectorAll('#p-stations .panel-scroll').forEach(initPTR);
 
@@ -10811,8 +10897,9 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
     const loc = /^loc=([A-Z]{2})$/m.exec(await (await fetch('/cdn-cgi/trace', { signal: AbortSignal.timeout(800) })).text());
     if (loc && CNAMES[loc[1]]) home = loc[1];
   } catch (_) {}
-  if (home !== 'SE' && CB[home] && !new URLSearchParams(location.search).get('s')) map.fitBounds(CB[home], { padding:[10,10] });
+  if (home !== 'SE' && CB[home] && !link && !new URLSearchParams(location.search).get('s')) map.fitBounds(CB[home], { padding:[10,10] });
   loadCC(home);
+  if (link) { map.setView([link.lat, link.lon], 12); recPlace(link.lat, link.lon, link.name, true); }
   schedVP();
 
   try { if (new URLSearchParams(location.search).get('veh')) vehLoad(); } catch (_) {}   // car link: load the catalogue now, not on the first My car visit
@@ -10832,7 +10919,7 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
   if (true && navigator.permissions) {
     try {
       const perm = await navigator.permissions.query({ name:'geolocation' });
-      if (perm.state === 'granted' && shDecode(location.hash).st === 'none') goNearby();   // a plan link never triggers location
+      if (perm.state === 'granted' && !recAt && shDecode(location.hash).st === 'none') goNearby();   // a plan link never triggers location
     } catch (_) {}
   }
   shOpen();
@@ -10935,7 +11022,7 @@ function litLabel(el) { el.nextElementSibling.textContent = el.value + ' L'; }
 const ACT = {
   carCur, carSet, cardSet, chgDcToggle, dcOpenCard, chgNavPost, chgOpen, chgToggle, chipTap, closeNav, closePanel, closeSearch, closeStart, closeStation, closeTrust, copyAddr,
   cycleSort, doNav, evFcSel, evFollow, evReset, evSet, evSetMode, factoryReset, fbClick, fbSnooze, goNearby, goTab, installApp, kommunFind, litLabel, loadFac,
-  loadMore, mcGo, nearGo, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
+  loadMore, mcGo, nearGo, recShare, opSel, openSearch, openStation, openTrust, peekTap, pickCountry, pickNav, pollAns, pollSnooze, refreshData,
   resetAll, retryFailed, rtClear, rtEdit, rtFaresOpen, rtFocus, rtGo, rtDiscAdd, rtDiscDel, rtTerrOn, rtFilt, rtGoFares, rtGpx, rtLoad, rtUseVar, rtHideUnknown, rtLitres, rtNavCopy, rtOpen, rtOpenAsm,
   rtPickOnMap, rtPlanFocus, rtRecentUse, rtReset, rtSet, rtStopSwap, rtSwap, rtTxt, rtUseMe, rtVia, rtViaAdd, rtViaDel, rtViaTxt, rtViaUp, rtWidth,
   findStation, runSearch, selectStation, setAcNet, setCmpKey, setCmpView, setCountry, setCurMode, setFuel, setLang, setListMode, setNavPref, setSMode, setTheme,

@@ -389,6 +389,12 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 .nearby-summary .ns-save:empty { display:none; }
 .nearby-summary .ns-go, .rt-go, .st-go, .trust-dismiss, .btn-acc { background:var(--acc-btn); color:var(--on-acc); border:none; border-radius:var(--r-m); min-height:46px; padding:0 16px; font-size:.92rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
 .nearby-summary .ns-go { margin-top:8px; }
+#rec-card { margin-bottom:12px; }
+#list-scroll .poll { margin:0 0 12px; }
+#p-stations:has(#rec-card:not([hidden])) .cty-note { display:none; }
+#rec-card[hidden], #nearby-sec[hidden] { display:none; }
+#rec-card .rec-h { font-size:1.3rem; }
+#rec-card .rec-seg { margin:8px 0 0; }
 .btn-line { width:100%; background:var(--surf2); border:1px solid var(--line); border-radius:var(--r-m); color:var(--ink); font-size:.9rem; font-weight:700; min-height:46px; padding:0 14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
 .btn-line.link { background:none; color:var(--acc-t); }
 .btn-line.danger { color:#d93025; border-color:#d93025; }
@@ -928,8 +934,9 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
     <button class="on" type="button" data-m="all" data-on-click="setListMode('all')"><span data-i18n="allSt">All</span></button>
     <button type="button" data-m="saved" data-on-click="setListMode('saved')"><svg class="ic sm"><use href="#i-star"/></svg> <span data-i18n="saved">Saved</span> <span id="fav-n"></span></button>
   </div>
-  <div class="poll" id="poll-card" hidden></div>
   <div class="panel-scroll" id="list-scroll">
+    <div id="rec-card" class="nearby-summary" aria-live="polite" hidden></div>
+    <div class="poll" id="poll-card" hidden></div>
     <section class="dc-card" id="dc-card" hidden aria-live="polite" data-i18n-aria="dcAria" aria-label="Fuel or charge summary"></section>
     <section class="nearby-sec" id="nearby-sec" aria-labelledby="nearby-h">
       <div class="sec-h" id="nearby-h" data-i18n="nearbyTitle">Cheapest Near You</div>
@@ -1217,6 +1224,6 @@ button.gb::after { content:''; position:absolute; inset:-11px -6px; }   /* 17 px
 <div id="bd" data-on-click="closePanel()"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=f73d34912c"></script>
+<script src="app.js?v=5d51d2041f"></script>
 </body>
 </html>

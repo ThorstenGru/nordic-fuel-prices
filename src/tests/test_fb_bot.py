@@ -68,10 +68,47 @@ class Local(unittest.TestCase):
         self.assertIn("Brand0", text)
         self.assertNotIn("Brand99", text)
         self.assertNotIn("1,000", text)
-        self.assertIsNone(fb_local.answer_for("Atlantis", "de", fetch))
+        self.assertEqual(fb_local.answer_for("Atlantis", "de", fetch), fb_local.NO_TOWN["en"])      # town + country given: ask for a larger town
+        self.assertIsNone(fb_local.answer_for("Atlantis", "de", lambda *a, **k: None))              # data did not load: say nothing
 
     def test_ambiguous_or_unknown_town_gets_no_answer(self):
         self.assertIsNone(fb_local.answer_for("Nowhereville", None, fetch))
+
+
+class Advice(unittest.TestCase):
+    NOW = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+
+    def at(self, *rows):
+        return [{"id": i, "brand": f"B{i}", "address": f"Weg {i}", "city": "Linz", "lat": 48.3 + d / 111.2, "lon": 14.28, "source": "e-control.at",
+                 "prices": [{"fuel_type": "DIESEL", "price": p, "currency": "EUR", "unit": "L", "updated_at": None}]} for i, (d, p) in enumerate(rows)]
+
+    def test_detour_is_part_of_the_advice(self):
+        drive, s, price, save = fb_local.advise(self.at((0.2, 1.969), (1, 1.899), (9, 1.871)), "at", 48.3, 14.28, "DIESEL", self.NOW)
+        self.assertEqual((drive, s["id"]), (True, 1))
+        self.assertTrue(3 < save < 4)
+        drive, s, _, _ = fb_local.advise(self.at((1, 1.834), (5, 1.819), (3, 1.9)), "at", 48.3, 14.28, "DIESEL", self.NOW)
+        self.assertEqual((drive, s["id"]), (False, 0))
+        self.assertIsNone(fb_local.advise(self.at((1, 1.8), (2, 1.7)), "at", 48.3, 14.28, "DIESEL", self.NOW))
+
+    def test_only_official_and_recent_prices_count(self):
+        ago = lambda h: datetime.fromtimestamp(self.NOW.timestamp() - h * 3600, timezone.utc).isoformat()
+        self.assertTrue(fb_local.official("de", {}, {"source": "tankerkoenig", "checked_at": ago(6)}, self.NOW))
+        self.assertFalse(fb_local.official("de", {}, {"source": "tankerkoenig", "checked_at": ago(13)}, self.NOW))
+        self.assertFalse(fb_local.official("de", {"source": "anwb.nl"}, {}, self.NOW))
+        self.assertFalse(fb_local.official("fr", {"source": "data.economie.gouv.fr"}, {"updated_at": ago(100)}, self.NOW))
+        self.assertFalse(fb_local.official("se", {"source": "bensinpriser.nu"}, {"updated_at": ago(1)}, self.NOW))
+
+    def test_reply_and_post_give_one_station_per_fuel_and_a_town_link(self):
+        doc = json.dumps({"stations": self.at((-9, 1.95), (-1, 1.99), (0, 1.969), (1, 1.899), (9, 1.871))})
+        get = lambda url, dest=None, timeout=30: doc if url.endswith("/at.json") else None
+        txt = fb_local.answer_for("Linz", "at", get, lang="de")
+        self.assertIn("Umweg eingerechnet", txt)
+        self.assertIn("/?at=", txt)
+        self.assertEqual(txt.count("Diesel:"), 1)
+        text, key, link, lang = fb_local.advice_post(get, [], date(2026, 12, 25))
+        self.assertEqual((key, lang), ("at-linz", "de"))
+        self.assertIsNone(fb_local.advice_post(get, [{"date": "2026-12-20", "format": "spotlight", "key": "at-linz"}], date(2026, 12, 25)))
+        self.assertEqual(set(fb_local.NO_TOWN), set(fb_local.REPLY))
 
 
 class NewCountries(unittest.TestCase):

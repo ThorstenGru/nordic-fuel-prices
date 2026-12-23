@@ -6,9 +6,11 @@ Countries with source grade D (community estimates) are included but always mark
 """
 import json
 import re
+import statistics
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -71,6 +73,96 @@ REPLY = {
                est="Schattingen uit meldingen van gebruikers, geen officiële prijzen; controleer bij de pomp.", chain="* dezelfde prijs bij veel stations van deze keten, waarschijnlijk de lijstprijs.",
                more="Meer:", another="Een andere plaats? Reageer maar."),
 }
+
+NO_TOWN = {   # the person named a town and a country we cover, but we have nothing to say about it
+    "en": "We couldn't find enough current prices for that place. Which larger town is nearest? Just comment the town and country.",
+    "de": "Zu diesem Ort haben wir nicht genug aktuelle Preise gefunden. Welche größere Stadt liegt am nächsten? Einfach Stadt und Land kommentieren.",
+    "sv": "Vi hittade inte tillräckligt med aktuella priser för den orten. Vilken större ort ligger närmast? Kommentera ort och land.",
+    "da": "Vi fandt ikke nok aktuelle priser for det sted. Hvilken større by ligger nærmest? Skriv by og land.",
+    "nb": "Vi fant ikke nok oppdaterte priser for det stedet. Hvilken større by ligger nærmest? Kommenter by og land.",
+    "fi": "Emme löytäneet tarpeeksi ajantasaisia hintoja tälle paikkakunnalle. Mikä suurempi kaupunki on lähimpänä? Kommentoi kaupunki ja maa.",
+    "fr": "Nous n’avons pas trouvé assez de prix récents pour cet endroit. Quelle grande ville est la plus proche ? Indiquez la ville et le pays.",
+    "es": "No encontramos suficientes precios actuales para ese lugar. ¿Qué ciudad más grande queda más cerca? Comenta la ciudad y el país.",
+    "nl": "We vonden niet genoeg actuele prijzen voor die plaats. Welke grotere plaats is het dichtstbij? Reageer met plaats en land.",
+}
+
+# One recommendation instead of a list, only where official prices exist. Same rule as recPick / recOfficial in web/app.js (REC-PURE): change both.
+ADVICE_CC = ("at", "de", "fr")
+ADV_LITRES, ADV_BURN, ADV_ROAD, ADV_KM, ADV_MIN_SAVE, ADV_MIN_N = 50, 0.07, 1.3, 15, 2.0, 3
+ADVICE = {
+    "en": dict(lead="Where to fill up from the centre of {town}:", go="{fuel}: fill up at {st}, {p}. That saves about {s} on {l} litres compared with the nearest station with an official price, detour included.",
+               stay="{fuel}: stay close, {st}, {p}. Driving further isn't worth it.",
+               age={"de": " (read at most 12 hours ago)", "fr": " (at most 3 days old)"},
+               src="Official price data{age}; distances are estimates. Check the price at the pump.", here="Not in the centre? Check from where you are:"),
+    "de": dict(lead="So tankst du ab Zentrum {town} am sinnvollsten:", go="{fuel}: Tanke bei {st}, {p}. Das spart etwa {s} auf {l} Liter gegenüber der nächsten Tankstelle mit amtlichem Preis, Umweg eingerechnet.",
+               stay="{fuel}: Bleib in der Nähe, {st}, {p}. Weiterfahren lohnt sich nicht.",
+               age={"de": " (vor höchstens 12 Stunden abgerufen)", "fr": " (höchstens 3 Tage alt)"},
+               src="Amtliche Preisdaten{age}; Entfernungen sind geschätzt. Bitte den Preis an der Zapfsäule prüfen.", here="Nicht im Zentrum? Von deinem Standort aus prüfen:"),
+    "fr": dict(lead="Où faire le plein depuis le centre de {town} :", go="{fuel} : allez chez {st}, {p}. Vous économisez environ {s} sur {l} litres par rapport à la station la plus proche avec un prix officiel, détour compris.",
+               stay="{fuel} : restez à proximité, {st}, {p}. Aller plus loin n’en vaut pas la peine.",
+               age={"de": " (relevées il y a 12 heures au plus)", "fr": " (3 jours au plus)"},
+               src="Données de prix officielles{age} ; distances estimées. Vérifiez le prix à la pompe.", here="Pas dans le centre ? Vérifiez depuis votre position :"),
+}
+
+
+def official(cc, s, p, now):
+    """True for a price a driver can rely on: Austria's and Germany's official feeds, France's official prices of the last 3 days."""
+    src = str(p.get("source") or s.get("source") or "")
+
+    def hours(iso):
+        d = sp.parse_iso(iso)
+        return (now - d).total_seconds() / 3600 if d else float("inf")
+    if cc == "at":
+        return src.lower().startswith(("e-control", "econtrol"))
+    if cc == "de":
+        return src == "tankerkoenig" and hours(p.get("checked_at")) <= 12
+    if cc == "fr":
+        return "economie.gouv.fr" in src and hours(p.get("updated_at")) <= 72
+    return False
+
+
+def advise(stations, cc, lat, lon, fuel, now=None):
+    """(drive?, station, price, saving in EUR) for one fuel seen from a point, or None when there are too few official prices."""
+    now = now or datetime.now(timezone.utc)
+    rows = []
+    for s in stations:
+        if re.search(r"medlemskap|members?\s*only|membership|mitgliedschaft|abonnement requis", s.get("brand") or s.get("name") or "", re.I):
+            continue
+        ps = [float(p["price"]) for p in s.get("prices") or [] if (p.get("price") or 0) > 0 and sp.fuel_match(p, fuel) and p.get("plausible") is not False
+              and p.get("basis") != "regulated_max" and official(cc, s, p, now)]
+        if ps and s.get("lat") and s.get("lon"):
+            rows.append((min(ps), s))
+    if not rows:
+        return None
+    floor = 0.8 * statistics.median(p for p, _ in rows)      # far below the country's median = a typo or a special pump
+    near = [(km(lat, lon, float(s["lat"]), float(s["lon"])), p, s) for p, s in rows if p >= floor]
+    near = [(d * ADV_ROAD, p, s) for d, p, s in near if d <= ADV_KM]
+    if len(near) < ADV_MIN_N:
+        return None
+
+    def cost(r):
+        return (ADV_LITRES + 2 * r[0] * ADV_BURN) * r[1]
+    first, best = min(near, key=lambda r: r[0]), min(near, key=cost)
+    save = cost(first) - cost(best)
+    drive = best is not first and save >= ADV_MIN_SAVE
+    pick = best if drive else first
+    return drive, pick[2], pick[1], save
+
+
+def advice_text(cc, town, stations, lang, now=None):
+    """(text, link) with one recommendation per fuel for a town centre, or None."""
+    A, R, cfg = ADVICE.get(lang) or ADVICE["en"], REPLY.get(lang) or REPLY["en"], sp.COUNTRIES[cc]
+    lines = []
+    for fuel, label in (("DIESEL", R["diesel"]), ("P95", R["p95"])):
+        a = advise(stations, cc, town["lat"], town["lon"], fuel, now)
+        if a:
+            drive, s, price, save = a
+            st = ", ".join(x for x in sp.station_label(s) if x)
+            lines.append(A["go" if drive else "stay"].format(fuel=label, st=st, p=sp.money(price, cfg), s=f"{round(save)} €", l=ADV_LITRES))
+    if not lines:
+        return None
+    link = f"{SITE}/?at={town['lat']:.3f},{town['lon']:.3f}&n={quote(town['name'])}"
+    return "\n".join([A["lead"].format(town=town["name"]), *lines, A["src"].format(age=A["age"].get(cc, ""))]), link
 
 
 def comment_lang(text):
@@ -188,6 +280,24 @@ def spotlight(fetch, used, today, audience=None, days=30):
     return None
 
 
+def advice_post(fetch, used, today, days=30):
+    """(text, key, link, language) for the next big town with official prices, in the language of that town; None if nothing usable."""
+    recent = {r.get("key") for r in used if str(r.get("format", "")).startswith("spotlight") and (today - datetime.fromisoformat(r["date"]).date()).days < days}
+    cache, by = {}, {c: [n for cc, n in CITIES if cc == c] for c in ADVICE_CC}
+    order = [(c, by[c][i]) for i in range(max(map(len, by.values()))) for c in ADVICE_CC if i < len(by[c])]      # one town per country in turn
+    for cc, name in order:
+        lang = sp.COUNTRIES[cc]["lang"]
+        key = f"{cc}-{sp.slugify(name, lang)}"
+        if key in recent:
+            continue
+        stations = load_stations(cc, fetch, cache)
+        town = find_town(stations, cc, name)
+        a = advice_text(cc, town, stations, lang) if town else None
+        if a:
+            return a[0], key, a[1], lang
+    return None
+
+
 def match_comment(text, supported=SUPPORTED):
     """Split a comment like 'Hamburg, Germany' into (name, cc or None). Returns None for text that is clearly not a town."""
     t = re.sub(r"[^\w\s,/.\-]", " ", text or "").strip()
@@ -216,8 +326,13 @@ def answer_for(name, cc, fetch, now=None, grades=None, cache=None, lang="en"):
                 hits.append((v, town, stations))
                 break
     if len(hits) != 1:
-        return None
+        return NO_TOWN.get(lang, NO_TOWN["en"]) if cc and load_stations(cc, fetch, cache) else None      # no reply to a word that may not be a town, or when the data did not load
     c, town, stations = hits[0]
+    if c in ADVICE_CC:
+        a = advice_text(c, town, stations, lang, now)
+        if a:
+            A, R = ADVICE.get(lang) or ADVICE["en"], REPLY.get(lang) or REPLY["en"]
+            return f"{a[0]}\n{A['here']} {a[1]}\n{R['another']}"
     found = cheapest_near(stations, c, town, now)
     if not usable(found):
         return None

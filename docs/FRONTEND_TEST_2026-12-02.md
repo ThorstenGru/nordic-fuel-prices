@@ -94,3 +94,7 @@ Not reproduced: one CSP-blocked inline event handler in the console from an earl
 | Checked clean | Static pages at 375 px (no overflow, all images load, one h1 each except the widget), manifest and icons (all 200), service worker (HTML network-first), all 7 languages on the station sheet (no undefined/NaN). |
 | Checked clean | 82 town pages sampled across all 15 SEO sitemaps: all 200, one h1, canonical correct, no noindex, no duplicate titles, no broken values. |
 | Checked clean | Widget: 17 countries x 2 fuels x 2 themes (68 variants) render, no overflow. Open-data JSON valid. Finding: the CSV copy is served stale by Cloudflare (11 h old, no Romania), see docs/REMAINING_2026-12-03.md item 1. |
+
+## One recommendation (2026-12-23)
+
+Austria, Germany and France: the List sheet opens with one station (or "stay close") for the position, the town typed on the start screen, or a link `/?at=lat,lon&n=Town&f=DIESEL`. Official prices only (`recOfficial`, `recPick` in `web/app.js`; same rule in `tools/fb_local.py`, change both). Share on Facebook never carries the user position. Other countries keep the old card.
