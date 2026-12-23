@@ -25,13 +25,14 @@ export function normalise(raw) {
     locations: L.map(p => ({ lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3) })),
     costing: 'auto', directions_type: 'maneuvers',
     alternates: L.length === 2 ? Math.max(0, Math.min(2, j.alternates | 0)) : 0,   // Valhalla gives alternatives for two-point routes only
+    ...(j.tolls === false && { costing_options: { auto: { use_tolls: 0 } } }),    // the app's "without tolls" comparison; it checks the answer's toll flag itself
   };
 }
 
 // ── Backup router: OpenRouteService (free key). api.openrouteservice.org is shut down (Nov 2026); the supported host is api.heigit.org.
 // Answer is converted to the Valhalla trip shape the app already reads, so the browser needs no second code path.
 const ORS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson';
-const orsBody = q => ({ coordinates: q.locations.map(p => [p.lon, p.lat]), extra_info: ['waytype', 'tollways'], instructions: true, units: 'km' });
+export const orsBody = q => ({ coordinates: q.locations.map(p => [p.lon, p.lat]), extra_info: ['waytype', 'tollways'], instructions: true, units: 'km', ...(q.costing_options && { options: { avoid_features: ['tollways'] } }) });
 function encode6(pts) {                                          // [[lat,lon]...] -> Google polyline, 6 decimals (what the app decodes)
   let la = 0, lo = 0, out = '';
   const enc = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ''; while (v >= 32) { s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };

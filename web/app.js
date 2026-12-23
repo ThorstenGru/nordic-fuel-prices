@@ -8865,6 +8865,15 @@ async function rtValhalla(a, b, vs = []) {
   m.alts = (j.alternates || []).map(x => { try { return rtVTrip(x.trip); } catch (_) { return null; } }).filter(Boolean);   // key absent on short routes: no alternatives
   return m;
 }
+// The same trip without toll roads and vignette roads, through our own proxy only; null when there is none (or the proxy is older than this option and ignores it).
+async function rtTollFree(main, a, b, vs) {
+  if (!main.toll || main.via !== 'valhalla') return null;
+  try {
+    const q = JSON.stringify({ locations:[a, ...vs, b].map(p => ({ lat:p.lat, lon:p.lon })), tolls: false });
+    const r = rtVTrip((await rtJson(`${VALHALLA_PROXY}?json=${encodeURIComponent(q)}`, 8000)).trip);
+    return r.toll || (r.ferry && !main.ferry) ? null : r;      // a ferry instead of a toll road is not free either
+  } catch (_) { return null; }
+}
 async function rtOsrm(a, b, vs = []) {
   const j = await rtJson(`${OSRM}${[a, ...vs, b].map(p => p.lon + ',' + p.lat).join(';')}?overview=full&geometries=geojson&alternatives=${vs.length ? 'false' : '2'}`, 15000);
   if (j.code !== 'Ok' || !j.routes?.[0]) throw new Error(j.code || 'route');
@@ -9139,6 +9148,11 @@ function rtTripCost(r, c) {
   const elec = c.elecEur && en.kwh > 0.05 ? en.kwh * c.elecEur : null, fare = fr.priced.reduce((a, x) => a + x.eur, 0), min = en.min + (c.stopMin || 0);
   const total = fuel ? { lo: fuel.lo + (elec || 0) + fare, hi: fuel.hi + (elec || 0) + fare } : null, mid = total && (total.lo + total.hi) / 2;
   return { km: r.km, min, petrolL: en.petrolL, kwh: en.kwh, fuel, elec, fares: fr, fare, fareUnknown: !!(fr.unknown.length || fr.unmatched || fr.noFlags), total, mid, value: mid == null ? null : mid + (c.vot || 0) * min / 60 };
+}
+// Toll route (a) against the toll-free one (b), both from rtTripCost: extra km, minutes, and energy cost in EUR (null without a fuel price). Fares stay out: the toll is what the driver compares with.
+function rtFreeCmp(a, b) {
+  const e = x => x.fuel ? (x.fuel.lo + x.fuel.hi) / 2 + (x.elec || 0) : null;
+  return { dKm: b.km - a.km, dMin: b.min - a.min, extra: e(a) == null || e(b) == null ? null : e(b) - e(a) };
 }
 // Row labels: index of the Cheapest (lowest cost), Fastest (least time) and Balanced (cost plus value of time; only with a value of time) route; null when it cannot be told
 function rtPick(costs, vot) {
@@ -9589,7 +9603,7 @@ async function rtGo(fromShare) {
     jobs.forEach((j, i) => j.set(found[i]));
     rtSetStatus(t('rtRouting'));
     const a = rt.from, b = rt.to;
-    const rte = await rtRoute(a, b, rt.vias.map(v => v.ll));
+    const rte = await rtRoute(a, b, rt.vias.map(v => v.ll)), freeP = rtTollFree(rte, a, b, rt.vias.map(v => v.ll));      // asked while the price files load
     const pts = rte.pts;
     const alts = rtKeepAlts(rte, rte.alts || []);
     const need = rtNeed(pts), needAll = [...new Set([...need, ...alts.flatMap(x => rtNeed(x.pts))])];   // alternatives may touch more countries: their files are needed to find fares
@@ -9601,6 +9615,7 @@ async function rtGo(fromShare) {
     const missing = needAll.filter(cc => !loaded.has(cc));   // a data file that failed to load must not look like "no pump near the route"
     rt.res = { pts, km: rte.km, min: rte.min, segs: rte.segs || null, ferry: rte.ferry, toll: !!rte.toll, via: rte.via, fb: !!rte.fb, countries: need, fuel: rtFuelKey(), alts, missing, dataFail: !!needAll.length && missing.length === needAll.length };
     rt.res.cc = rtRouteCountries(pts, needAll); alts.forEach(x => { x.cc = rtRouteCountries(x.pts, needAll); });
+    rt.res.free = await freeP; if (rt.res.free) rt.res.free.fr = { priced: [], unknown: [] };
     await Promise.all([rtFaresLoad(), rtCyclesLoad(), rt.terrOn ? rtTerrLoad(rt.res).then(t => { rt.res.terr = t; rt.res.terrTried = true; }) : 0]);    // neither throws: null when a file cannot be loaded
     rtCorridor();
     rtRank();
@@ -9814,7 +9829,7 @@ function rtCostsNow(R) {                  // main route first, then the alternat
   const ctx = { o: R.o, cruise: rt.cruise, vot, u: fu ? fu.u : null, h: fu ? fu.h : 0, elecEur: R.o.elecEur, fares: rtFaresData, now: Date.now(), toEur: rtToEur, stopMin: R.plan.time.stopMin };
   const routes = [{ pts: R.pts, km: R.km, min: R.min, segs: R.segs, ferry: R.ferry, toll: R.toll, via: R.via, cc: R.cc }, ...(R.alts || [])];
   const costs = routes.map(r => rtTripCost(r, ctx));
-  R.costs = { routes, costs, pick: rtPick(costs, vot), unit: fu };
+  R.costs = { routes, costs, pick: rtPick(costs, vot), unit: fu, free: R.free ? rtTripCost(R.free, ctx) : null };
 }
 const rtCap = x => x.charAt(0).toUpperCase() + x.slice(1);
 const rtEurRng = x => rtRng(x.lo, x.hi);
@@ -9835,10 +9850,15 @@ function rtCostHtml(R, detail) {          // detail=false: the trip total only (
   const head = c.total ? t(c.fareUnknown ? 'rtCostHeadU' : 'rtCostHead', { c: rtEurRng(c.total) }) : t('rtCostNoFuel');
   const noEl = c.total && R.o.phev && c.kwh > 0.05 && c.elec == null ? ' ' + t('rtCostNoElec') : '';
   const sub = (c.total && parts.length > 1 ? rtCap(parts.join(', ')) + '.' : '') + noEl;
-  if (!detail) return `<div class="rt-xc"><div class="tverdict same">${head}</div></div>`;
+  if (!detail) return `<div class="rt-xc"><div class="tverdict same">${head}</div>${rtFreeHtml(C)}</div>`;
   return `<div class="rt-xc">${sub ? `<p class="mc-hint">${sub}</p>` : ''}
     <ul class="rt-fl">${rtFareLines(c).map(x => `<li>${x}</li>`).join('')}</ul>
     <p class="mc-hint">${t('rtCostNote')} <button type="button" class="rt-lnk" data-on-click="rtGoFares()">${t('rtFaresAll')}</button></p></div>`;
+}
+function rtFreeHtml(C) {                  // "without tolls": how much longer, and from which toll on it pays
+  if (!C.free) return '';
+  const d = rtFreeCmp(C.costs[0], C.free), sg = (v, f) => (v < 0 ? '−' : '+') + f(Math.abs(v));
+  return `<p class="mc-hint" id="rt-free"><b>${t('rtFreeH', { k: Math.round(C.free.km), m: rtHm(C.free.min), dk: sg(Math.round(d.dKm), String), dm: sg(Math.round(d.dMin), rtHm) })}</b>${d.extra == null ? '' : ' ' + (d.extra < 1 ? t('rtFreeEq') : t('rtFreePay', { x: rtM(d.extra) }))}</p>`;
 }
 function rtAltsHtml(R) {
   const C = R.costs, n = C.costs.length;
@@ -10549,6 +10569,7 @@ function rtDraw(fit) {
   // own pane above the price tags (markerPane is 600): the line used to disappear under them
   const pane = map.getPane('rtpane') ? 'rtpane' : (map.createPane('rtpane').style.zIndex = 605, 'rtpane');
   (R.alts || []).forEach((a, i) => L.polyline(a.pts, { pane, color:'#7A8794', weight:4, opacity:.8, dashArray:'6 8' }).bindTooltip(t('rtAltName', { n: i + 2 }) + ' · ' + Math.round(a.km) + ' km').addTo(g));
+  if (R.free) L.polyline(R.free.pts, { pane, color:'#7A8794', weight:4, opacity:.8, dashArray:'1 8' }).bindTooltip(t('rtFreeName') + ' · ' + Math.round(R.free.km) + ' km').addTo(g);
   L.polyline(R.pts, { pane, color:'#fff', weight:9, opacity:.85, interactive:false }).addTo(g);   // casing
   L.polyline(R.pts, { pane, color:'#0B8F6E', weight:5, opacity:.95, interactive:false }).addTo(g);
   L.circleMarker(R.pts[0], { pane, radius:7, color:'#fff', weight:3, fillColor:'#0B8F6E', fillOpacity:1 }).addTo(g);
@@ -10800,13 +10821,13 @@ map.on('moveend', () => {
 // ════════════════════════════════════════════════════
 // PWA
 // ════════════════════════════════════════════════════
-Object.assign(I18N.en, {"recGo":"Fill up at {n}","recStay":"Stay close: {n}","recDist":"about {d} away","recSave":"You save about {s} on {l} L, detour included.","recVs":"Compared with the nearest station with an official price, {n} ({p}).","recNoDrive":"A cheaper pump is about {d} away ({p}), but the detour isn’t worth it.","recBest":"It is also the cheapest within {r} km.","recSrc":"Official price data; distances are estimates.","recNone":"Too few checked prices here for advice. This is the lowest listed price.","recShare":"Share on Facebook"});
-Object.assign(I18N.sv, {"recGo":"Tanka på {n}","recStay":"Stanna i närheten: {n}","recDist":"cirka {d} bort","recSave":"Du sparar cirka {s} på {l} L, omvägen inräknad.","recVs":"Jämfört med närmaste station med officiellt pris, {n} ({p}).","recNoDrive":"En billigare mack finns cirka {d} bort ({p}), men omvägen lönar sig inte.","recBest":"Den är också billigast inom {r} km.","recSrc":"Officiella prisdata; avstånden är uppskattade.","recNone":"För få kontrollerade priser här för ett råd. Detta är det lägsta listade priset.","recShare":"Dela på Facebook"});
-Object.assign(I18N.de, {"recGo":"Tanke bei {n}","recStay":"Bleib in der Nähe: {n}","recDist":"etwa {d} entfernt","recSave":"Du sparst etwa {s} bei {l} L, Umweg eingerechnet.","recVs":"Verglichen mit der nächsten Tankstelle mit amtlichem Preis, {n} ({p}).","recNoDrive":"Eine günstigere Tankstelle ist etwa {d} entfernt ({p}), aber der Umweg lohnt sich nicht.","recBest":"Sie ist auch die günstigste im Umkreis von {r} km.","recSrc":"Amtliche Preisdaten; Entfernungen sind geschätzt.","recNone":"Zu wenige geprüfte Preise für einen Rat. Das ist der niedrigste gelistete Preis.","recShare":"Auf Facebook teilen"});
-Object.assign(I18N.fr, {"recGo":"Faites le plein chez {n}","recStay":"Restez à proximité : {n}","recDist":"à environ {d}","recSave":"Vous économisez environ {s} sur {l} L, détour compris.","recVs":"Par rapport à la station la plus proche avec un prix officiel, {n} ({p}).","recNoDrive":"Une station moins chère se trouve à environ {d} ({p}), mais le détour n’en vaut pas la peine.","recBest":"C’est aussi la moins chère à moins de {r} km.","recSrc":"Données de prix officielles ; distances estimées.","recNone":"Trop peu de prix vérifiés ici pour un conseil. Voici le prix affiché le plus bas.","recShare":"Partager sur Facebook"});
-Object.assign(I18N.es, {"recGo":"Reposta en {n}","recStay":"Quédate cerca: {n}","recDist":"a unos {d}","recSave":"Ahorras unos {s} en {l} L, desvío incluido.","recVs":"En comparación con la estación más cercana con precio oficial, {n} ({p}).","recNoDrive":"Hay una más barata a unos {d} ({p}), pero el desvío no compensa.","recBest":"También es la más barata en {r} km.","recSrc":"Datos de precios oficiales; distancias estimadas.","recNone":"Hay muy pocos precios verificados aquí para dar un consejo. Este es el precio más bajo listado.","recShare":"Compartir en Facebook"});
-Object.assign(I18N.it, {"recGo":"Fai il pieno da {n}","recStay":"Resta vicino: {n}","recDist":"a circa {d}","recSave":"Risparmi circa {s} su {l} L, deviazione inclusa.","recVs":"Rispetto al distributore più vicino con prezzo ufficiale, {n} ({p}).","recNoDrive":"Ce n’è uno più economico a circa {d} ({p}), ma la deviazione non conviene.","recBest":"È anche il più economico entro {r} km.","recSrc":"Dati ufficiali sui prezzi; distanze stimate.","recNone":"Troppo pochi prezzi verificati qui per un consiglio. Questo è il prezzo più basso in elenco.","recShare":"Condividi su Facebook"});
-Object.assign(I18N.nl, {"recGo":"Tank bij {n}","recStay":"Blijf in de buurt: {n}","recDist":"ongeveer {d} verderop","recSave":"Je bespaart ongeveer {s} op {l} L, omweg meegerekend.","recVs":"Vergeleken met het dichtstbijzijnde station met een officiële prijs, {n} ({p}).","recNoDrive":"Een goedkopere pomp is ongeveer {d} verderop ({p}), maar de omweg loont niet.","recBest":"Het is ook de goedkoopste binnen {r} km.","recSrc":"Officiële prijsgegevens; afstanden zijn geschat.","recNone":"Te weinig gecontroleerde prijzen hier voor advies. Dit is de laagste vermelde prijs.","recShare":"Delen op Facebook"});
+Object.assign(I18N.en, {"recGo":"Fill up at {n}","recStay":"Stay close: {n}","recDist":"about {d} away","recSave":"You save about {s} on {l} L, detour included.","recVs":"Compared with the nearest station with an official price, {n} ({p}).","recNoDrive":"A cheaper pump is about {d} away ({p}), but the detour isn’t worth it.","recBest":"It is also the cheapest within {r} km.","recSrc":"Official price data; distances are estimates.","rtFreeH":"Without tolls or vignettes: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"The extra fuel costs about {x}, so it only saves money if tolls and vignettes cost you more than that.","rtFreeEq":"Fuel costs about the same, so you save the whole toll.","rtFreeName":"Toll-free route","recNone":"Too few checked prices here for advice. This is the lowest listed price.","recShare":"Share on Facebook"});
+Object.assign(I18N.sv, {"recGo":"Tanka på {n}","recStay":"Stanna i närheten: {n}","recDist":"cirka {d} bort","recSave":"Du sparar cirka {s} på {l} L, omvägen inräknad.","recVs":"Jämfört med närmaste station med officiellt pris, {n} ({p}).","recNoDrive":"En billigare mack finns cirka {d} bort ({p}), men omvägen lönar sig inte.","recBest":"Den är också billigast inom {r} km.","recSrc":"Officiella prisdata; avstånden är uppskattade.","rtFreeH":"Utan vägavgifter och vinjetter: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"Det extra bränslet kostar cirka {x}, så du sparar bara pengar om vägavgifter och vinjetter kostar mer än så.","rtFreeEq":"Bränslet kostar ungefär lika mycket, så du sparar hela vägavgiften.","rtFreeName":"Avgiftsfri rutt","recNone":"För få kontrollerade priser här för ett råd. Detta är det lägsta listade priset.","recShare":"Dela på Facebook"});
+Object.assign(I18N.de, {"recGo":"Tanke bei {n}","recStay":"Bleib in der Nähe: {n}","recDist":"etwa {d} entfernt","recSave":"Du sparst etwa {s} bei {l} L, Umweg eingerechnet.","recVs":"Verglichen mit der nächsten Tankstelle mit amtlichem Preis, {n} ({p}).","recNoDrive":"Eine günstigere Tankstelle ist etwa {d} entfernt ({p}), aber der Umweg lohnt sich nicht.","recBest":"Sie ist auch die günstigste im Umkreis von {r} km.","recSrc":"Amtliche Preisdaten; Entfernungen sind geschätzt.","rtFreeH":"Ohne Maut und Vignette: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"Der zusätzliche Kraftstoff kostet etwa {x}. Es lohnt sich also nur, wenn Maut und Vignette mehr kosten.","rtFreeEq":"Der Kraftstoff kostet etwa gleich viel, du sparst also die ganze Maut.","rtFreeName":"Mautfreie Route","recNone":"Zu wenige geprüfte Preise für einen Rat. Das ist der niedrigste gelistete Preis.","recShare":"Auf Facebook teilen"});
+Object.assign(I18N.fr, {"recGo":"Faites le plein chez {n}","recStay":"Restez à proximité : {n}","recDist":"à environ {d}","recSave":"Vous économisez environ {s} sur {l} L, détour compris.","recVs":"Par rapport à la station la plus proche avec un prix officiel, {n} ({p}).","recNoDrive":"Une station moins chère se trouve à environ {d} ({p}), mais le détour n’en vaut pas la peine.","recBest":"C’est aussi la moins chère à moins de {r} km.","recSrc":"Données de prix officielles ; distances estimées.","rtFreeH":"Sans péage ni vignette : {k} km, {m} ({dk} km, {dm}).","rtFreePay":"Le carburant supplémentaire coûte environ {x} : vous n’économisez que si les péages et vignettes coûtent plus cher.","rtFreeEq":"Le carburant coûte à peu près autant : vous économisez tout le péage.","rtFreeName":"Itinéraire sans péage","recNone":"Trop peu de prix vérifiés ici pour un conseil. Voici le prix affiché le plus bas.","recShare":"Partager sur Facebook"});
+Object.assign(I18N.es, {"recGo":"Reposta en {n}","recStay":"Quédate cerca: {n}","recDist":"a unos {d}","recSave":"Ahorras unos {s} en {l} L, desvío incluido.","recVs":"En comparación con la estación más cercana con precio oficial, {n} ({p}).","recNoDrive":"Hay una más barata a unos {d} ({p}), pero el desvío no compensa.","recBest":"También es la más barata en {r} km.","recSrc":"Datos de precios oficiales; distancias estimadas.","rtFreeH":"Sin peajes ni viñetas: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"El combustible adicional cuesta unos {x}, así que solo ahorras si los peajes y viñetas cuestan más.","rtFreeEq":"El combustible cuesta más o menos lo mismo, así que te ahorras todo el peaje.","rtFreeName":"Ruta sin peajes","recNone":"Hay muy pocos precios verificados aquí para dar un consejo. Este es el precio más bajo listado.","recShare":"Compartir en Facebook"});
+Object.assign(I18N.it, {"recGo":"Fai il pieno da {n}","recStay":"Resta vicino: {n}","recDist":"a circa {d}","recSave":"Risparmi circa {s} su {l} L, deviazione inclusa.","recVs":"Rispetto al distributore più vicino con prezzo ufficiale, {n} ({p}).","recNoDrive":"Ce n’è uno più economico a circa {d} ({p}), ma la deviazione non conviene.","recBest":"È anche il più economico entro {r} km.","recSrc":"Dati ufficiali sui prezzi; distanze stimate.","rtFreeH":"Senza pedaggi né vignette: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"Il carburante in più costa circa {x}: risparmi solo se pedaggi e vignette costano di più.","rtFreeEq":"Il carburante costa più o meno lo stesso, quindi risparmi l’intero pedaggio.","rtFreeName":"Percorso senza pedaggi","recNone":"Troppo pochi prezzi verificati qui per un consiglio. Questo è il prezzo più basso in elenco.","recShare":"Condividi su Facebook"});
+Object.assign(I18N.nl, {"recGo":"Tank bij {n}","recStay":"Blijf in de buurt: {n}","recDist":"ongeveer {d} verderop","recSave":"Je bespaart ongeveer {s} op {l} L, omweg meegerekend.","recVs":"Vergeleken met het dichtstbijzijnde station met een officiële prijs, {n} ({p}).","recNoDrive":"Een goedkopere pomp is ongeveer {d} verderop ({p}), maar de omweg loont niet.","recBest":"Het is ook de goedkoopste binnen {r} km.","recSrc":"Officiële prijsgegevens; afstanden zijn geschat.","rtFreeH":"Zonder tol of vignet: {k} km, {m} ({dk} km, {dm}).","rtFreePay":"De extra brandstof kost ongeveer {x}, dus je bespaart alleen als tol en vignetten meer kosten.","rtFreeEq":"De brandstof kost ongeveer evenveel, dus je bespaart de hele tol.","rtFreeName":"Tolvrije route","recNone":"Te weinig gecontroleerde prijzen hier voor advies. Dit is de laagste vermelde prijs.","recShare":"Delen op Facebook"});
 Object.assign(I18N.en, { shareGone:'This shared station was not found. It may have closed or been removed.' });
 Object.assign(I18N.sv, { shareGone:'Den delade stationen hittades inte. Den kan ha stängt eller tagits bort.' });
 Object.assign(I18N.de, { shareGone:'Die geteilte Station wurde nicht gefunden. Sie ist möglicherweise geschlossen oder entfernt worden.' });

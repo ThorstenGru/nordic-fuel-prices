@@ -1,6 +1,6 @@
 // Run: node tools/test_route_worker.mjs   (needs Node 18+)
 import assert from 'node:assert/strict';
-import w, { validFac, validRoute, normalise, facQuery, tally, EVENTS, POLL, DIMS, stats } from '../worker/route/index.mjs';
+import w, { validFac, validRoute, normalise, orsBody, facQuery, tally, EVENTS, POLL, DIMS, stats } from '../worker/route/index.mjs';
 
 const ok = { locations: [{ lat: 55.6049, lon: 13.0038 }, { lat: 53.5511, lon: 9.9937 }], alternates: 2 };
 const n = normalise(JSON.stringify(ok));
@@ -18,6 +18,10 @@ assert.equal(normalise(JSON.stringify({ locations: [ok.locations[0], { lat: 40.7
 assert.equal(normalise(JSON.stringify({ locations: [{ lat: 40.7, lon: -74 }, ok.locations[1]] })), null);   // outside Europe
 assert.equal(normalise(JSON.stringify({ locations: [{ lat: '55', lon: '13' }, ok.locations[1]] })), null); // strings refused
 assert.equal(Object.keys(normalise(JSON.stringify({ ...ok, costing: 'bus', date_time: 1 }))).sort().join(), 'alternates,costing,directions_type,locations');  // no pass-through
+
+const free = normalise(JSON.stringify({ ...ok, tolls: false, costing_options: { auto: { use_tolls: 9, height: 4 } } }));      // only our own switch, never the client's options
+assert.deepEqual(free.costing_options, { auto: { use_tolls: 0 } }); assert.deepEqual(orsBody(free).options, { avoid_features: ['tollways'] });
+assert.equal('options' in orsBody(n), false); assert.equal('costing_options' in normalise(JSON.stringify({ ...ok, tolls: 0 })), false);
 
 // fetch handler with a fake cache and a fake upstream
 const store = new Map(); let upstream = 0, mode = 'ok';

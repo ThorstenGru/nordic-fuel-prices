@@ -2,7 +2,7 @@
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8');
 const m = src.match(/\/\/ RT-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ RT-PURE-END/); assert(m, 'pure block not found');
-const names = 'rtKeepAlts rtFaresFor rtRouteEnergy rtFuelUnit rtTripCost rtPick rtBorders rtTrackAt rtTank rtNoonOn rtLastNoon rtNoonNote rtNoonClock rtMakePlan RT_NOON'.split(' ');
+const names = 'rtKeepAlts rtFaresFor rtRouteEnergy rtFuelUnit rtTripCost rtFreeCmp rtPick rtBorders rtTrackAt rtTank rtNoonOn rtLastNoon rtNoonNote rtNoonClock rtMakePlan RT_NOON'.split(' ');
 const F = new Function(m[1] + '; return { ' + names.join(', ') + ' };')();
 const near = (a, b, e = 0.01) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 const fares = JSON.parse(fs.readFileSync(__dirname + '/../web/fares.json', 'utf8'));
@@ -124,4 +124,9 @@ assert.deepStrictEqual(F.rtNoonClock('DE', iso('2026-11-06T09:30:00Z')), { befor
 assert.strictEqual(F.rtNoonClock('AT', iso('2026-11-06T14:30:00Z')).before, false);
 assert.strictEqual(F.rtNoonClock('DE', iso('2026-11-06T11:00:00Z')).before, false);                     // exactly 12:00 local: the rise window has opened
 assert.strictEqual(F.rtNoonClock('SE', iso('2026-11-06T09:30:00Z')), null); assert.strictEqual(F.rtNoonClock('DE', iso('2026-03-31T09:30:00Z')), null);
+{ // toll route against the toll-free one
+  const a = { km: 465, min: 295, fuel: { lo: 58, hi: 62 }, elec: null }, b = { km: 492, min: 451, fuel: { lo: 60, hi: 66 }, elec: 1 };
+  assert.deepStrictEqual(F.rtFreeCmp(a, b), { dKm: 27, dMin: 156, extra: 4 });
+  assert.strictEqual(F.rtFreeCmp({ ...a, fuel: null }, b).extra, null);
+}
 console.log('route wave 2: all tests passed');
