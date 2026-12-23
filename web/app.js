@@ -6481,6 +6481,7 @@ const MAX_LOADED = 6;
 function evictFar() {
   if (loaded.size <= MAX_LOADED) return;
   const keep = new Set([fCountry, myCountry, centerCountry()]);
+  if (typeof rt !== 'undefined') (rt.need || []).forEach(c => keep.add(c));      // a trip being planned: rt.res is not there yet
   if (typeof rt !== 'undefined' && rt.res) [...(rt.res.countries || []), ...(rt.res.cc || [])].forEach(c => keep.add(c));
   if (stId) keep.add(findStation(stId)?.country);
   const view = map.getBounds().pad(0.25), c = map.getCenter();
@@ -9152,7 +9153,7 @@ function rtTripCost(r, c) {
 // Toll route (a) against the toll-free one (b), both from rtTripCost: extra km, minutes, and energy cost in EUR (null without a fuel price). Fares stay out: the toll is what the driver compares with.
 function rtFreeCmp(a, b) {
   const e = x => x.fuel ? (x.fuel.lo + x.fuel.hi) / 2 + (x.elec || 0) : null;
-  return { dKm: b.km - a.km, dMin: b.min - a.min, extra: e(a) == null || e(b) == null ? null : e(b) - e(a) };
+  return { dKm: b.km - a.km, dMin: b.min - a.min, extra: e(a) == null || e(b) == null ? null : e(b) * (1 + RT_MARGIN) - e(a) };      // the model gives slow roads no villages or traffic lights: same margin as the plan
 }
 // Row labels: index of the Cheapest (lowest cost), Fastest (least time) and Balanced (cost plus value of time; only with a value of time) route; null when it cannot be told
 function rtPick(costs, vot) {
@@ -9607,10 +9608,12 @@ async function rtGo(fromShare) {
     const pts = rte.pts;
     const alts = rtKeepAlts(rte, rte.alts || []);
     const need = rtNeed(pts), needAll = [...new Set([...need, ...alts.flatMap(x => rtNeed(x.pts))])];   // alternatives may touch more countries: their files are needed to find fares
+    rt.need = needAll;
     const todo = needAll.filter(cc => !loaded.has(cc));
     if (todo.length) {
       rtSetStatus(t('rtLoading', { c: todo.map(c => CNAMES[c] || c).join(', ') }));
       await Promise.all(todo.map(cc => loadCC(cc)));
+      while (todo.some(cc => loading.has(cc))) await _sleep(150);      // already on its way for the map: loadCC returns at once; ends because loadCC always clears `loading`
     }
     const missing = needAll.filter(cc => !loaded.has(cc));   // a data file that failed to load must not look like "no pump near the route"
     rt.res = { pts, km: rte.km, min: rte.min, segs: rte.segs || null, ferry: rte.ferry, toll: !!rte.toll, via: rte.via, fb: !!rte.fb, countries: need, fuel: rtFuelKey(), alts, missing, dataFail: !!needAll.length && missing.length === needAll.length };
@@ -9624,7 +9627,7 @@ async function rtGo(fromShare) {
     console.warn('route', e);
     rt.res = { error: true };
   }
-  rt.busy = false;
+  rt.busy = false; rt.need = null;
   renderRoute();
   if (rt.res && !rt.res.error && !rt.res.dataFail) document.getElementById('rt-plan')?.scrollIntoView({ block: 'start', behavior: 'smooth' });   // the answer, not the form, is what the user came for
 }

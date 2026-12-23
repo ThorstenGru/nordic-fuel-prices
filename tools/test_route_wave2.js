@@ -126,7 +126,7 @@ assert.strictEqual(F.rtNoonClock('DE', iso('2026-11-06T11:00:00Z')).before, fals
 assert.strictEqual(F.rtNoonClock('SE', iso('2026-11-06T09:30:00Z')), null); assert.strictEqual(F.rtNoonClock('DE', iso('2026-03-31T09:30:00Z')), null);
 { // toll route against the toll-free one
   const a = { km: 465, min: 295, fuel: { lo: 58, hi: 62 }, elec: null }, b = { km: 492, min: 451, fuel: { lo: 60, hi: 66 }, elec: 1 };
-  assert.deepStrictEqual(F.rtFreeCmp(a, b), { dKm: 27, dMin: 156, extra: 4 });
+  const d = F.rtFreeCmp(a, b); assert.strictEqual(d.dKm, 27); assert.strictEqual(d.dMin, 156); assert(Math.abs(d.extra - 10.4) < 1e-9);      // 64 + 10 % - 60
   assert.strictEqual(F.rtFreeCmp({ ...a, fuel: null }, b).extra, null);
 }
 console.log('route wave 2: all tests passed');
