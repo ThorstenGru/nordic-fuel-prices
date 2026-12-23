@@ -36,3 +36,5 @@ Do not reply automatically. The report lists how many new comments there are; th
 One post per day; weekday plan Mon Nordic ranking (odd weeks) or advice for one town (even weeks), Tue border pair, Wed quiz, Thu feature tip, Fri advice for one town in AT, DE, FR, PT or IT (one station per fuel, detour included; official prices only), Sat "comment your town" (answered by the GitHub bot),
 Sun feature tip. Country medians with >= 300 priced stations are quoted (grade D too, marked as estimates), always as
 "median station price", with a note when the source is unofficial. No "like/share" bait. Pairs/features are not repeated within 14 days.
+
+**Road check (2026-12-23):** straight lines sent Lisbon drivers across the Tagus (16 km estimated, 40 km and a toll in reality). Every station the advice names is now checked there and back with the public Valhalla router (at most 6 requests per fuel); toll roads and ferries rule a station out; without a router answer there is no advice, only the plain list. Page: `recCheck` / `recRoad` in `web/app.js` (through `/api/route`); Facebook: `advise` / `road_km` in `tools/fb_local.py`.

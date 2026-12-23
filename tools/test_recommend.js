@@ -1,7 +1,7 @@
 // Tests for the one-recommendation rule in web/app.js (REC-PURE block).  node tools/test_recommend.js
 const fs = require('fs'), assert = require('assert'), eq = assert.strictEqual;
 const m = fs.readFileSync(__dirname + '/../web/app.js', 'utf8').match(/\/\/ REC-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ REC-PURE-END/); assert(m, 'pure block not found');
-const { recPick, recOfficial } = new Function(m[1] + '; return { recPick, recOfficial };')();
+const { recPick, recCheck, recOfficial } = new Function(m[1] + '; return { recPick, recCheck, recOfficial };')();
 const x = (km, price) => ({ s: { id: km + '-' + price }, km, p: { price } });
 let r = recPick([x(0.3, 1.969), x(1, 1.899), x(9.6, 1.871)], 50, 0.07);          // the cheapest pump is too far, the middle one wins
 eq(r.drive, true); eq(r.pick.km, 1); assert(r.save > 3 && r.save < 4);
@@ -21,4 +21,17 @@ eq(recOfficial('FR', { source: 'data.economie.gouv.fr' }, { updated_at: ago(100)
 eq(recOfficial('PT', { source: 'dgeg.gov.pt' }, { updated_at: ago(70) }, now), true); eq(recOfficial('PT', { source: 'dgeg.gov.pt' }, { updated_at: ago(80) }, now), false);
 eq(recOfficial('IT', { source: 'mimit.gov.it' }, { updated_at: ago(160) }, now), true); eq(recOfficial('IT', { source: 'mimit.gov.it' }, { updated_at: ago(170) }, now), false);
 eq(recOfficial('SE', { source: 'bensinpriser.nu' }, { updated_at: ago(1) }, now), false);
-console.log('recommendation tests ok');
+(async () => {
+  const L = [x(1, 1.904), x(4, 1.83), x(16, 1.70), x(5, 1.9)];                     // Lisbon: the cheapest pump is across the bridge
+  let n = 0; const road = m => async y => { n++; return m[y.p.price] ?? y.km; };
+  let q = await recCheck(L, 50, 0.07, road({ 1.7: Infinity })); eq(q.drive, true); eq(q.pick.p.price, 1.83);        // toll or ferry: never named
+  q = await recCheck(L, 50, 0.07, road({ 1.7: 40 })); eq(q.pick.p.price, 1.83); eq(L[2].km, 16);                    // far longer by road; the input stays untouched
+  q = await recCheck(L, 50, 0.07, road({ 1.7: Infinity, 1.83: Infinity })); eq(q.drive, false); eq(q.pick.km, 1); eq(q.blocked, true);   // "also the cheapest" would be untrue
+  q = await recCheck([x(1, 1.8), x(2, 1.8), x(3, 1.9)], 50, 0.07, road({})); eq(q.blocked, false);
+  eq(await recCheck(L, 50, 0.07, async () => Infinity), null);
+  n = 0; eq(await recCheck(Array.from({ length: 40 }, (_, i) => x(1 + i / 10, 1.9)), 50, 0.07, async () => { n++; return Infinity; }), null); eq(n, 6);   // bounded
+  q = await recCheck(Array.from({ length: 40 }, (_, i) => x(1 + i / 10, i === 30 ? 1.7 : 1.9)), 50, 0.07, async y => y.km * 1.8); eq(q.drive, true); eq(q.pick.p.price, 1.7);   // dense city, every road longer than estimated
+  q = await recCheck([x(1, 2), ...Array.from({ length: 20 }, (_, i) => x(6 + i / 10, 1.8 - i / 500))], 50, 0.07, async y => y.km + (y.km > 2 ? 9 : 0)); eq(q.drive, true); assert(q.pick.ok && q.near.ok);      // limit reached: a checked one
+  await assert.rejects(recCheck(L, 50, 0.07, async () => { throw new Error('down'); }));
+  console.log('recommendation tests ok');
+})().catch(e => { console.error(e); process.exit(1); });

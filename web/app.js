@@ -6813,26 +6813,55 @@ function recOfficial(cc, s, p, now) {
   return false;
 }
 // c: [{ s, p, km }] with km = one-way road distance. litres = the fill-up, burn = litres per km
-function recPick(c, litres, burn) {
-  if (c.length < REC_MIN_N) return null;
+function recPick(c, litres, burn, base) {        // base: compare with this station instead of looking for the nearest
+  const n = c.length; c = c.filter(x => x.km < Infinity);      // Infinity = only over a toll road or by ferry (recCheck)
+  if (n < REC_MIN_N || !c.length) return null;
   const cost = x => (litres + 2 * x.km * burn) * x.p.price, min = f => c.reduce((a, b) => f(b) < f(a) ? b : a);
-  const near = min(x => x.km), best = min(cost), low = min(x => x.p.price), save = cost(near) - cost(best);
+  const near = base || min(x => x.km), best = min(cost), low = min(x => x.p.price), save = cost(near) - cost(best);
   const drive = best !== near && save >= REC_MIN_SAVE;
   return { drive, pick: drive ? best : near, near, save, cheaper: !drive && low.p.price < near.p.price ? low : null };
+}
+// Straight lines cross rivers and bays: every station the advice names is checked by road first, and the choice is made again with the real distance.
+// road(x) = one-way km, Infinity when the trip needs a toll road or ferry; it throws when no router answers. null = no advice we can stand behind.
+const REC_ROUTES = 6, REC_NEAR = 3;         // most route requests for one piece of advice; after REC_NEAR of them the nearest station checked so far is the comparison (in a dense city the next one is always "nearer" until it is checked)
+async function recCheck(c, litres, burn, road) {
+  c = c.map(x => ({ ...x }));
+  for (let i = 0; ; i++) {
+    const done = i < REC_NEAR ? [] : c.filter(y => y.ok && y.km < Infinity).sort((a, b) => a.km - b.km);
+    const r = recPick(c, litres, burn, done[0]); if (!r) return null;
+    const x = [r.near, r.pick, r.cheaper].find(y => y && !y.ok);
+    if (!x) return { ...r, blocked: c.some(y => y.km === Infinity && y.p.price < r.pick.p.price) };
+    if (i === REC_ROUTES) {
+      if (x === r.cheaper) return r;          // only mentioned as not worth it: an estimate will do
+      const v = recPick(c.map(y => y.ok ? y : { ...y, km: Infinity }), litres, burn);      // the best of the checked ones, if it clearly pays
+      return v?.drive ? v : null;
+    }
+    x.km = await road(x); x.ok = true;
+  }
 }
 // REC-PURE-END
 const REC_CC = ['AT', 'DE', 'FR', 'PT', 'IT'];
 const REC_FLOOR = { IT: 0.9 };                // share of the national median below which a price is a typo: Italian prices lie close together (PT has real discounters at 0.85)
+const recRoads = new Map(); let recSeq = 0, recDown = 0;      // recRoads: distances already asked for in this visit
+// There AND back in one request: some bridges only charge in one direction. Position rounded to ~100 m, our own proxy only.
+function recRoad(at, s) {
+  const p = o => ({ lat: +(+o.lat).toFixed(3), lon: +(+o.lon).toFixed(3) }), a = p(at), k = a.lat + ',' + a.lon + '|' + s.id;
+  if (!recRoads.has(k)) recRoads.set(k, rtJson(`${VALHALLA_PROXY}?json=${encodeURIComponent(JSON.stringify({ locations: [a, p(s), a] }))}`, 12000).then(({ trip }) => {
+    if (trip?.status !== 0 || !(trip.summary?.length >= 0)) throw new Error('route');
+    return trip.summary.has_toll || trip.legs.some(l => l.summary?.has_toll || l.summary?.has_ferry) ? Infinity : trip.summary.length / 2;
+  }).catch(e => { recRoads.delete(k); throw e; }));
+  return recRoads.get(k);
+}
 let recAt = null;                             // a town picked on the start screen or in a link; null = the user's own position
 const nearRef = () => recAt || (myLat != null ? { lat: myLat, lon: myLon } : null);
 function recPlace(lat, lon, name, open) { recAt = { lat, lon, name }; if (open) { goTab('stations'); setSheet('full'); $id('list-scroll').scrollTop = 0; } }
 function recTown(q) { return String(q || '').replace(/[^\p{L}\p{M} .'’()\/-]/gu, '').trim().slice(0, 40); }
-function recClear() { const el = $id('rec-card'); if (el) { el.hidden = true; el.innerHTML = ''; } const n = $id('nearby-sec'); if (n) n.hidden = false; }
-// draws the advice and returns true; false = no advice here (other country, too few checked prices)
-function recRender(cc, near) {
+function recClear() { recSeq++; const el = $id('rec-card'); if (el) { el.hidden = true; el.innerHTML = ''; } const n = $id('nearby-sec'); if (n) n.hidden = false; }
+// takes over the card and returns true, then draws the advice once the roads are checked (or calls fallback); false = no advice here (other country, too few checked prices, router down)
+function recRender(cc, near, fallback) {
   recClear();
   const el = $id('rec-card'), key = fFuel || F95, now = Date.now();
-  if (!el || !REC_CC.includes(cc) || !['P95', 'P98', 'DIESEL'].includes(key)) return false;
+  if (!el || !REC_CC.includes(cc) || !['P95', 'P98', 'DIESEL'].includes(key) || now - recDown < 60000) return false;
   const c = [], low = (priceStats(cc, key)?.med || 0) * (REC_FLOOR[cc] || 0);
   for (const { s, km } of near) {
     if (s.country !== cc || memberOnly(s)) continue;
@@ -6840,12 +6869,19 @@ function recRender(cc, near) {
     for (const q of (s.prices || [])) if (inFuel(q, key) && q.price > 0 && q.plausible !== false && q.basis !== 'regulated_max' && recOfficial(cc, s, q, now) && q.price >= low && !suspectLow(cc, q) && (!p || q.price < p.price)) p = q;
     if (p) c.push({ s, p, km: km * ROAD_FACTOR });
   }
-  const r = recPick(c, tank, trip.cons / 100);
-  if (!r) return false;
+  if (c.length < REC_MIN_N) return false;
+  const my = recSeq, at = nearRef();
+  el.innerHTML = `<p class="empty"><i class="spin"></i> ${t('searching')}</p>`;
+  el.hidden = false; $id('nearby-sec').hidden = true; _nearBest = null;
+  recCheck(c, tank, trip.cons / 100, x => recRoad(at, x.s)).catch(() => { recDown = Date.now(); return null; })
+    .then(r => { if (my !== recSeq) return; if (r) recDraw(el, r, key); else { recClear(); fallback(); } });      // recSeq moved on = a newer town, fuel or filter took over
+  return true;
+}
+function recDraw(el, r, key) {
   const nm = x => { const n = x.s.brand || x.s.name || '—'; return /^station-service/i.test(n) && x.s.address ? x.s.address : n; };
   const pr = x => cTxtH(x.p.price, x.p.currency), P = r.pick, ts = P.p.updated_at || P.p.checked_at;
   const seg = [['P95', '95'], ['DIESEL', t('fuelOptDiesel')]].map(([k, l]) => `<button type="button" class="${k === key ? 'on' : ''}" aria-pressed="${k === key}" data-on-click="setFuel(null,'${k}')">${esc(l)}</button>`).join('');
-  const why = r.drive ? t('recSave', { s: money(r.save, P.p.currency), l: tank }) : r.cheaper ? t('recNoDrive', { d: fmtDist(r.cheaper.km), p: pr(r.cheaper) }) : t('recBest', { r: NEARBY_RADIUS_KM });
+  const why = r.drive ? t('recSave', { s: money(r.save, P.p.currency), l: tank }) : r.cheaper ? t('recNoDrive', { d: fmtDist(r.cheaper.km), p: pr(r.cheaper) }) : r.blocked ? '' : t('recBest', { r: NEARBY_RADIUS_KM });
   el.innerHTML = `<div class="ns-label">${esc([recAt?.name, fuelLabel(P.p), tank + ' L'].filter(Boolean).join(' · '))}</div>
     <div class="ns-price rec-h">${t(r.drive ? 'recGo' : 'recStay', { n: esc(nm(P)) })}</div>
     <div>${pr(P)} · ${t('recDist', { d: fmtDist(P.km) })}</div>
@@ -6855,8 +6891,7 @@ function recRender(cc, near) {
     <div class="seg rec-seg">${seg}</div>
     <button class="ns-go" type="button" data-on-click="nearGo()">${ico('go')}<span>${t('go')}</span></button>
     <button class="btn-line" type="button" data-on-click="recShare()">${ico('share')}<span>${t('recShare')}</span></button>`;
-  el.hidden = false; $id('nearby-sec').hidden = true; _nearBest = P.s;      // the advice takes the place of the Nearby section, above everything else in the sheet
-  return true;
+  _nearBest = P.s;      // the advice takes the place of the Nearby section, above everything else in the sheet
 }
 // The link never holds the user's own position: a town page shares the town, "near me" shares only the station.
 function recShare() {
@@ -6917,7 +6952,7 @@ function goNearby() {
   }, { timeout:10000, maximumAge:60000 });
 }
 
-function showNearby() {
+function showNearby(advice = true) {
   const at = nearRef(); if (!at) return;
   const nh = $id('nearby-h'); if (nh) nh.textContent = recAt?.name || t('nearbyTitle');
   // Only the ~30 km around you matters: pre-filter on a lat/lon box so 120k stations are never measured and sorted
@@ -6933,7 +6968,7 @@ function showNearby() {
   // Same-country only: the user's own country (reverse-geocoded), falling back to whatever
   // country the nearest already-loaded station belongs to. Never suggests a cross-border station.
   const country = (!recAt && myCountry) || all.find(c => c.km <= NEARBY_RADIUS_KM * 2)?.s.country || null;
-  if (recRender(country, all.filter(c => c.km <= NEARBY_RADIUS_KM))) {
+  if (advice && recRender(country, all.filter(c => c.km <= NEARBY_RADIUS_KM), () => showNearby(false))) {
     $id('nearby-summary').style.display = 'none'; $id('nearby-note').innerHTML = '';
     return;
   }

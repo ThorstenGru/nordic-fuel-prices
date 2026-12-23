@@ -95,10 +95,12 @@ NO_TOWN = {   # the person named a town and a country we cover, but we have noth
     "pt": "Não encontrámos preços atuais suficientes para essa localidade. Qual é a cidade maior mais próxima? Comente a cidade e o país.",
 }
 
-# One recommendation instead of a list, only where official prices exist. Same rule as recPick / recOfficial in web/app.js (REC-PURE): change both.
+# One recommendation instead of a list, only where official prices exist. Same rule as recPick / recCheck / recOfficial in web/app.js (REC-PURE): change both.
 ADVICE_CC = ("at", "de", "fr", "pt", "it")
 ADV_FLOOR = {"it": 0.9}       # else 0.8 of the national median; Italian prices lie close together, so 10 % below is a typo
 ADV_LITRES, ADV_BURN, ADV_ROAD, ADV_KM, ADV_MIN_SAVE, ADV_MIN_N = 50, 0.07, 1.3, 15, 2.0, 3
+ADV_ROUTES, ADV_NEAR = 6, 3  # most route requests for one piece of advice; after ADV_NEAR the nearest station checked so far is the comparison (dense cities)
+ROUTER = "https://valhalla1.openstreetmap.de/route?json="
 ADVICE = {
     "en": dict(lead="Where to fill up from the centre of {town}:", go="{fuel}: fill up at {st}, {p}. That saves about {s} on {l} litres compared with the nearest station with an official price, detour included.",
                stay="{fuel}: stay close, {st}, {p}. Driving further isn't worth it.",
@@ -143,8 +145,24 @@ def official(cc, s, p, now):
     return False
 
 
-def advise(stations, cc, lat, lon, fuel, now=None):
-    """(drive?, station, price, saving in EUR) for one fuel seen from a point, or None when there are too few official prices."""
+class RouterDown(Exception):
+    """No road distances: give no advice (the caller falls back to the plain list)."""
+
+
+def road_km(fetch, lat, lon, s):
+    """One-way km by road, inf when the trip needs a toll road or ferry. There and back in one request: some bridges only charge in one direction."""
+    a, b = {"lat": round(lat, 3), "lon": round(lon, 3)}, {"lat": round(float(s["lat"]), 3), "lon": round(float(s["lon"]), 3)}
+    try:
+        trip = json.loads(fetch(ROUTER + quote(json.dumps({"locations": [a, b, a], "costing": "auto", "directions_type": "none"})), timeout=20))["trip"]
+        parts = [trip["summary"]] + [leg["summary"] for leg in trip["legs"]]
+        return float("inf") if any(x.get("has_toll") or x.get("has_ferry") for x in parts) else float(trip["summary"]["length"]) / 2
+    except (TypeError, ValueError, KeyError) as e:
+        raise RouterDown(str(e)) from e
+
+
+def advise(stations, cc, lat, lon, fuel, road, now=None):
+    """(drive?, station, price, saving in EUR) for one fuel seen from a point, or None when there are too few official prices or no clear answer.
+    road(station) = one-way km by road (road_km); straight lines cross rivers, so every station the advice rests on is checked first."""
     now = now or datetime.now(timezone.utc)
     rows = []
     for s in stations:
@@ -164,19 +182,37 @@ def advise(stations, cc, lat, lon, fuel, now=None):
 
     def cost(r):
         return (ADV_LITRES + 2 * r[0] * ADV_BURN) * r[1]
-    first, best = min(near, key=lambda r: r[0]), min(near, key=cost)
+    checked = set()
+    for i in range(ADV_ROUTES + 1):
+        done = [r for r in near if id(r[2]) in checked and r[0] < float("inf")] if i >= ADV_NEAR else []
+        first, best = min(done or near, key=lambda r: r[0]), min(near, key=cost)
+        if first[0] == float("inf") or (i == ADV_ROUTES and not done):
+            return None
+        save = cost(first) - cost(best)
+        drive = best is not first and save >= ADV_MIN_SAVE
+        pick = best if drive else first
+        todo = next((r for r in (first, pick) if id(r[2]) not in checked), None)
+        if not todo:
+            return drive, pick[2], pick[1], save
+        if i < ADV_ROUTES:
+            checked.add(id(todo[2]))
+            near[next(k for k, r in enumerate(near) if r is todo)] = (road(todo[2]), todo[1], todo[2])
+    best = min(done, key=cost)                               # limit reached: the best of the checked ones, if it clearly pays
     save = cost(first) - cost(best)
-    drive = best is not first and save >= ADV_MIN_SAVE
-    pick = best if drive else first
-    return drive, pick[2], pick[1], save
+    return (True, best[2], best[1], save) if save >= ADV_MIN_SAVE else None
 
 
-def advice_text(cc, town, stations, lang, now=None):
+def advice_text(cc, town, stations, lang, fetch, now=None):
     """(text, link) with one recommendation per fuel for a town centre, or None."""
     A, R, cfg = ADVICE.get(lang) or ADVICE["en"], REPLY.get(lang) or REPLY["en"], sp.COUNTRIES[cc]
-    lines = []
+    lines, km_by = [], {}
+
+    def road(s):
+        if s["id"] not in km_by:
+            km_by[s["id"]] = road_km(fetch, town["lat"], town["lon"], s)
+        return km_by[s["id"]]
     for fuel, label in (("DIESEL", R["diesel"]), ("P95", R["p95"])):
-        a = advise(stations, cc, town["lat"], town["lon"], fuel, now)
+        a = advise(stations, cc, town["lat"], town["lon"], fuel, road, now)
         if a:
             drive, s, price, save = a
             st = " ".join(", ".join(x for x in sp.station_label(s) if x).split())
@@ -314,7 +350,10 @@ def advice_post(fetch, used, today, days=30):
             continue
         stations = load_stations(cc, fetch, cache)
         town = find_town(stations, cc, name)
-        a = advice_text(cc, town, stations, lang) if town else None
+        try:
+            a = advice_text(cc, town, stations, lang, fetch) if town else None
+        except RouterDown:
+            return None                                      # the caller posts something else today
         if a:
             return a[0], key, a[1], lang
     return None
@@ -351,7 +390,10 @@ def answer_for(name, cc, fetch, now=None, grades=None, cache=None, lang="en"):
         return NO_TOWN.get(lang, NO_TOWN["en"]) if cc and load_stations(cc, fetch, cache) else None      # no reply to a word that may not be a town, or when the data did not load
     c, town, stations = hits[0]
     if c in ADVICE_CC:
-        a = advice_text(c, town, stations, lang, now)
+        try:
+            a = advice_text(c, town, stations, lang, fetch, now)
+        except RouterDown:
+            a = None
         if a:
             A, R = ADVICE.get(lang) or ADVICE["en"], REPLY.get(lang) or REPLY["en"]
             return f"{a[0]}\n{A['here']} {a[1]}\n{R['another']}"

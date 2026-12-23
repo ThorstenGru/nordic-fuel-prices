@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -131,6 +132,10 @@ FEATURES = [
 
 def fetch(url: str, dest: Path = None, timeout: int = 30):
     """Download with curl: direct first, then through the known Cloudflare address if DNS fails."""
+    if url.startswith("https://valhalla1."):                    # public router: at most one request a second, and say who we are
+        time.sleep(1)
+        r = subprocess.run(["curl", "-sS", "-f", "-m", str(timeout), "-A", "eurofuelprices.com", url], capture_output=True)
+        return r.stdout.decode("utf-8") if r.returncode == 0 else None
     for extra in ([], ["--resolve", f"eurofuelprices.com:443:{CF_IP}"]):
         cmd = ["curl", "-sS", "-f", "-m", str(timeout)] + extra + (["-o", str(dest)] if dest else []) + [url]
         r = subprocess.run(cmd, capture_output=True)

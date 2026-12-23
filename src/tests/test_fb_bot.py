@@ -82,13 +82,64 @@ class Advice(unittest.TestCase):
         return [{"id": i, "brand": f"B{i}", "address": f"Weg {i}", "city": "Linz", "lat": 48.3 + d / 111.2, "lon": 14.28, "source": "e-control.at",
                  "prices": [{"fuel_type": "DIESEL", "price": p, "currency": "EUR", "unit": "L", "updated_at": None}]} for i, (d, p) in enumerate(rows)]
 
+    @staticmethod
+    def line(s):
+        return fb_local.km(48.3, 14.28, s["lat"], s["lon"]) * 1.3
+
+    @staticmethod
+    def route(km=5.0, toll=False, ferry=False):
+        return json.dumps({"trip": {"summary": {"length": 2 * km, "has_toll": False}, "legs": [{"summary": {"has_ferry": ferry}}, {"summary": {"has_toll": toll}}]}})
+
+    def test_real_roads_decide(self):
+        rows = self.at((0.8, 1.904), (3, 1.83), (12, 1.70), (4, 1.9))             # the cheapest pump is across the bridge
+        ask = lambda far: fb_local.advise(rows, "at", 48.3, 14.28, "DIESEL", lambda s: far.get(s["id"], self.line(s)), self.NOW)
+        inf = float("inf")
+        self.assertEqual(ask({})[1]["id"], 2)
+        self.assertEqual(ask({2: inf})[1]["id"], 1)
+        self.assertEqual(ask({2: 40})[1]["id"], 1)
+        self.assertEqual(ask({2: inf, 1: inf})[0], False)
+        self.assertIsNone(ask({0: inf, 1: inf, 2: inf, 3: inf}))
+        calls = []
+        self.assertIsNone(fb_local.advise(self.at(*[(1 + i / 10, 1.9) for i in range(40)]), "at", 48.3, 14.28, "DIESEL", lambda s: calls.append(s) or inf, self.NOW))
+        self.assertEqual(len(calls), fb_local.ADV_ROUTES)
+        far = self.at((1, 2.0), *[(6 + i / 10, 1.8 - i / 500) for i in range(20)])        # limit reached: the best checked one
+        drive, s, _, save = fb_local.advise(far, "at", 48.3, 14.28, "DIESEL", lambda s: self.line(s) + (9 if s["id"] else 0), self.NOW)
+        self.assertTrue(drive and s["id"] and save >= 2)
+        dense = self.at(*[(1 + i / 10, 1.7 if i == 30 else 1.9) for i in range(40)])      # every road longer than estimated
+        self.assertEqual(fb_local.advise(dense, "at", 48.3, 14.28, "DIESEL", lambda s: 1.8 * self.line(s), self.NOW)[1]["id"], 30)
+
+    def test_toll_on_the_way_back_and_ferries_rule_a_station_out(self):
+        s = {"lat": 38.65, "lon": -8.99}
+        km = lambda body: fb_local.road_km(lambda url, timeout=0: body, 38.722, -9.139, s)
+        self.assertEqual(km(self.route(5)), 5)
+        self.assertEqual(km(self.route(5, toll=True)), float("inf"))
+        self.assertEqual(km(self.route(5, ferry=True)), float("inf"))
+        for bad in (None, "<html>", "{}"):
+            self.assertRaises(fb_local.RouterDown, km, bad)
+
+    def test_router_down_means_the_plain_list_not_advice(self):
+        doc = json.dumps({"stations": self.at((-9, 1.95), (-1, 1.99), (0, 1.969), (1, 1.899), (9, 1.871))})
+        get = lambda url, dest=None, timeout=30: doc if url.endswith("/at.json") else None
+        self.assertNotIn("/?at=", fb_local.answer_for("Linz", "at", get, lang="de") or "")
+        self.assertIsNone(fb_local.advice_post(get, [], date(2026, 12, 25)))
+
+    def test_real_fetch_handles_both_the_site_and_the_router(self):
+        from unittest import mock
+        done = mock.Mock(returncode=0, stdout=b"ok")
+        with mock.patch.object(fb_daily.subprocess, "run", return_value=done) as run, mock.patch.object(fb_daily.time, "sleep") as nap:
+            self.assertEqual(fb_daily.fetch("https://eurofuelprices.com/at.json"), "ok")
+            nap.assert_not_called()
+            self.assertEqual(fb_daily.fetch(fb_local.ROUTER + "x"), "ok")
+            nap.assert_called_once()
+            self.assertIn("-A", run.call_args[0][0])
+
     def test_detour_is_part_of_the_advice(self):
-        drive, s, price, save = fb_local.advise(self.at((0.2, 1.969), (1, 1.899), (9, 1.871)), "at", 48.3, 14.28, "DIESEL", self.NOW)
+        drive, s, price, save = fb_local.advise(self.at((0.2, 1.969), (1, 1.899), (9, 1.871)), "at", 48.3, 14.28, "DIESEL", self.line, self.NOW)
         self.assertEqual((drive, s["id"]), (True, 1))
         self.assertTrue(3 < save < 4)
-        drive, s, _, _ = fb_local.advise(self.at((1, 1.834), (5, 1.819), (3, 1.9)), "at", 48.3, 14.28, "DIESEL", self.NOW)
+        drive, s, _, _ = fb_local.advise(self.at((1, 1.834), (5, 1.819), (3, 1.9)), "at", 48.3, 14.28, "DIESEL", self.line, self.NOW)
         self.assertEqual((drive, s["id"]), (False, 0))
-        self.assertIsNone(fb_local.advise(self.at((1, 1.8), (2, 1.7)), "at", 48.3, 14.28, "DIESEL", self.NOW))
+        self.assertIsNone(fb_local.advise(self.at((1, 1.8), (2, 1.7)), "at", 48.3, 14.28, "DIESEL", self.line, self.NOW))
 
     def test_only_official_and_recent_prices_count(self):
         ago = lambda h: datetime.fromtimestamp(self.NOW.timestamp() - h * 3600, timezone.utc).isoformat()
@@ -105,7 +156,7 @@ class Advice(unittest.TestCase):
         rows = self.at((0.2, 2.13), (1, 1.80), (3, 2.12), (4, 2.13), (5, 2.14))
         for s in rows:
             s["source"], s["prices"][0]["updated_at"] = "mimit.gov.it", "2026-12-22T08:00:00+00:00"
-        self.assertEqual(fb_local.advise(rows, "it", 48.3, 14.28, "DIESEL", self.NOW)[1]["id"], 0)
+        self.assertEqual(fb_local.advise(rows, "it", 48.3, 14.28, "DIESEL", self.line, self.NOW)[1]["id"], 0)
 
     def test_every_advice_language_has_every_string(self):
         for c in fb_local.ADVICE_CC:
@@ -118,7 +169,7 @@ class Advice(unittest.TestCase):
 
     def test_reply_and_post_give_one_station_per_fuel_and_a_town_link(self):
         doc = json.dumps({"stations": self.at((-9, 1.95), (-1, 1.99), (0, 1.969), (1, 1.899), (9, 1.871))})
-        get = lambda url, dest=None, timeout=30: doc if url.endswith("/at.json") else None
+        get = lambda url, dest=None, timeout=30: doc if url.endswith("/at.json") else self.route(1) if url.startswith(fb_local.ROUTER) else None
         txt = fb_local.answer_for("Linz", "at", get, lang="de")
         self.assertIn("Umweg eingerechnet", txt)
         self.assertIn("/?at=", txt)
