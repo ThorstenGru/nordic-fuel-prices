@@ -6839,6 +6839,20 @@ async function recCheck(c, litres, burn, road) {
     x.km = await road(x); x.ok = true;
   }
 }
+// "Best price nearby": the cheapest station that is really near by road. L: [{ s, p, km }] with km = straight line; apart(a, b) = km between two stations.
+// Same price: the nearest by road wins. Not reachable (toll, ferry, or a long way round) rules out its neighbours within 2 km too: usually the same far bank.
+async function nearPick(L, maxKm, road, apart) {
+  L = [...L].sort((a, b) => a.p.price - b.p.price || a.km - b.km);
+  const far = []; let best = null, n = 0;
+  for (const x of L) {
+    if (best && (x.p.price > best.p.price || x.km >= best.km)) break;
+    if (far.some(f => apart(f.s, x.s) < 2)) continue;
+    if (n++ === REC_ROUTES) break;
+    const km = await road(x);
+    if (km > maxKm) far.push(x); else if (!best || km < best.km) best = { ...x, km };
+  }
+  return best;
+}
 // REC-PURE-END
 const REC_CC = ['AT', 'DE', 'FR', 'PT', 'IT'];
 const REC_FLOOR = { IT: 0.9 };                // share of the national median below which a price is a typo: Italian prices lie close together (PT has real discounters at 0.85)
@@ -6984,23 +6998,32 @@ function showNearby(advice = true) {
     return;
   }
 
-  let bestGlobal = null, bestGlobalKm = null, bestSt = null, skipped = 0;
-  const seen = [];
+  let skipped = 0;
+  const seen = [], able = [];
   for (const {s,km} of cands) {
-    const cp = cheapest(s);
-    if (!cp) continue;
-    if (suspectLow(s.country, cp) || memberOnly(s)) { skipped++; continue; }      // see "Headline claims": stays in the list, can't win the headline
-    seen.push(cp);
-    if (!bestGlobal || cp.price < bestGlobal.price) { bestGlobal = cp; bestGlobalKm = km; bestSt = s; }
+    const p = cheapest(s);
+    if (!p) continue;
+    if (suspectLow(s.country, p) || memberOnly(s)) { skipped++; continue; }      // see "Headline claims": stays in the list, can't win the headline
+    seen.push(p); able.push({ s, p, km });
   }
-  _nearBest = bestSt;
+  const draw = best => nearbyDraw(best, seen, skipped, cands.length, country), my = ++recSeq;
+  const line = () => able.length ? able.reduce((a, b) => b.p.price < a.p.price ? b : a) : null;      // no router: the straight line, as before
+  if (!able.length || Date.now() - recDown < 60000) { draw(line()); return; }
+  _nearBest = null; $id('nearby-summary').style.display = 'none';
+  $id('nearby-note').innerHTML = `<p class="empty"><i class="spin"></i> ${t('searching')}</p>`;
+  nearPick(able, NEARBY_RADIUS_KM * ROAD_FACTOR, x => recRoad(at, x.s), (a, b) => dist(a.lat, a.lon, b.lat, b.lon))
+    .catch(() => { recDown = Date.now(); return line(); }).then(best => { if (my === recSeq) draw(best); });
+}
+function nearbyDraw(best, seen, skipped, count, country) {
+  const bestGlobal = best?.p, bestGlobalKm = best?.km;
+  _nearBest = best?.s || null;
 
   const sumEl = document.getElementById('nearby-summary');
   const priceEl = document.getElementById('ns-price');
   const detailEl = document.getElementById('ns-detail');
   if (bestGlobal) {
     priceEl.textContent = `${cTxt(bestGlobal.price, bestGlobal.currency)}/${bestGlobal.unit||'L'} ${fuelLabel(bestGlobal)}`;
-    detailEl.textContent = t('bestWithinDetail', { d: fmtDist(bestGlobalKm), n: cands.length, r: NEARBY_RADIUS_KM, c: CNAMES[country]||country||t('yourCountry') })
+    detailEl.textContent = t('bestWithinDetail', { d: fmtDist(bestGlobalKm), n: count, r: NEARBY_RADIUS_KM, c: CNAMES[country]||country||t('yourCountry') })
       + (skipped ? ' · ' + t('cheapSkipped', { n: skipped }) : '');
     // Compare like with like: same fuel bucket, same currency
     const same = seen.filter(p => p.currency === bestGlobal.currency && fuelKeyOf(p) === fuelKeyOf(bestGlobal));

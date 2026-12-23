@@ -1,7 +1,7 @@
 // Tests for the one-recommendation rule in web/app.js (REC-PURE block).  node tools/test_recommend.js
 const fs = require('fs'), assert = require('assert'), eq = assert.strictEqual;
 const m = fs.readFileSync(__dirname + '/../web/app.js', 'utf8').match(/\/\/ REC-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ REC-PURE-END/); assert(m, 'pure block not found');
-const { recPick, recCheck, recOfficial } = new Function(m[1] + '; return { recPick, recCheck, recOfficial };')();
+const { recPick, recCheck, nearPick, recOfficial } = new Function(m[1] + '; return { recPick, recCheck, nearPick, recOfficial };')();
 const x = (km, price) => ({ s: { id: km + '-' + price }, km, p: { price } });
 let r = recPick([x(0.3, 1.969), x(1, 1.899), x(9.6, 1.871)], 50, 0.07);          // the cheapest pump is too far, the middle one wins
 eq(r.drive, true); eq(r.pick.km, 1); assert(r.save > 3 && r.save < 4);
@@ -33,5 +33,11 @@ eq(recOfficial('SE', { source: 'bensinpriser.nu' }, { updated_at: ago(1) }, now)
   q = await recCheck(Array.from({ length: 40 }, (_, i) => x(1 + i / 10, i === 30 ? 1.7 : 1.9)), 50, 0.07, async y => y.km * 1.8); eq(q.drive, true); eq(q.pick.p.price, 1.7);   // dense city, every road longer than estimated
   q = await recCheck([x(1, 2), ...Array.from({ length: 20 }, (_, i) => x(6 + i / 10, 1.8 - i / 500))], 50, 0.07, async y => y.km + (y.km > 2 ? 9 : 0)); eq(q.drive, true); assert(q.pick.ok && q.near.ok);      // limit reached: a checked one
   await assert.rejects(recCheck(L, 50, 0.07, async () => { throw new Error('down'); }));
+  // best price nearby: s = position on a line in km
+  const y = (at, price) => ({ s: { at }, km: Math.abs(at), p: { price } }), gap = (a, b) => Math.abs(a.at - b.at);
+  const hull = [y(13.8, 1.528), y(14.5, 1.53), y(-6, 1.569), y(-13, 1.569), y(1, 1.65)]; n = 0;
+  q = await nearPick(hull, 19.5, async z => { n++; return z.s.at > 10 ? 40 : z.km * 1.3; }, gap); eq(q.s.at, -6); eq(n, 2);         // over the bridge: out, its neighbour not even asked for
+  q = await nearPick([y(0.7, 1.72), y(-3, 1.72), y(9, 1.72)], 19.5, async z => z.s.at === 0.7 ? 6.4 : z.km * 1.3, gap); eq(q.s.at, -3);      // same price: nearest by road
+  n = 0; eq(await nearPick(Array.from({ length: 30 }, (_, i) => y(3 * i, 1.5 + i / 100)), 19.5, async () => { n++; return Infinity; }, gap), null); eq(n, 6);
   console.log('recommendation tests ok');
 })().catch(e => { console.error(e); process.exit(1); });
