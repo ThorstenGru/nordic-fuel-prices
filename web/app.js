@@ -10851,6 +10851,10 @@ Object.assign(I18N.sv, { installMenu:'Öppna webbläsarens meny och välj ”Ins
 Object.assign(I18N.de, { installMenu:'Öffne das Browsermenü und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.' });
 Object.assign(I18N.fr, { installMenu:'Ouvrez le menu du navigateur et choisissez « Installer l’appli » ou « Ajouter à l’écran d’accueil ».' });
 Object.assign(I18N.es, { installMenu:'Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a la pantalla de inicio».' });
+// links to the country comparison pages (/europe/)
+for (const [l, v] of Object.entries({ en: ['Fuel prices by country', 'Countries'], sv: ['Bränslepriser per land', 'Länder'], de: ['Spritpreise nach Ländern', 'Länder'],
+  fr: ['Prix des carburants par pays', 'Pays'], es: ['Precios de carburante por país', 'Países'], it: ['Prezzi dei carburanti per paese', 'Paesi'], nl: ['Brandstofprijzen per land', 'Landen'] }))
+  Object.assign(I18N[l], { euCompare: v[0], bbCountries: v[1] });
 let swReg = null;
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () =>

@@ -196,6 +196,14 @@ class CheapestAge(unittest.TestCase):
         self.assertEqual(sp.rel_age(None, now, x), "")
 
 
+class EuropeLink(unittest.TestCase):
+    def test_every_page_links_to_the_comparison_page_in_its_language(self):
+        for lang, path in (("de", "/europe/de/"), ("sv", "/europe/sv/"), ("da", "/europe/da/"), ("it", "/europe/")):
+            html = sp.page({"lang": lang}, "t", "d", "https://x/", "h", "b", [], "", "today", "foot")
+            self.assertIn(f'<a href="{path}">{sp.EUROPE_LINK[lang]}</a>', html)
+        self.assertEqual(set(sp.EUROPE_LINK), set(sp.TXT))
+
+
 class History(unittest.TestCase):
     def test_chart_is_drawn_from_the_bulletin_file_and_skipped_without_it(self):
         import json

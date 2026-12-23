@@ -341,9 +341,14 @@ def _country_en(cfg: Dict, cc: str) -> str:
     return NAMES.get(cfg.get("iso", cc).upper()[:2], "")
 
 
+# footer link to the comparison pages: without it Google never found them (only the sitemap listed them)
+EUROPE_LINK = {"nb": "Drivstoffpriser land for land", "fi": "Polttoaineiden hinnat maittain", "sv": "Bränslepriser per land", "de": "Spritpreise nach Ländern", "fr": "Prix des carburants par pays", "es": "Precios de carburante por país", "pt": "Preços dos combustíveis por país", "da": "Brændstofpriser land for land", "nl": "Brandstofprijzen per land", "it": "Prezzi dei carburanti per paese", "pl": "Ceny paliw według krajów"}
+
+
 def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, jsonld: List[Dict],
          crumbs: str, modified: str, foot: str, og_image: str = "") -> str:
     x = TXT[cfg["lang"]]
+    europe = "/europe/" + (cfg["lang"] + "/" if cfg["lang"] in ("sv", "de", "da") else "")
     ld = "\n".join('<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False).replace("</", "<\\/") + '</script>' for o in jsonld)   # a name containing </script> must not end the block
     return f"""<!DOCTYPE html>
 <html lang="{cfg['lang']}">
@@ -378,6 +383,7 @@ def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, j
 {body}
 <footer>
 <p>{foot}</p>
+<p><a href="{europe}">{EUROPE_LINK[cfg["lang"]]}</a></p>
 <p>{escape(x['foot_upd'])}: {escape(modified)}. · <a href="https://www.facebook.com/eurofuelprices" rel="me noopener">Facebook</a> · {share_link(cfg['lang'], canonical)}</p>
 </footer>
 </body>
