@@ -229,8 +229,21 @@ def head(title: str, desc: str, canonical: str, ld: List[Dict], lang: str = "en"
 """
 
 
+def country_links() -> str:
+    """Links to every country page set that seo_pages.py built: without them nothing above those pages links down to them."""
+    out = []
+    for f in sorted(DATA_DIR.glob("sitemap-*.xml")):
+        cc = f.stem[len("sitemap-"):]
+        name = NAMES.get(cc.split("-")[0].upper())
+        if name:
+            label = name + {"be": " (Nederlands)", "be-fr": " (français)"}.get(cc, "")
+            out.append(f'<a href="/{cc}/">{escape(label)}</a>')
+    out.append('<a href="/routes/">Holiday routes</a>')
+    return "<p>Prices by town: " + " · ".join(out) + "</p>"
+
+
 def foot(updated: str) -> str:
-    return (f'<footer><p>Figures are the <strong>median station price</strong> in each country, converted to euro at the ECB rate. '
+    return (f'<footer>{country_links()}<p>Figures are the <strong>median station price</strong> in each country, converted to euro at the ECB rate. '
             f'Source grades: A/B official, C unofficial or merged, D community — <a href="/about.html">how we grade sources</a>. '
             f'Countries with fewer than {MIN_N} priced stations, a failed feed or data older than {MAX_AGE_H} h are left out. '
             f'Prices are indicative; check at the pump.</p><p>Last updated: {escape(updated)} UTC. '

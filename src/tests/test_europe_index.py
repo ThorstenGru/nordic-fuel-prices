@@ -115,6 +115,18 @@ class Pairs(unittest.TestCase):
             self.assertFalse((d / "europe").exists())
 
 
+class CountryLinks(unittest.TestCase):
+    def test_footer_links_built_country_sets(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("de", "be-fr", "europe", "seo", "routes"):
+                (Path(d) / f"sitemap-{n}.xml").write_text("", encoding="utf-8")
+            with unittest.mock.patch.object(ei, "DATA_DIR", Path(d)):
+                h = ei.foot("2026-12-24")
+        self.assertIn('<a href="/de/">Germany</a>', h)
+        self.assertIn('<a href="/be-fr/">Belgium (français)</a>', h)
+        self.assertNotIn('href="/seo/"', h)
+
+
 if __name__ == "__main__":
     unittest.main()
 
