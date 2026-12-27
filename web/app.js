@@ -7581,7 +7581,7 @@ function evNearest(list, n) {
 // The defaults are an example tariff until the owner replaces every number (the form says so).
 // discUntil / feeUntil (YYYY-MM-DD, '' = never ends): discount and the waived retail fee apply to every month up to and including the month of that date (month granularity). retailFee = the fee once it is no longer waived.
 // Checked against the Nov 2026 invoices (docs/INVOICE_CHECK_2026-11.md): varCost was 0.07, now 0.09458 (retailer's "rörliga kostnader", Nov); gridFee was 656, 668 until 27 Nov and 510 from 28 Nov (current rate used). The other fields matched to the öre.
-const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:500 };
+const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:1625 };
 function tfClean(raw) {
   const o = { ...TF_DEFAULT }; if (!raw || typeof raw !== 'object') return o;
   for (const k of Object.keys(TF_DEFAULT)) {
@@ -7626,11 +7626,13 @@ function elLevel(monthly, partial) {
   return t.length === 12 && t[11].i - t[0].i === 11 ? t.reduce((s, x) => s + x.v, 0) / 12 : null;
 }
 // The n months from curYM ('YYYY-MM') on: { ym, n (months behind it), mean, low, high, far } in spot SEK/kWh ex VAT; no level = no data.
-// Free forward prices were tested and rejected (Ei fixed-price offers: no better than the trailing level, docs/OUTLOOK_2026-12.md). Centre = the 12-month level, pulled towards `recent` ({mean} of the latest month known, prev = the last complete month, used for the unknown rest of the current month) with weight 0.5 next month, halving each month after (leave-one-year-out backtest 2024-26: a small gain at 1-2 months, none beyond).
+// Free forward prices were tested and rejected (Ei fixed-price offers: no better than the trailing level, docs/OUTLOOK_2026-12.md). Centre = the 12-month level, pulled towards `recent` ({mean} of the latest month known, prev = the last complete month, used for the unknown rest of the current month) with weight 0.7 one month ahead, x 0.7 for each month after (34 zones 2023-26: mean error one month ahead 45 % -> 37 %, two months 66 % -> 56 %). recent.lag = 1 when that month is not the current one (or has under 15 days).
 // A seasonal shift of the centre made the out-of-sample error WORSE (32 % -> 43 %), so the centre is not shifted; only the band is seasonal and skewed upward (tools/calibrate_outlook.py):
 // low/high = centre x 0.55 / 2.6 for target months Nov-Feb, x 0.4 / 1.7 otherwise = the range that about 9 of 10 past months fell inside (3 years of history, rough). far = 4+ months ahead: shown as a range, not a point.
 // part = { ym, mean, days } | null: the current month so far (mean of the days published). The first row then blends it with the level by days known / days in month (band shifts with it) and carries known = days.
-const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.5, EL_WDEC = 0.5, EL_FAR = 4;
+const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.7, EL_WDEC = 0.7, EL_FAR = 4;
+// The first three months: narrower bands that grow with the lead time (one month ahead the EL_BAND range held 100 % of the months, not 90 %). all = about 9 of 10 months, typ = about every other month. Tested on 34 zones 2023-26, docs/OUTLOOK_2026-12.md.
+const EL_NEAR = [null, { w: [0.7, 1.95], s: [0.64, 1.45], tw: [0.92, 1.4], ts: [0.82, 1.15] }, { w: [0.65, 2.1], s: [0.52, 1.5], tw: [0.92, 1.5], ts: [0.8, 1.15] }, { w: [0.6, 2.3], s: [0.48, 1.6], tw: [0.92, 1.6], ts: [0.78, 1.16] }];
 const elBand = (m0, b = EL_BAND) => EL_WIN.includes(m0) ? b.w : b.s;   // m0 = month index 0-11 of the month the price is for
 // Band for one price area: the 5 % / 95 % points of how past months landed against the 12-month level before them (winter and other months apart, pooled when fewer than 10 per group),
 // WIDENED, never narrowed, from EL_BAND. Leave-one-year-out over 33 ENTSO-E zones 2022-26: 90 % of months inside (EL_BAND alone 87 %, only 66-78 % in SE1/2, NO3/4, FI, FR, ES, PT; a pure per-zone fit alone 68 %). Under 24 samples = EL_BAND.
@@ -7651,13 +7653,16 @@ function elOutlook(level, curYM, n, part, recent, band) {
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
     const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1, band);
-    let c = ok ? level : null;
-    if (ok && rc != null && i >= 1) { const w = EL_W0 * Math.pow(EL_WDEC, i - 1); c = (1 - w) * level + w * rc; }
-    else if (ok && i === 0 && pv != null) c = (1 - EL_W0) * level + EL_W0 * pv;   // the unknown rest of this month: like next month, towards the last complete month
-    const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * bd[0] : null, high: ok ? c * bd[1] : null, far: i >= EL_FAR };
+    // lead = months from the latest month known to this one; the unknown rest of this month counts as one month after the last complete one (pv)
+    const x = i ? rc : pv, lead = i ? i + (recent && recent.lag || 0) : 1, w = x != null ? EL_W0 * Math.pow(EL_WDEC, lead - 1) : 0, c = ok ? (1 - w) * level + w * x : null;
+    const nb = x != null && EL_NEAR[lead], key = EL_WIN.includes(m - 1) ? 'w' : 's', b = nb ? [nb[key][0] * bd[0] / EL_BAND[key][0], nb[key][1] * bd[1] / EL_BAND[key][1]] : bd;   // a volatile zone keeps its wider band
+    const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * b[0] : null, high: ok ? c * b[1] : null, far: i >= EL_FAR };
+    if (ok && nb) r.typ = [c * nb['t' + key][0], c * nb['t' + key][1]];
     if (ok && i === 0 && part && part.ym === ym && isFinite(part.mean) && part.days > 0) {
       const dim = new Date(y, m, 0).getDate(), k = Math.min(1, part.days / dim);
-      r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; r.known = Math.min(part.days, dim); r.dim = dim;
+      // rest of the month: half the last 7 days, half the month-level estimate (SE4 2024-26: mean error 0.118 -> 0.094 SEK/kWh); its band = 5/25/75/95 % points of that test
+      if (part.week != null && x != null) { const q = 0.5 * part.week + 0.5 * c, a = bd[0] / EL_BAND[key][0], z = bd[1] / EL_BAND[key][1]; r.mean = q; r.low = q * 0.42 * a; r.high = q * 1.65 * z; r.typ = [q * 0.73, q * 1.28]; }
+      r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; if (r.typ) r.typ = r.typ.map(v => k * part.mean + (1 - k) * v); r.known = Math.min(part.days, dim); r.dim = dim;
     }
     out.push(r);
   }
@@ -7678,6 +7683,16 @@ function elLastMonth(monthly, partial) {
     if (typeof v === 'number' && isFinite(v) && !(partial && partial.month === ym)) return { ym, v };
   }
   return null;
+}
+// The running month: days published so far plus tomorrow, and the mean of the last 7 known days (a.days = { date: [mean, rows] }). { ym, mean, days, week } | null
+function elPart(a, ym) {
+  const num = v => typeof v === 'number' && isFinite(v), v = a.partial && a.partial.month === ym ? a.monthly?.[ym.slice(0, 4)]?.[+ym.slice(5) - 1] : null, n = a.partial ? +a.partial.days || 0 : 0;
+  if (!num(v)) return null;
+  const last = Object.entries(a.days || {}).filter(x => Array.isArray(x[1]) && num(x[1][0])).sort((x, y) => x[0] < y[0] ? -1 : 1).map(x => x[1][0]);
+  const h = n && a.tomorrow && a.tomorrow.date === `${ym}-${String(n + 1).padStart(2, '0')}` ? elHourly(a.tomorrow.sek) : null, t = h ? h.reduce((s, x) => s + x, 0) / h.length : null;
+  if (h) last.push(t);
+  const w = last.slice(-7);
+  return { ym, mean: h ? (v * n + t) / (n + 1) : v, days: h ? n + 1 : n, week: w.length === 7 ? Math.max(0, w.reduce((s, x) => s + x, 0) / 7) : null };
 }
 // Where to charge. Prices are per kWh at the wall, inc VAT, in one currency. be = the price at which petrol costs the same per km, ext = the external (public) charging price.
 // Home beats an alternative priced x while the spot price is below hm.spotFor(x); P comes from the month's band (elProb). rows = elOutlook rows.
@@ -8250,9 +8265,9 @@ const _elBnd = new WeakMap();
 function elBandOf(a) { if (!a || typeof a !== 'object') return EL_BAND; let b = _elBnd.get(a); if (!b) { b = elBandFit(a.monthly, a.partial); _elBnd.set(a, b); } return b; }
 function elRowsOf(a) {                    // 12 months of spot outlook (ex VAT, the file's currency) for one price area, from the level of the last 12 months; null without 12 complete months
   const lv = a ? elLevel(a.monthly, a.partial) : null; if (lv == null) return null;
-  const cy = nowYM(), pm = a.partial && a.partial.month === cy ? a.monthly?.[cy.slice(0, 4)]?.[+cy.slice(5) - 1] : null;   // current month so far: published day files, blended with the estimate
-  const lm = elLastMonth(a.monthly, a.partial), recent = typeof pm === 'number' && +a.partial.days >= 5 ? { mean: pm, prev: lm ? lm.v : null } : lm ? { mean: lm.v, prev: lm.v } : null;   // the latest month known pulls the next months (see elOutlook)
-  return elOutlook(lv, cy, 12, typeof pm === 'number' ? { ym: cy, mean: pm, days: +a.partial.days || 0 } : null, recent, elBandOf(a));
+  const cy = nowYM(), pt = elPart(a, cy);   // current month so far: published day files, blended with the estimate
+  const lm = elLastMonth(a.monthly, a.partial), recent = pt && pt.days >= 5 ? { mean: pt.mean, prev: lm ? lm.v : null, lag: pt.days < 15 ? 1 : 0 } : lm ? { mean: lm.v, prev: lm.v, lag: 1 } : null;   // the latest month known pulls the next months (see elOutlook)
+  return elOutlook(lv, cy, 12, pt, recent, elBandOf(a));
 }
 function epRows() {                       // the same with Swedish tariff prices incl VAT
   return elRowsOf(epArea())?.map(r => ({ ...r, p: r.mean == null ? null : { mean: tfMarginal(tf, r.mean, r.ym), low: tfMarginal(tf, r.low, r.ym), high: tfMarginal(tf, r.high, r.ym) } })) || null;

@@ -45,3 +45,17 @@ First probe run (all 33 zones) was cancelled after 20 minutes: the yearly reserv
 
 ## Limits to keep in mind
 Three years of history, one regime change inside it, overlapping months. The coverage figures in `OUTLOOK_SCORECARD.md` are in-sample. Re-run the scorecard each month and widen the band if actual months fall outside it.
+
+## Narrower near band (2026-12-27)
+Owner: the range is too wide. Finding: with one band for every lead time, 1 month ahead held 100 % of the months (SE4 and 14 neighbour zones, 2024-26) instead of 90 %.
+Change: centre leans on the latest month with weight 0.7, x 0.7 per month after (was 0.5 / 0.5); `EL_NEAR` gives months 1-3 their own band; `typ` = the range about every other month fell in.
+| Ahead (34 zones, 2024-26) | Inside, old | Inside, new | Median width / price, old | new |
+|---|---|---|---|---|
+| 1 | 99 % | 91 % | 1.54 | 0.86 |
+| 2 | 97 % | 92 % | 1.50 | 1.12 |
+| 3 | 94 % | 92 % | 1.48 | 1.28 |
+SE4 alone 1 month ahead: 83 % (36 months or fewer), so the summer band was widened a little afterwards (x0.64-1.45). The `typ` range held 34-54 % in SE4 before it was widened a little too. Figures are in-sample. From month 4 nothing narrower held up (77-88 % inside already), so that band stays.
+
+## Running month and contract type (2026-12-27)
+- Running month (`elPart`): tomorrow's published price counts as known; the rest = half the mean of the last 7 known days, half the month-level estimate. SE4 daily prices 2024-02..2026-11: mean error of the final month mean 0.118 -> 0.094 SEK/kWh; with 3 days or fewer left 0.031 -> 0.017. Reads `days` in elpris.json / elpris_eu.json, so that block is no longer only pipeline state.
+- `elpris.html` has a contract type. Default = one price per month (plain mean of the month's spot prices, as on the checked Nov 2026 invoice); hourly prices are shown only for hourly contracts.

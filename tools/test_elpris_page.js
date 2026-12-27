@@ -9,11 +9,13 @@ const near = (a, b, e) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 // Nov 2026 rates (docs/INVOICE_CHECK_2026-11.md) at 1000 kWh: marginal 4.1913 per kWh + 637.50 fees
 const m = elMonth({ ...TF_DEFAULT, kwh: 1000 }, 2.64006, '2026-11');
 near(m.total, 4191.3 + 637.5, 0.5);
-for (const ym of ['2026-11', '2027-06']) { const x = elMonth(TF_DEFAULT, 1, ym); near(x.rows.reduce((s, r) => s + r[1], 0) + x.vat, x.total, 1e-6); }   // rows add up, also after the discount ends
+for (const ym of ['2026-11', '2027-06']) { const x = elMonth(TF_DEFAULT, 1, ym); near([...x.trade, ...x.grid].reduce((s, r) => s + r[1], 0) + x.vat, x.total, 1e-6); }   // rows add up, also after the discount ends
 const mo = { 2026: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3] };
 assert.deepStrictEqual(elBasis({ monthly: mo, partial: { month: '2026-12' } }, '2026-12'), { v: 3, ym: '2026-12', part: true });
 assert.deepStrictEqual(elBasis({ monthly: mo, partial: null }, '2027-01'), { ym: '2026-12', v: 3 });
 const o = elRows({ monthly: { 2025: Array(12).fill(1), 2026: mo[2026] }, partial: { month: '2026-12', days: 31 } }, '2026-12');
 near(o[0].mean, 3, 1e-9); assert(o.length === 12 && o[1].mean > 1 && o[1].low < o[1].mean && o[4].far);   // a fully known month is exact, the next one is pulled towards it
 assert.strictEqual(elRows({ monthly: { 2026: [1] }, partial: null }, '2026-02'), null);
+// the two invoices of Nov 2026 per 1000 kWh, ex VAT: retailer 2640.06 + 94.58, grid 258.4 + 360 + 510
+const s = r => r.reduce((a, x) => a + x[1], 0); near(s(m.trade), 2734.64, 0.01); near(s(m.grid), 1128.4, 0.01);
 console.log('test_elpris_page: ok');

@@ -2,14 +2,15 @@
 Re-forecasts every month as the app would have, 1 / 3 / 6 months ahead, from the history before it, and compares with what the
 price turned out to be. --write puts the table in docs/OUTLOOK_SCORECARD.md. Run it once a month when a new month is complete
 (elpris.json = https://eurofuelprices.com/elpris.json); invoice months are reconciled by hand in docs/INVOICE_CHECK_*.md.
-The constants below must match web/app.js (EL_BAND, EL_WIN, EL_W0, EL_WDEC); tools/test_tariff.js pins the JS side.
+The constants below must match web/app.js (EL_BAND, EL_NEAR, EL_WIN, EL_W0, EL_WDEC); tools/test_tariff.js pins the JS side.
 """
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BAND_W, BAND_S, WIN, W0, WDEC = (0.55, 2.6), (0.4, 1.7), (10, 11, 0, 1), 0.5, 0.5
+BAND_W, BAND_S, WIN, W0, WDEC = (0.55, 2.6), (0.4, 1.7), (10, 11, 0, 1), 0.7, 0.7
+NEAR = {1: ((0.7, 1.95), (0.64, 1.45)), 2: ((0.65, 2.1), (0.52, 1.5)), 3: ((0.6, 2.3), (0.48, 1.6))}   # (winter, other) by months ahead; the zone's own widening (elBandFit) is left out
 MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
@@ -34,7 +35,7 @@ def forecast(ser, t0, h):
     level = sum(ser[t0 - i] for i in range(12)) / 12
     w = W0 * WDEC ** (h - 1)
     c = (1 - w) * level + w * ser[t0]
-    lo, hi = BAND_W if (t0 + h) % 12 in WIN else BAND_S
+    lo, hi = NEAR.get(h, (BAND_W, BAND_S))[0 if (t0 + h) % 12 in WIN else 1]
     return c, c * lo, c * hi
 
 

@@ -48,8 +48,12 @@ table { width:100%; border-collapse:collapse; font-size:.94rem; }
 th, td { text-align:right; padding:7px 0; border-top:1px solid var(--border); font-weight:400; }
 th:first-child, td:first-child { text-align:left; }
 .sum > * { font-weight:800; }
-td small { display:block; color:var(--sub); font-size:.8rem; font-weight:400; }
-td + td, th + th { padding-left:12px; }
+td { white-space:nowrap; }
+.grp > * { font-weight:700; background:var(--acc-soft); }
+.grp > :first-child { padding-left:6px; }
+.grp > :last-child { padding-right:6px; }
+td small { display:block; white-space:nowrap; color:var(--sub); font-size:.8rem; font-weight:400; }
+td + td, th + th { padding-left:9px; }
 .err { color:var(--bad-t); font-weight:600; }
 .err:empty { display:none; }
 .tag { display:inline-block; padding:1px 7px; border-radius:7px; font:700 .72rem/1.5 var(--f-body); white-space:nowrap; }
@@ -71,23 +75,25 @@ footer a { color:var(--blue); }
 </header>
 <main>
 <h1>Mitt elpris</h1>
-<p class="note">Vad din el verkligen kostar per kWh med timpris: spotpris, påslag, nätavgift, energiskatt och moms.</p>
+<p class="note">Vad din el verkligen kostar per kWh: spotpris, påslag, nätavgift, energiskatt och moms.</p>
 
 <section class="card" id="now" aria-live="polite"><p>Hämtar elpriser …</p></section>
 
 <section class="card">
   <h2>Ditt hem</h2>
   <div class="grid">
+    <div><label for="avtal">Elavtal</label><select id="avtal"><option value="month">Rörligt pris (månadens snitt)</option><option value="hour">Timpris</option></select></div>
     <div><label for="kommun">Kommun</label><select id="kommun"><option value="">Välj kommun …</option></select></div>
     <div><label for="f-area">Elområde</label><select id="f-area"><option>SE1</option><option>SE2</option><option>SE3</option><option>SE4</option></select></div>
     <div><label for="f-kwh">Förbrukning per månad (kWh)</label><input id="f-kwh" inputmode="decimal" autocomplete="off"></div>
   </div>
-  <p class="note" style="margin-top:12px">Kommunen fyller i elområde, energiskatt och nätavgift per kWh för det största elnätsbolaget där. Kontrollera mot din faktura.</p>
+  <p class="note" style="margin-top:12px"><b>Rörligt pris:</b> alla kWh i månaden kostar lika mycket, på fakturan står det ofta ”medelspotpris”. <b>Timpris:</b> varje timme har sitt eget pris.</p>
+  <p class="note">Kommunen fyller i elområde, energiskatt och nätavgift per kWh för det största elnätsbolaget där. Kontrollera mot din faktura.</p>
   <details>
     <summary>Belopp från dina fakturor</summary>
     <p class="note">Skriv beloppen <span class="tag xm">exkl. moms</span>, som de står på fakturaraderna. Vi lägger på momsen.</p>
     <div class="grid" id="fields"></div>
-    <button type="button" id="reset">Återställ till exemplet</button>
+    <button type="button" id="reset">Återställ till standardvärden</button>
   </details>
   <p class="err" id="err" role="alert"></p>
 </section>
@@ -99,7 +105,7 @@ footer a { color:var(--blue); }
   <h2>Så räknar vi</h2>
   <p><b>Pris per kWh</b> = (spotpris + rörliga kostnader + påslag − rabatt + elöverföring + energiskatt) × moms</p>
   <dl>
-    <dt>Spotpris</dt><dd>Elbörsens pris för ditt elområde, timme för timme. Priserna för i morgon publiceras oftast efter kl. 13.</dd>
+    <dt>Spotpris</dt><dd>Elbörsens pris för ditt elområde. Med rörligt pris betalar du snittet av månadens alla timmar, med timpris varje timmes eget pris. Morgondagens priser publiceras oftast efter kl. 13.</dd>
     <dt>Rörliga kostnader, påslag och rabatt</dt><dd>Det elhandlaren lägger på eller drar av per kWh. Står på elhandelsfakturan.</dd>
     <dt>Elöverföring och elnätsabonnemang</dt><dd>Avgifter till elnätsbolaget: en del per kWh och en fast del per månad. Står på elnätsfakturan.</dd>
     <dt>Energiskatt</dt><dd>Statlig skatt per kWh. Lägre i vissa kommuner i norr.</dd>
@@ -114,7 +120,7 @@ footer a { color:var(--blue); }
 </footer>
 <script>
 // EL-COPY-BEGIN  copied line by line from TF-PURE in app.js; tools/test_elpris_page.js fails when they differ
-const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:500 };
+const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:1625 };
 function tfClean(raw) {
   const o = { ...TF_DEFAULT }; if (!raw || typeof raw !== 'object') return o;
   for (const k of Object.keys(TF_DEFAULT)) {
@@ -154,7 +160,9 @@ function elLevel(monthly, partial) {
   const t = L.slice(-12);
   return t.length === 12 && t[11].i - t[0].i === 11 ? t.reduce((s, x) => s + x.v, 0) / 12 : null;
 }
-const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.5, EL_WDEC = 0.5, EL_FAR = 4;
+const EL_BAND = { w: [0.55, 2.6], s: [0.4, 1.7] }, EL_WIN = [10, 11, 0, 1], EL_W0 = 0.7, EL_WDEC = 0.7, EL_FAR = 4;
+// The first three months: narrower bands that grow with the lead time (one month ahead the EL_BAND range held 100 % of the months, not 90 %). all = about 9 of 10 months, typ = about every other month. Tested on 34 zones 2023-26, docs/OUTLOOK_2026-12.md.
+const EL_NEAR = [null, { w: [0.7, 1.95], s: [0.64, 1.45], tw: [0.92, 1.4], ts: [0.82, 1.15] }, { w: [0.65, 2.1], s: [0.52, 1.5], tw: [0.92, 1.5], ts: [0.8, 1.15] }, { w: [0.6, 2.3], s: [0.48, 1.6], tw: [0.92, 1.6], ts: [0.78, 1.16] }];
 const elBand = (m0, b = EL_BAND) => EL_WIN.includes(m0) ? b.w : b.s;   // m0 = month index 0-11 of the month the price is for
 function elBandFit(monthly, partial) {
   const L = [];
@@ -173,25 +181,38 @@ function elOutlook(level, curYM, n, part, recent, band) {
   for (let i = 0; i < n; i++, m++) {
     if (m > 12) { m = 1; y++; }
     const ym = `${y}-${String(m).padStart(2, '0')}`, bd = elBand(m - 1, band);
-    let c = ok ? level : null;
-    if (ok && rc != null && i >= 1) { const w = EL_W0 * Math.pow(EL_WDEC, i - 1); c = (1 - w) * level + w * rc; }
-    else if (ok && i === 0 && pv != null) c = (1 - EL_W0) * level + EL_W0 * pv;   // the unknown rest of this month: like next month, towards the last complete month
-    const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * bd[0] : null, high: ok ? c * bd[1] : null, far: i >= EL_FAR };
+    // lead = months from the latest month known to this one; the unknown rest of this month counts as one month after the last complete one (pv)
+    const x = i ? rc : pv, lead = i ? i + (recent && recent.lag || 0) : 1, w = x != null ? EL_W0 * Math.pow(EL_WDEC, lead - 1) : 0, c = ok ? (1 - w) * level + w * x : null;
+    const nb = x != null && EL_NEAR[lead], key = EL_WIN.includes(m - 1) ? 'w' : 's', b = nb ? [nb[key][0] * bd[0] / EL_BAND[key][0], nb[key][1] * bd[1] / EL_BAND[key][1]] : bd;   // a volatile zone keeps its wider band
+    const r = { ym, n: ok ? 12 : 0, mean: c, low: ok ? c * b[0] : null, high: ok ? c * b[1] : null, far: i >= EL_FAR };
+    if (ok && nb) r.typ = [c * nb['t' + key][0], c * nb['t' + key][1]];
     if (ok && i === 0 && part && part.ym === ym && isFinite(part.mean) && part.days > 0) {
       const dim = new Date(y, m, 0).getDate(), k = Math.min(1, part.days / dim);
-      r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; r.known = Math.min(part.days, dim); r.dim = dim;
+      // rest of the month: half the last 7 days, half the month-level estimate (SE4 2024-26: mean error 0.118 -> 0.094 SEK/kWh); its band = 5/25/75/95 % points of that test
+      if (part.week != null && x != null) { const q = 0.5 * part.week + 0.5 * c, a = bd[0] / EL_BAND[key][0], z = bd[1] / EL_BAND[key][1]; r.mean = q; r.low = q * 0.42 * a; r.high = q * 1.65 * z; r.typ = [q * 0.73, q * 1.28]; }
+      r.mean = k * part.mean + (1 - k) * r.mean; r.low = k * part.mean + (1 - k) * r.low; r.high = k * part.mean + (1 - k) * r.high; if (r.typ) r.typ = r.typ.map(v => k * part.mean + (1 - k) * v); r.known = Math.min(part.days, dim); r.dim = dim;
     }
     out.push(r);
   }
   return out;
 }
+// The running month: days published so far plus tomorrow, and the mean of the last 7 known days (a.days = { date: [mean, rows] }). { ym, mean, days, week } | null
+function elPart(a, ym) {
+  const num = v => typeof v === 'number' && isFinite(v), v = a.partial && a.partial.month === ym ? a.monthly?.[ym.slice(0, 4)]?.[+ym.slice(5) - 1] : null, n = a.partial ? +a.partial.days || 0 : 0;
+  if (!num(v)) return null;
+  const last = Object.entries(a.days || {}).filter(x => Array.isArray(x[1]) && num(x[1][0])).sort((x, y) => x[0] < y[0] ? -1 : 1).map(x => x[1][0]);
+  const h = n && a.tomorrow && a.tomorrow.date === `${ym}-${String(n + 1).padStart(2, '0')}` ? elHourly(a.tomorrow.sek) : null, t = h ? h.reduce((s, x) => s + x, 0) / h.length : null;
+  if (h) last.push(t);
+  const w = last.slice(-7);
+  return { ym, mean: h ? (v * n + t) / (n + 1) : v, days: h ? n + 1 : n, week: w.length === 7 ? Math.max(0, w.reduce((s, x) => s + x, 0) / 7) : null };
+}
 // EL-COPY-END
 // EL-PAGE-BEGIN  (no DOM: tested by tools/test_elpris_page.js)
 // one month in SEK: the rows ex VAT add up to net, VAT comes on top
 function elMonth(tf, spot, ym) {
-  const k = tf.kwh, trade = k * (tf.varCost + tf.markup - (tfOn(tf.discUntil, ym) ? tf.discount : 0)), fees = tfMonthlyFee(tf, ym) / (1 + tf.vat / 100);
+  const k = tf.kwh, trade = k * (tf.varCost + tf.markup - (tfOn(tf.discUntil, ym) ? tf.discount : 0)), fee = tfMonthlyFee(tf, ym) / (1 + tf.vat / 100) - tf.gridFee;
   const total = tfMarginal(tf, spot, ym) * k + tfMonthlyFee(tf, ym), net = total / (1 + tf.vat / 100);
-  return { rows: [['Spotpris', k * spot], ['Elhandlarens påslag och rörliga kostnader', trade], ['Elöverföring', k * tf.transfer], ['Energiskatt', k * tf.tax], ['Fasta månadsavgifter', fees]], vat: total - net, total };
+  return { trade: [['Spotpris', k * spot], ['Påslag och rörliga kostnader', trade], ['Månadsavgift', fee]], grid: [['Elöverföring', k * tf.transfer], ['Energiskatt', k * tf.tax], ['Abonnemang', tf.gridFee]], vat: total - net, total };
 }
 // spot basis of the month: this month so far, else the latest complete month
 function elBasis(a, ym) {
@@ -201,9 +222,9 @@ function elBasis(a, ym) {
 // 12 months of spot outlook, the same inputs as elRowsOf in app.js
 function elRows(a, ym) {
   const lv = elLevel(a.monthly, a.partial); if (lv == null) return null;
-  const b = elBasis(a, ym), pm = b && b.part ? b.v : null, days = a.partial ? +a.partial.days || 0 : 0, lm = elLastMonth(a.monthly, a.partial);
-  const recent = pm != null && days >= 5 ? { mean: pm, prev: lm ? lm.v : null } : lm ? { mean: lm.v, prev: lm.v } : null;
-  return elOutlook(lv, ym, 12, pm != null ? { ym, mean: pm, days } : null, recent, elBandFit(a.monthly, a.partial));
+  const pt = elPart(a, ym), lm = elLastMonth(a.monthly, a.partial);
+  const recent = pt && pt.days >= 5 ? { mean: pt.mean, prev: lm ? lm.v : null, lag: pt.days < 15 ? 1 : 0 } : lm ? { mean: lm.v, prev: lm.v, lag: 1 } : null;
+  return elOutlook(lv, ym, 12, pt, recent, elBandFit(a.monthly, a.partial));
 }
 // EL-PAGE-END
 const $ = id => document.getElementById(id);
@@ -216,12 +237,13 @@ const IN = '<span class="tag in">inkl. moms</span>', XM = '<span class="tag xm">
 const both = x => `<span class="nw"><b>${n2(x)}</b> ${IN}</span><br><span class="nw">${n2(ex(x))} ${XM}</span>`;
 const hh = h => String(h).padStart(2, '0') + ':00';
 const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' });
+const monthShort = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('sv-SE', { month: 'short', year: 'numeric' });
 // the prices follow Swedish time, whatever the device is set to
 const seNow = () => { const s = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' }); return { date: s.slice(0, 10), h: +s.slice(11, 13) }; };
 const ORE = ['varCost', 'markup', 'discount', 'transfer', 'tax'];   // stored in SEK (shared with the app), shown in öre like on the invoice
 const FLD = [['transfer', 'Elöverföring (öre/kWh)'], ['tax', 'Energiskatt (öre/kWh)'], ['gridFee', 'Elnätsabonnemang (kr/månad)'], ['varCost', 'Elhandlarens rörliga kostnader (öre/kWh)'], ['markup', 'Elhandlarens påslag (öre/kWh)'], ['discount', 'Rabatt (öre/kWh)'], ['discUntil', 'Rabatten gäller till'], ['retailFee', 'Elhandlarens månadsavgift (kr)'], ['feeUntil', 'Månadsavgiften är 0 kr till'], ['vat', 'Moms (%)']];
 const KEYS = ['area', 'kwh', ...FLD.map(f => f[0])];
-let tf = tfClean(load('efp_tariff', null)), kom = load('efp_kommun', null), prices, kdoc;   // the same keys as My car in the app
+let tf = tfClean(load('efp_tariff', null)), kom = load('efp_kommun', null), avtal = load('efp_avtal', 'month') === 'hour' ? 'hour' : 'month', prices, kdoc;   // the same keys as My car in the app
 
 $('fields').innerHTML = FLD.map(([k, l]) => `<div><label for="f-${k}">${l}${k.endsWith('Until') || k === 'vat' ? '' : ' ' + XM}</label><input id="f-${k}" ${k.endsWith('Until') ? 'type="date"' : 'inputmode="decimal" autocomplete="off"'}></div>`).join('');
 function fill() { for (const k of KEYS) $('f-' + k).value = typeof tf[k] === 'number' ? String(+(ORE.includes(k) ? tf[k] * 100 : tf[k]).toFixed(4)).replace('.', ',') : tf[k]; }
@@ -234,7 +256,9 @@ function set(k, raw) {
   fill(); render();
 }
 for (const k of KEYS) $('f-' + k).addEventListener('change', e => set(k, e.target.value));
-$('reset').addEventListener('click', () => { tf = { ...TF_DEFAULT }; kom = null; save('efp_tariff', tf); save('efp_kommun', null); $('kommun').value = ''; $('err').textContent = ''; fill(); render(); });
+$('avtal').value = avtal;
+$('avtal').addEventListener('change', e => { avtal = e.target.value; save('efp_avtal', avtal); render(); });
+$('reset').addEventListener('click', () => { avtal = 'month'; save('efp_avtal', avtal); $('avtal').value = avtal; tf = { ...TF_DEFAULT }; kom = null; save('efp_tariff', tf); save('efp_kommun', null); $('kommun').value = ''; $('err').textContent = ''; fill(); render(); });
 $('kommun').addEventListener('change', e => {
   const k = kdoc && kdoc.k.find(x => x.c === e.target.value); if (!k) return;
   kom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; save('efp_kommun', kom);
@@ -242,6 +266,15 @@ $('kommun').addEventListener('change', e => {
   $('err').textContent = k.g >= 1 ? '' : 'Nätavgiften för den kommunen är okänd. Fyll i den från din faktura.';
   fill(); render();
 });
+
+// variable-price contract: one price for the whole month, the plain mean of its spot prices
+function monthHead(a, est, b) {
+  if (!b) return '<h2>Ditt pris</h2><p>Spotpriser saknas just nu.</p>';
+  const p = x => tfMarginal(tf, x, b.ym), v = p(b.v);
+  return `<h2>Ditt pris i ${monthName(b.ym)}</h2><p class="big">${n2(v)} <small>kr/kWh</small> ${IN}</p><p>${n2(ex(v))} kr/kWh ${XM}</p>`
+    + (est ? `<p>Troligt slutpris: <b>${n2(p(est.low))}–${n2(p(est.high))}</b> kr/kWh ${IN}</p><p class="note">${est.known} av ${est.dim} dagar är redan kända. Resten är beräknat.</p>` : '')
+    + '<p class="note">Alla timmar i månaden kostar lika mycket för dig. Det är spotpris, påslag, elöverföring och energiskatt per kWh. Fasta månadsavgifter ingår inte.</p>';
+}
 
 function render() {
   const a = prices && prices.areas && prices.areas[tf.area], now = seNow(), ym = now.date.slice(0, 7);
@@ -251,29 +284,28 @@ function render() {
   const avg = p => p.reduce((s, x) => s + x, 0) / p.length, name = d => d.date === now.date ? 'i dag' : 'i morgon';
   const td = days.find(d => d.date === now.date), cur = td && td.p[now.h];
   const sample = ['varCost', 'markup', 'discount', 'retailFee', 'gridFee'].every(k => tf[k] === TF_DEFAULT[k]);   // what the municipality cannot fill in
-  let h = cur != null ? `<h2>Just nu (kl. ${hh(now.h)}–${hh((now.h + 1) % 24)})</h2><p class="big">${n2(cur)} <small>kr/kWh</small> ${IN}</p><p>${n2(ex(cur))} kr/kWh ${XM}</p><p class="note">Det kostar en kWh till den här timmen: spotpris, påslag, elöverföring och energiskatt. Fasta månadsavgifter ingår inte.</p>` : '<h2>Just nu</h2><p>Dagens timpriser saknas just nu.</p>';
-  if (days.length) h += '<table><caption class="note">Kronor per kWh, utan fasta månadsavgifter</caption>' + days.map(d => { const w = elCheap(d.p, 3, d === td ? now.h : 0); return `<tr><th scope="row">Snitt ${name(d)}</th><td>${both(avg(d.p))}</td></tr>` + (w ? `<tr><th scope="row">Billigaste 3 timmar ${name(d)}</th><td>${hh(w.start)}–${hh(w.end % 24)}<br>${both(w.mean)}</td></tr>` : ''); }).join('') + '</table>';
-  if (days.length && !days.some(d => d !== td)) h += '<p class="note" style="margin-top:10px">Morgondagens priser kommer oftast efter kl. 13.</p>';
-  if (sample) h += '<p class="note" style="margin-top:10px">Elhandlarens belopp och elnätsabonnemanget är exempel. Jämför med dina fakturor nedan.</p>';
+  const rs = elRows(a, ym), b0 = elBasis(a, ym), hourly = avtal === 'hour', est = !hourly && rs && rs[0].known ? rs[0] : null, b = est ? { v: est.mean, ym, est: true } : b0;
+  let h = !hourly ? monthHead(a, est, b) : cur != null ? `<h2>Just nu (kl. ${hh(now.h)}–${hh((now.h + 1) % 24)})</h2><p class="big">${n2(cur)} <small>kr/kWh</small> ${IN}</p><p>${n2(ex(cur))} kr/kWh ${XM}</p><p class="note">Det kostar en kWh till den här timmen: spotpris, påslag, elöverföring och energiskatt. Fasta månadsavgifter ingår inte.</p>` : '<h2>Just nu</h2><p>Dagens timpriser saknas just nu.</p>';
+  if (hourly && days.length) h += '<table><caption class="note">Kronor per kWh, utan fasta månadsavgifter</caption>' + days.map(d => { const w = elCheap(d.p, 3, d === td ? now.h : 0); return `<tr><th scope="row">Snitt ${name(d)}</th><td>${both(avg(d.p))}</td></tr>` + (w ? `<tr><th scope="row">Billigaste 3 timmar ${name(d)}</th><td>${hh(w.start)}–${hh(w.end % 24)}<br>${both(w.mean)}</td></tr>` : ''); }).join('') + '</table>';
+  if (hourly && days.length && !days.some(d => d !== td)) h += '<p class="note" style="margin-top:10px">Morgondagens priser kommer oftast efter kl. 13.</p>';
+  if (sample) h += '<p class="note" style="margin-top:10px">Räknat med våra standardvärden från riktiga fakturor (november 2026). Har du ett annat avtal? Ändra beloppen nedan.</p>';
   $('now').innerHTML = h;
 
-  const b = elBasis(a, ym);
   if (b) {
-    const m = elMonth(tf, b.v, ym), row = ([l, v]) => `<tr><th scope="row">${l}</th><td>${kr(v)}</td><td>${kr(v * (1 + tf.vat / 100))}</td></tr>`;
-    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${m.rows.map(row).join('')}<tr class="sum"><th scope="row">Totalt</th><td>${kr(ex(m.total))}</td><td>${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${n2(ex(m.total) / tf.kwh)} kr</td><td>${n2(m.total / tf.kwh)} kr</td></tr></table>`
-      + `<p class="note" style="margin-top:10px">Momsen är ${kr(m.vat)}. Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}: ${n2(b.v)} kr/kWh exkl. moms. Använder du mest el under billiga timmar blir det lägre.</p>`;
+    const m = elMonth(tf, b.v, ym), sum = rs => rs.reduce((s, x) => s + x[1], 0), bill = (l, rs) => `<tr class="grp"><th scope="row">${l}</th><td>ca ${kr(sum(rs))}</td><td>ca ${kr(sum(rs) * (1 + tf.vat / 100))}</td></tr>${rs.map(row).join('')}`, row = ([l, v]) => `<tr><th scope="row">${l}</th><td>${kr(v)}</td><td>${kr(v * (1 + tf.vat / 100))}</td></tr>`;
+    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${bill('Elhandel (förbrukning)', m.trade)}${bill('Elnät', m.grid)}<tr class="sum"><th scope="row">Totalt</th><td>ca ${kr(ex(m.total))}</td><td>ca ${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${n2(ex(m.total) / tf.kwh)} kr</td><td>${n2(m.total / tf.kwh)} kr</td></tr></table>`
+      + `<p class="note" style="margin-top:10px">Momsen är ${kr(m.vat)}. ${b.est ? `Räknat på vår beräkning av snittspotpriset för hela ${monthName(b.ym)}` : `Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}`}: ${n2(b.v)} kr/kWh ${XM}${hourly ? ' Använder du mest el under billiga timmar blir det lägre.' : ''}</p>`;
     $('month').hidden = false;
   }
-  if (days.length) {
+  if (hourly && days.length) {
     const open = $('hours').querySelector('details')?.open, len = Math.max(...days.map(d => d.p.length));
     $('hours').innerHTML = `<details${open ? ' open' : ''}><summary>Pris timme för timme</summary><table><tr><th scope="col">Timme</th>${days.map(d => `<th scope="col">${name(d)}</th>`).join('')}</tr>${Array.from({ length: len }, (_, i) => `<tr${td && i === now.h ? ' class="sum"' : ''}><th scope="row">${hh(i % 24)}</th>${days.map(d => `<td>${d.p[i] == null ? '–' : `${n2(d.p[i])}<small>${n2(ex(d.p[i]))} exkl.</small>`}</td>`).join('')}</tr>`).join('')}</table><p class="note">Kr per kWh utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p></details>`;
     $('hours').hidden = false;
   }
-  const rs = elRows(a, ym);
   if (rs) {
-    const p = (x, y) => tfMarginal(tf, x, y), span = (r, f) => `${n2(f(p(r.low, r.ym)))}–${n2(f(p(r.high, r.ym)))}`;
-    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><p class="note">Ditt pris per kWh i kr, utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Mittvärde</th><th scope="col">Troligt spann</th></tr>${rs.map(r => `<tr><th scope="row">${monthName(r.ym)}</th><td>${r.far ? '–' : `${n2(p(r.mean, r.ym))}<small>${n2(ex(p(r.mean, r.ym)))} exkl.</small>`}</td><td>${span(r, x => x)}<small>${span(r, ex)} exkl.</small></td></tr>`).join('')}</table>`
-      + '<p class="note" style="margin-top:10px"><b>Mittvärde</b> är vår bästa gissning. <b>Troligt spann</b> är lägsta till högsta rimliga pris. Det här är en uppskattning, inte ett löfte. Ungefär 9 av 10 tidigare månader hamnade inom spannet. Från den femte månaden är osäkerheten så stor att bara spannet visas.</p>';
+    const p = (x, y) => tfMarginal(tf, x, y), span = (r, b, f) => `${n2(f(p(b[0], r.ym)))}–${n2(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
+    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><p class="note">Ditt pris per kWh i kr, utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
+      + '<p class="note" style="margin-top:10px"><b>Troligast</b>: ungefär varannan tidigare månad hamnade här. <b>Ytterspann</b>: 8 till 9 av 10 tidigare månader hamnade här. Ingen vet elpriset flera månader i förväg, så längre fram visas bara ytterspannet.</p>';
     $('outlook').hidden = false;
   }
 }
