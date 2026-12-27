@@ -67,6 +67,17 @@ dl { margin:0; } dt { font-weight:700; margin-top:12px; } dd { margin:2px 0 0; c
 .get { color:var(--ok-t); }
 .es input { width:62px; padding:0 6px; text-align:right; }
 h3 { font-size:1rem; margin:16px 0 6px; }
+/* chart colours: checked for colour blindness in light and dark */
+:root { --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --cp:#6a4ce2; --cs:#008a17; }
+@media (prefers-color-scheme: dark) { :root { --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --cp:#9887ef; --cs:#0aac23; } }
+.viz { display:block; width:100%; max-width:520px; height:auto; margin:6px auto 0; }
+.viz text { font:500 11px var(--f-body); fill:var(--sub); } .viz .v { font-weight:700; fill:var(--ink); }
+.split { display:flex; gap:2px; margin:4px 0 12px; } .split > div { min-width:0; }
+.split .lab { font-size:.82rem; line-height:1.3; border-bottom:2px solid var(--sub); padding-bottom:4px; margin-bottom:5px; } .split .lab b { display:block; font-size:1.1rem; }
+.split .bar { display:flex; gap:2px; height:28px; } .split .bar i { border-radius:4px; min-width:2px; }
+.leg i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; }
+.read { min-height:3.1em; margin:8px 0 0; font-size:.92rem; } .keys { font-size:.82rem; color:var(--sub); margin:6px 0 0; } .keys span { white-space:nowrap; margin-right:12px; } .keys i { display:inline-block; width:12px; height:10px; border-radius:3px; margin-right:5px; }
+svg[tabindex] { cursor:pointer; touch-action:pan-y; }
 footer { margin-top:30px; padding-top:16px; border-top:1px solid var(--border); color:var(--mute); font-size:.82rem; }
 footer a { color:var(--blue); }
 </style>
@@ -236,6 +247,11 @@ function elRows(a, ym) {
 const ES_RATE = { SE3: { nov: 0.35 }, SE4: { okt: 0.07, nov: 1.14 } };
 const esDec = mean => Math.max(0, mean - 1.5);
 const esPay = (rate, kwh) => 0.9 * Math.min(kwh, 5000) * rate;
+// who gets the month's money, inc VAT: the first two are on the retail bill, the last two on the grid bill
+function elParts(m, vat) {
+  const f = 1 + vat / 100, t = m.trade.map(x => x[1] * f), g = m.grid.map(x => x[1] * f);
+  return { spot: t[0], trader: t[1] + t[2], grid: g[0] + g[2], tax: g[1], trade: t[0] + t[1] + t[2], net: g[0] + g[1] + g[2] };
+}
 // EL-PAGE-END
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -288,6 +304,46 @@ function monthHead(a, est, b) {
     + '<p class="note">Alla timmar i månaden kostar lika mycket för dig. Det är spotpris, påslag, elöverföring och energiskatt per kWh. Fasta månadsavgifter ingår inte.</p>';
 }
 
+// drawing: the way of the power, wind turbine -> pylons -> home
+const SCENE = kwh => `<svg class="viz" viewBox="0 0 340 118" role="img" aria-label="Elen köps på elbörsen, går genom elnätet och kommer hem till dig">
+  <g fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 88H332" stroke="var(--line)"/><path d="M42 88V38" stroke="var(--c1)" stroke-width="3"/><path d="M42 36V12M42 36L63 48M42 36L21 48" stroke="var(--c1)" stroke-width="4"/>
+    ${[140, 200].map(x => `<path d="M${x - 11} 88L${x} 26L${x + 11} 88M${x - 14} 40H${x + 14}M${x - 7} 66L${x + 9} 78M${x + 7} 66L${x - 9} 78" stroke="var(--c3)"/>`).join('')}
+    <path d="M42 60Q88 66 126 40Q170 58 186 40Q200 54 214 40Q250 62 272 58" stroke-width="1.5"/>
+    <path d="M264 60L298 34L332 60M272 55V88H324V55" stroke="var(--cp)"/><path d="M301 60L292 73H300L296 83L306 69H298Z" fill="var(--c4)" stroke="none"/></g>
+  <circle cx="42" cy="36" r="4" fill="var(--c1)"/>
+  <text x="42" y="104" text-anchor="middle" class="v">Elbörsen</text><text x="170" y="104" text-anchor="middle" class="v">Elnätet</text><text x="298" y="104" text-anchor="middle" class="v">Ditt hem</text>
+  <text x="42" y="116" text-anchor="middle">spotpris</text><text x="170" y="116" text-anchor="middle">levererar elen</text><text x="298" y="116" text-anchor="middle">${kwh.toLocaleString('sv-SE')} kWh</text></svg>`;
+function moneyBar(m) {
+  const q = elParts(m, tf.vat), all = m.total, pc = v => Math.round(v / all * 100) + '\u00a0%', w = v => Math.max(v, 0), P = [['--c1', 'Elbörsen (spotpris)', q.spot], ['--c2', 'Elhandlaren (påslag och avgift)', q.trader], ['--c3', 'Elnätsbolaget (överföring och abonnemang)', q.grid], ['--c4', 'Staten (energiskatt)', q.tax]];
+  const big = q.trade >= q.net, side = (l, v, ps) => `<div style="flex:${w(v)} 1 0"><div class="lab"><b>${pc(v)}</b>${l}</div><div class="bar">${ps.map(x => x[2] > 0 ? `<i style="flex:${x[2]} 1 0;background:var(${x[0]})"></i>` : '').join('')}</div></div>`;
+  return `<h3>Vad kostar mest: förbrukning eller elnät?</h3><p><b>${big ? 'Förbrukningen (elhandel)' : 'Elnätet'} är störst: ${pc(big ? q.trade : q.net)} av hela kostnaden.</b> Elhandel ${kr(q.trade)}, elnät ${kr(q.net)}, tillsammans ${kr(all)} ${IN}.</p>
+    <div class="split" role="img" aria-label="Elhandel ${pc(q.trade)}, elnät ${pc(q.net)}">${side('Förbrukning', q.trade, P.slice(0, 2))}${side('Elnät', q.net, P.slice(2))}</div>
+    <table class="leg">${P.map(x => `<tr><th scope="row"><i style="background:var(${x[0]})"></i>${x[1]}</th><td>${kr(x[2])}</td><td>${pc(x[2])}</td></tr>`).join('')}</table><p class="note" style="margin-top:8px">Momsen (${kr(m.vat)}) går till staten och ingår här i alla fyra delar. Energiskatten står på elnätsfakturan.</p>`;
+}
+// your price per month: known months of the last year as a line, the outlook as ranges
+function priceChart(a, rs, p) {
+  const known = [], M = 34, R = 336, T = 12, B = 168; let y = +rs[0].ym.slice(0, 4) - 1, m = +rs[0].ym.slice(5);
+  for (let i = 0; i < 12; i++) { const v = a.monthly?.[y]?.[m - 1], ym = `${y}-${String(m).padStart(2, '0')}`; known.push({ ym, v: typeof v === 'number' ? p(v, ym) : null }); if (++m > 12) { m = 1; y++; } }
+  const cols = [...known, ...rs.map(r => ({ ym: r.ym, o: [p(r.low, r.ym), p(r.high, r.ym)], t: r.typ && r.typ.map(v => p(v, r.ym)) }))], vals = cols.flatMap(c => c.o || (c.v == null ? [] : [c.v]));
+  const top = Math.max(...vals), step = [0.5, 1, 2, 5, 10].find(q => top / q <= 6) || 20, hi = Math.ceil(top / step) * step, lo = Math.min(0, Math.floor(Math.min(...vals) / step) * step), Y = v => B - (v - lo) / (hi - lo) * (B - T), W = (R - M) / cols.length, X = i => M + W * (i + 0.5), n1 = x => x.toFixed(1);
+  let g = '', path = '', pen = 'M'; for (let v = lo; v <= hi + 1e-9; v += step) g += `<path d="M${M} ${n1(Y(v))}H${R}" stroke="var(--line)"/><text x="${M - 5}" y="${n1(Y(v) + 4)}" text-anchor="end">${Math.round(v * 100)}</text>`;
+  const rect = (i, b, op) => `<rect x="${n1(X(i) - 4.5)}" width="9" y="${n1(Y(b[1]))}" height="${n1(Math.max(2, Y(b[0]) - Y(b[1])))}" rx="3" fill="var(--cp)" fill-opacity="${op}"/>`;
+  cols.forEach((c, i) => { if (c.o) g += rect(i, c.o, 0.28) + (c.t ? rect(i, c.t, 1) : ''); else if (c.v == null) pen = 'M'; else { path += `${pen}${n1(X(i))} ${n1(Y(c.v))}`; pen = 'L'; } if (i % 4 === 0) g += `<text x="${n1(X(i))}" y="184" text-anchor="middle">${monthShort(c.ym).slice(0, 3)} ${c.ym.slice(2, 4)}</text>`; });
+  g += `<path d="${path}" fill="none" stroke="var(--cp)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + known.map((c, i) => c.v == null ? '' : `<circle cx="${n1(X(i))}" cy="${n1(Y(c.v))}" r="4" fill="var(--cp)" stroke="var(--surf)" stroke-width="2"/>`).join('');
+  const say = c => `<b>${monthName(c.ym)}</b>: ` + (c.o ? (c.t ? `troligast <b>${ore(c.t[0])}–${ore(c.t[1])} öre</b>, ` : '') + `ytterspann ${ore(c.o[0])}–${ore(c.o[1])} öre` : c.v == null ? 'pris saknas' : `<b>${ore(c.v)} öre</b> (känt spotpris)`);
+  return { html: `<svg class="viz" id="pviz" viewBox="0 0 340 190" tabindex="0" role="img" aria-describedby="pread" aria-label="Ditt pris per månad i öre per kWh, 12 kända månader och 12 månader framåt"><path id="pcur" stroke="var(--sub)"/>${g}</svg><p class="keys"><span><i style="height:3px;background:var(--cp);vertical-align:middle"></i>Kända månader</span><span><i style="background:var(--cp)"></i>Troligast</span><span><i style="background:var(--cp);opacity:.28"></i>Ytterspann</span></p><p class="read" id="pread" aria-live="polite"></p>`,
+    bind() {
+      let i = 12; const el = $('pviz'), show = k => { i = Math.min(cols.length - 1, Math.max(0, k)); $('pcur').setAttribute('d', `M${n1(X(i))} ${T}V${B}`); $('pread').innerHTML = say(cols[i]) + ` ${IN}`; };
+      const at = e => { const q = el.getBoundingClientRect(); show(Math.floor(((e.clientX - q.left) / q.width * 340 - M) / W)); };
+      el.addEventListener('pointermove', at); el.addEventListener('pointerdown', at); el.addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); show(i + k); } }); show(12);
+    } };
+}
+// elstöd: each month's cost split into what is left for you and what the state pays back
+function supportChart(ms) {
+  const top = Math.max(1, ...ms.map(m => m.cost)), W = 210, X = 66, n1 = x => x.toFixed(1);
+  return `<svg class="viz" viewBox="0 0 340 ${ms.length * 32 + 4}" role="img" aria-label="${ms.map(m => `${m.l}: kostnad ${kr(m.cost)}, stöd ${kr(m.pay)}`).join('. ')}">${ms.map((m, i) => { const y = i * 32 + 6, own = Math.max(0, m.cost - m.pay) / top * W, sup = Math.min(m.pay, m.cost) / top * W; return `<text x="0" y="${y + 15}">${m.l}</text><rect x="${X}" y="${y}" width="${n1(own)}" height="20" rx="4" fill="var(--cp)"/>${sup > 0 ? `<rect x="${n1(X + own + 2)}" y="${y}" width="${n1(Math.max(2, sup - 2))}" height="20" rx="4" fill="var(--cs)"/>` : ''}<text class="v" x="${n1(X + own + sup + 7)}" y="${y + 15}">${kr(m.cost)}</text>`; }).join('')}</svg><p class="keys"><span><i style="background:var(--cp)"></i>Din kostnad efter stöd</span><span><i style="background:var(--cs)"></i>Staten betalar tillbaka</span></p>`;
+}
 function render() {
   const a = prices && prices.areas && prices.areas[tf.area], now = seNow(), ym = now.date.slice(0, 7);
   $('month').hidden = $('hours').hidden = $('outlook').hidden = $('stod').hidden = true;
@@ -305,7 +361,7 @@ function render() {
 
   if (b) {
     const m = elMonth(tf, b.v, ym), sum = rs => rs.reduce((s, x) => s + x[1], 0), bill = (l, rs) => `<tr class="grp"><th scope="row">${l}</th><td>ca ${kr(sum(rs))}</td><td>ca ${kr(sum(rs) * (1 + tf.vat / 100))}</td></tr>${rs.map(row).join('')}`, row = ([l, v]) => `<tr><th scope="row">${l}</th><td>${kr(v)}</td><td>${kr(v * (1 + tf.vat / 100))}</td></tr>`;
-    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${bill('Elhandel (förbrukning)', m.trade)}${bill('Elnät', m.grid)}<tr class="sum"><th scope="row">Totalt</th><td>ca ${kr(ex(m.total))}</td><td>ca ${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${ore(ex(m.total) / tf.kwh)} öre</td><td>${ore(m.total / tf.kwh)} öre</td></tr></table>`
+    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2>${SCENE(tf.kwh)}${moneyBar(m)}<h3>Alla delar</h3><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${bill('Elhandel (förbrukning)', m.trade)}${bill('Elnät', m.grid)}<tr class="sum"><th scope="row">Totalt</th><td>ca ${kr(ex(m.total))}</td><td>ca ${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${ore(ex(m.total) / tf.kwh)} öre</td><td>${ore(m.total / tf.kwh)} öre</td></tr></table>`
       + `<p class="note" style="margin-top:10px">Momsen är ${kr(m.vat)}. ${b.est ? `Räknat på vår beräkning av snittspotpriset för hela ${monthName(b.ym)}` : `Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}`}: ${ore(b.v)} öre/kWh ${XM}${hourly ? ' Använder du mest el under billiga timmar blir det lägre.' : ''}</p>`;
     $('month').hidden = false;
   }
@@ -315,10 +371,10 @@ function render() {
     $('hours').hidden = false;
   }
   if (rs) {
-    const p = (x, y) => tfMarginal(tf, x, y) - (grid ? 0 : gridKwh()), span = (r, b, f) => `${ore(f(p(b[0], r.ym)))}–${ore(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
-    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><label for="ogrid">Visa priset</label><select id="ogrid"><option value="1"${grid ? ' selected' : ''}>Med elnät (elhandel + elnät)</option><option value="0"${grid ? '' : ' selected'}>Utan elnät (bara elhandel)</option></select><p style="margin-top:12px"><b>${grid ? 'Med elnät' : 'Utan elnät'}, öre per kWh.</b> ${grid ? 'Ingår: spotpris, elhandlarens påslag, elöverföring och energiskatt.' : 'Ingår: spotpris och elhandlarens påslag. Elöverföring och energiskatt tillkommer med ca ' + ore(gridKwh()) + ' öre inkl. moms.'} Fasta månadsavgifter ingår inte.</p><p class="note">Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
+    const p = (x, y) => tfMarginal(tf, x, y) - (grid ? 0 : gridKwh()), span = (r, b, f) => `${ore(f(p(b[0], r.ym)))}–${ore(f(p(b[1], r.ym)))}`, ch = priceChart(a, rs, p), cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
+    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><label for="ogrid">Visa priset</label><select id="ogrid"><option value="1"${grid ? ' selected' : ''}>Med elnät (elhandel + elnät)</option><option value="0"${grid ? '' : ' selected'}>Utan elnät (bara elhandel)</option></select><p style="margin-top:12px"><b>${grid ? 'Med elnät' : 'Utan elnät'}, öre per kWh.</b> ${grid ? 'Ingår: spotpris, elhandlarens påslag, elöverföring och energiskatt.' : 'Ingår: spotpris och elhandlarens påslag. Elöverföring och energiskatt tillkommer med ca ' + ore(gridKwh()) + ' öre inkl. moms.'} Fasta månadsavgifter ingår inte.</p>${ch.html}<p class="note">Peka på en månad för att se priset. Kända månader är räknade med dina nuvarande avgifter.</p><p class="note">Tabellen: stora siffror ${IN} små siffror ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
       + '<p class="note" style="margin-top:10px"><b>Troligast</b> och <b>Ytterspann</b> är båda priser per kWh. <b>Troligast</b>: ungefär varannan tidigare månad hamnade här. <b>Ytterspann</b>: 8 till 9 av 10 tidigare månader hamnade här. Ingen vet elpriset flera månader i förväg, så längre fram visas bara ytterspannet.</p>';
-    $('outlook').hidden = false;
+    $('outlook').hidden = false; ch.bind();
     $('ogrid').addEventListener('change', e => { grid = e.target.value === '1'; render(); $('ogrid').focus(); });
   }
   stod(a, rs, ym);
@@ -328,7 +384,7 @@ const ES_M = [['okt', 'Oktober', 860], ['nov', 'November', 1625], ['dec', 'Decem
 let esKwh = Object.fromEntries(ES_M.map(([k, , d]) => { const v = load('efp_elstod', {})[k]; return [k, typeof v === 'number' && v >= 0 && v < 1e5 ? v : d]; }));
 function stod(a, rs, ym) {
   const full = a.monthly?.['2026']?.[11], d = ym === '2026-12' ? rs && rs[0].known ? rs[0] : null : typeof full === 'number' ? { mean: full, low: full, high: full, done: true } : null;
-  let sum = 0, paid = 0;
+  let sum = 0, paid = 0; const bars = [];
   const inc = 1 + tf.vat / 100, add = rs => rs.reduce((q, x) => q + x[1], 0) * inc;
   const bill = k => {                      // what the month cost, inc VAT: { el, net }; the default grid fee changed on 28 Nov 2026 (invoice: 668 -> 510)
     const i = { okt: 9, nov: 10, dec: 11 }[k], spot = k === 'dec' ? d && d.mean : a.monthly?.['2026']?.[i]; if (typeof spot !== 'number') return null;
@@ -336,13 +392,13 @@ function stod(a, rs, ym) {
     return { el: add(m.trade), net: add(m.grid) };
   };
   const rows = ES_M.map(([k, l]) => {
-    const rate = k === 'dec' ? d ? esDec(d.mean) : null : (ES_RATE[tf.area] || {})[k] || 0, pay = rate == null ? null : esPay(rate, esKwh[k]); b = bill(k); sum += pay || 0; if (b) paid += b.el + b.net;
+    const rate = k === 'dec' ? d ? esDec(d.mean) : null : (ES_RATE[tf.area] || {})[k] || 0, pay = rate == null ? null : esPay(rate, esKwh[k]); b = bill(k); sum += pay || 0; if (b) { paid += b.el + b.net; bars.push({ l, cost: b.el + b.net, pay: pay || 0 }); }
     const est = k === 'dec' && d && !d.done;
     return `<tr><th scope="row"><label for="es-${k}">${l}</label>${rate == null ? 'Pris saknas' : `${k !== 'dec' ? 'Beslutat' : est ? 'Beräknat' : 'Månadens snitt'}: ${ore(rate)} öre/kWh`}</th><td><input id="es-${k}" inputmode="decimal" autocomplete="off" value="${String(esKwh[k]).replace('.', ',')}"></td><td>${b ? `ca ${kr(b.el + b.net)}<small>el ${kr(b.el)}</small><small>nät ${kr(b.net)}</small>` : '–'}</td><td><b class="get">${pay == null ? '–' : (est ? 'ca ' : '') + kr(pay)}</b></td></tr>`;
   }).join('');
   const lo = d && esPay(esDec(d.low), esKwh.dec), hi = d && esPay(esDec(d.high), esKwh.dec);
   $('stod').innerHTML = `<h2>Elstöd från staten</h2><p>Regeringen beslutade den 17 december 2026 om elstöd för oktober till december 2026. Så mycket kan du få tillbaka i ${tf.area}:</p>
-    <table class="es"><tr><th scope="col">Månad 2026</th><th scope="col">Dina kWh</th><th scope="col">Du har betalat</th><th scope="col">Du får</th></tr>${rows}<tr class="sum"><th scope="row" colspan="2">Totalt</th><td>ca ${kr(paid)}</td><td class="get">ca ${kr(sum)}</td></tr><tr class="grp"><th scope="row" colspan="2">Din kostnad efter stöd</th><td colspan="2">ca ${kr(paid - sum)}</td></tr></table><p class="note" style="margin-top:10px"><b>Du har betalat</b> är el (elhandel) + nät (elnät) med alla avgifter, ${IN}. Det är beräknat från dina belopp ovan, så fakturan kan skilja lite. December är inte fakturerad än. <b>Du får</b> är stödet från staten.</p>`
+    <table class="es"><tr><th scope="col">Månad 2026</th><th scope="col">Dina kWh</th><th scope="col">Du har betalat</th><th scope="col">Du får</th></tr>${rows}<tr class="sum"><th scope="row" colspan="2">Totalt</th><td>ca ${kr(paid)}</td><td class="get">ca ${kr(sum)}</td></tr><tr class="grp"><th scope="row" colspan="2">Din kostnad efter stöd</th><td colspan="2">ca ${kr(paid - sum)}</td></tr></table><p class="note" style="margin-top:10px"><b>Du har betalat</b> är el (elhandel) + nät (elnät) med alla avgifter, ${IN}. Det är beräknat från dina belopp ovan, så fakturan kan skilja lite. December är inte fakturerad än. <b>Du får</b> är stödet från staten.</p>${supportChart(bars)}`
     + (d && !d.done ? `<p style="margin-top:10px">December är inte klar. ${hi === 0 ? 'Troligen blir det inget stöd för december, eftersom snittpriset ser ut att hamna under 150 öre.' : `Troligt stöd för december: <b>${kr(lo)} till ${kr(hi)}</b>.${lo === 0 ? ' Det kan bli noll, om snittpriset hamnar på 150 öre eller lägre.' : ''}`}</p>` : '')
     + `<h3>Så räknas stödet</h3><p>Stöd = 90 % av dina kWh × stödet per kWh. Högst 5 000 kWh per månad räknas.</p>
     <dl><dt>Oktober</dt><dd>7 öre i SE4. Inget stöd i SE1, SE2 och SE3.</dd>
