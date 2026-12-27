@@ -64,7 +64,8 @@ td small.tag { display:inline-block; }
 dl { margin:0; } dt { font-weight:700; margin-top:12px; } dd { margin:2px 0 0; color:var(--sub); font-size:.92rem; }
 :focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 .es { table-layout:auto; } .es td, .es th { font-size:.86rem; color:var(--ink); } .es th label { font-size:.86rem; margin:0; } .es tr > :first-child:not([scope=col]):not([colspan]) { color:var(--sub); } .es th label { color:var(--ink); }
-.es input { width:74px; padding:0 8px; text-align:right; }
+.get { color:var(--ok-t); }
+.es input { width:62px; padding:0 6px; text-align:right; }
 h3 { font-size:1rem; margin:16px 0 6px; }
 footer { margin-top:30px; padding-top:16px; border-top:1px solid var(--border); color:var(--mute); font-size:.82rem; }
 footer a { color:var(--blue); }
@@ -327,15 +328,21 @@ const ES_M = [['okt', 'Oktober', 860], ['nov', 'November', 1625], ['dec', 'Decem
 let esKwh = Object.fromEntries(ES_M.map(([k, , d]) => { const v = load('efp_elstod', {})[k]; return [k, typeof v === 'number' && v >= 0 && v < 1e5 ? v : d]; }));
 function stod(a, rs, ym) {
   const full = a.monthly?.['2026']?.[11], d = ym === '2026-12' ? rs && rs[0].known ? rs[0] : null : typeof full === 'number' ? { mean: full, low: full, high: full, done: true } : null;
-  let sum = 0;
+  let sum = 0, paid = 0;
+  const inc = 1 + tf.vat / 100, add = rs => rs.reduce((q, x) => q + x[1], 0) * inc;
+  const bill = k => {                      // what the month cost, inc VAT: { el, net }; the default grid fee changed on 28 Nov 2026 (invoice: 668 -> 510)
+    const i = { okt: 9, nov: 10, dec: 11 }[k], spot = k === 'dec' ? d && d.mean : a.monthly?.['2026']?.[i]; if (typeof spot !== 'number') return null;
+    const fee = tf.gridFee === TF_DEFAULT.gridFee ? { okt: 668, nov: 652.2, dec: 510 }[k] : tf.gridFee, m = elMonth({ ...tf, kwh: esKwh[k], gridFee: fee }, spot, `2026-${i + 1}`);
+    return { el: add(m.trade), net: add(m.grid) };
+  };
   const rows = ES_M.map(([k, l]) => {
-    const rate = k === 'dec' ? d ? esDec(d.mean) : null : (ES_RATE[tf.area] || {})[k] || 0, pay = rate == null ? null : esPay(rate, esKwh[k]); sum += pay || 0;
+    const rate = k === 'dec' ? d ? esDec(d.mean) : null : (ES_RATE[tf.area] || {})[k] || 0, pay = rate == null ? null : esPay(rate, esKwh[k]); b = bill(k); sum += pay || 0; if (b) paid += b.el + b.net;
     const est = k === 'dec' && d && !d.done;
-    return `<tr><th scope="row"><label for="es-${k}">${l} 2026</label>${k !== 'dec' ? 'Beslutat' : est ? 'Beräknat' : d ? 'Enligt månadens snitt' : 'Pris saknas'}</th><td>${rate == null ? '–' : ore(rate) + ' öre'}</td><td><input id="es-${k}" inputmode="decimal" autocomplete="off" value="${String(esKwh[k]).replace('.', ',')}"></td><td><b>${pay == null ? '–' : (est ? 'ca ' : '') + kr(pay)}</b></td></tr>`;
+    return `<tr><th scope="row"><label for="es-${k}">${l}</label>${rate == null ? 'Pris saknas' : `${k !== 'dec' ? 'Beslutat' : est ? 'Beräknat' : 'Månadens snitt'}: ${ore(rate)} öre/kWh`}</th><td><input id="es-${k}" inputmode="decimal" autocomplete="off" value="${String(esKwh[k]).replace('.', ',')}"></td><td>${b ? `ca ${kr(b.el + b.net)}<small>el ${kr(b.el)}</small><small>nät ${kr(b.net)}</small>` : '–'}</td><td><b class="get">${pay == null ? '–' : (est ? 'ca ' : '') + kr(pay)}</b></td></tr>`;
   }).join('');
   const lo = d && esPay(esDec(d.low), esKwh.dec), hi = d && esPay(esDec(d.high), esKwh.dec);
   $('stod').innerHTML = `<h2>Elstöd från staten</h2><p>Regeringen beslutade den 17 december 2026 om elstöd för oktober till december 2026. Så mycket kan du få tillbaka i ${tf.area}:</p>
-    <table class="es"><tr><th scope="col">Månad</th><th scope="col">Stöd per kWh</th><th scope="col">Dina kWh</th><th scope="col">Du får</th></tr>${rows}<tr class="sum"><th scope="row" colspan="3">Totalt tillbaka</th><td>ca ${kr(sum)}</td></tr></table>`
+    <table class="es"><tr><th scope="col">Månad 2026</th><th scope="col">Dina kWh</th><th scope="col">Du har betalat</th><th scope="col">Du får</th></tr>${rows}<tr class="sum"><th scope="row" colspan="2">Totalt</th><td>ca ${kr(paid)}</td><td class="get">ca ${kr(sum)}</td></tr><tr class="grp"><th scope="row" colspan="2">Din kostnad efter stöd</th><td colspan="2">ca ${kr(paid - sum)}</td></tr></table><p class="note" style="margin-top:10px"><b>Du har betalat</b> är el (elhandel) + nät (elnät) med alla avgifter, ${IN}. Det är beräknat från dina belopp ovan, så fakturan kan skilja lite. December är inte fakturerad än. <b>Du får</b> är stödet från staten.</p>`
     + (d && !d.done ? `<p style="margin-top:10px">December är inte klar. ${hi === 0 ? 'Troligen blir det inget stöd för december, eftersom snittpriset ser ut att hamna under 150 öre.' : `Troligt stöd för december: <b>${kr(lo)} till ${kr(hi)}</b>.${lo === 0 ? ' Det kan bli noll, om snittpriset hamnar på 150 öre eller lägre.' : ''}`}</p>` : '')
     + `<h3>Så räknas stödet</h3><p>Stöd = 90 % av dina kWh × stödet per kWh. Högst 5 000 kWh per månad räknas.</p>
     <dl><dt>Oktober</dt><dd>7 öre i SE4. Inget stöd i SE1, SE2 och SE3.</dd>
