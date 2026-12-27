@@ -22,7 +22,7 @@ label { display:block; font-size:.88rem; font-weight:600; margin:0 0 4px; }
 input, button { width:100%; min-height:46px; font:inherit; color:var(--ink); background:var(--surf2); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
 button { font-weight:700; cursor:pointer; margin:12px 0; }
 :root { --p1:#257de0; --p2:#f47230; --p3:#00b894; } @media (prefers-color-scheme: dark) { :root { --p1:#338ced; --p2:#e76624; --p3:#00a888; } }   /* chart colours from elpris.html */
-#phases { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; } #phases:empty { display:none; } #phases div { border:1px solid var(--border); border-radius:12px; padding:8px 10px; background:var(--surf2); } #phases b { display:block; font-size:1.12rem; } #phases span { font-size:.8rem; color:var(--sub); } #phases i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; }
+#chart { cursor:pointer; touch-action:pan-y; }
 svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { color:var(--bad-t); font-weight:600; } .err:empty { display:none; }
 :focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 </style>
@@ -36,8 +36,8 @@ svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { 
   <p class="big"><span id="w"></span> <small>watt</small></p>
   <p id="cost"></p>
   <h2>Per fas, 10 sekunder i taget</h2>
-  <svg id="chart" viewBox="0 0 340 136" role="img" aria-label="Förbrukning per fas de senaste 5 minuterna, 10 sekunder per stapel"></svg>
-  <div id="phases"></div>
+  <svg id="chart" viewBox="0 0 340 236" role="img" aria-label="Förbrukning per fas de senaste 15 minuterna, 10 sekunder per stapel"></svg>
+  <p id="pickt"></p>
   <p class="note" id="info"></p>
   <h2>I dag</h2>
   <p id="day"></p>
@@ -56,18 +56,27 @@ svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { 
 const $ = id => document.getElementById(id), HOME = /^(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/;   // private addresses only
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 let ip = get('efp_p1') || '', on = false, timer, seen = [];
+{ const o = get('efp_p1sec'); if (o && o.ip === ip && Array.isArray(o.l)) seen = o.l.filter(q => q && q.c > 0 && Array.isArray(q.sum)); }
 const price = get('efp_live'), today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }), ok = price && price.date === today && price.p > 0, P = ok ? price.p : null, F = ok && price.fix > 0 ? price.fix : null;
 const n = (x, d = 0) => x.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
 function show(d) {
   const w = d.active_power_w; $('live').hidden = false; $('err').textContent = ''; $('help').hidden = true; $('w').textContent = n(w);
   $('cost').innerHTML = P ? `Kostar just nu <b>${n(w / 1000 * P, 2)} kr per timme</b> med rörligt pris (${n(P * 100, 1)} öre per kWh).${F ? `<br>Med fast pris i 1 år: <b>${n(w / 1000 * F, 2)} kr per timme</b> (${n(F * 100, 1)} öre per kWh).` : ''}<br><span class="note">Inkl. moms och elnät, utan fasta månadsavgifter.</span>` : 'Öppna <a href="elpris.html">Mitt elpris</a> först, så visas även kostnaden.';
-  // mean watts per phase in fixed 10-second blocks, the last 5 minutes
+  // mean watts per phase in fixed 10-second blocks; the last 15 minutes are kept, also after a reload
   const ph = [1, 2, 3].map(i => d[`active_power_l${i}_w`]).filter(v => typeof v === 'number'), v = ph.length === 3 ? ph : [w], t = Math.floor(Date.now() / 10000);
-  let b = seen[seen.length - 1]; if (!b || b.t !== t || b.sum.length !== v.length) seen.push(b = { t, c: 0, sum: v.map(() => 0) }); b.c++; v.forEach((x, i) => { b.sum[i] += x; });
-  seen = seen.filter(q => q.t > t - 30); const M = seen.map(q => ({ t: q.t, p: q.sum.map(x => x / q.c) })), all = q => q.p.reduce((y, x) => y + Math.max(0, x), 0), top = Math.max(1000, ...M.map(all)), H = 100, W = 340 / 30;
-  $('chart').innerHTML = `<text x="0" y="10" font-size="11" fill="var(--sub)">Högst ${n(Math.max(...M.map(all)))} watt</text>` + M.map(q => { let y = 118; return q.p.map((x, i) => { const h = Math.max(0, x) / top * H; y -= h; return `<rect x="${((q.t - t + 29) * W + 0.75).toFixed(1)}" width="${(W - 1.5).toFixed(1)}" y="${y.toFixed(1)}" height="${Math.max(0, h - (i ? 1 : 0)).toFixed(1)}" fill="var(--p${i + 1})"/>`; }).join(''); }).join('') + '<path d="M0 118H340" stroke="var(--line)"/><text x="0" y="132" font-size="11" fill="var(--sub)">5 min sedan</text><text x="340" y="132" font-size="11" text-anchor="end" fill="var(--sub)">nu</text>';
-  const now = M[M.length - 1].p; $('phases').innerHTML = now.length === 3 ? now.map((x, i) => `<div><span><i style="background:var(--p${i + 1})"></i>Fas ${i + 1}</span><b>${n(x)} W</b><span>${n(all(M[M.length - 1]) > 0 ? Math.max(0, x) / all(M[M.length - 1]) * 100 : 0)} %</span></div>`).join('') : '';
-  $('info').innerHTML = `<b>Så läser du bilden:</b> varje stapel är snittet under 10 sekunder.${now.length === 3 ? ' Färgerna visar vilken fas elen går på. Siffrorna gäller den senaste stapeln. Vilka apparater som sitter på vilken fas står ofta i elcentralen.' : ''} Uppdaterat ${new Date().toLocaleTimeString('sv-SE')}.`;
+  let b = seen[seen.length - 1]; if (!b || b.t !== t) { try { localStorage.setItem('efp_p1sec', JSON.stringify({ ip, l: seen })); } catch (_) {} seen.push(b = { t, c: 0, sum: v.map(() => 0) }); } b.c++; v.forEach((x, i) => { b.sum[i] += x; });
+  seen = seen.filter(q => q.t > t - N && q.sum.length === v.length); draw();
+}
+const N = 90, W = 340 / N; let pick = null;   // pick = the tapped 10-second block
+function draw() {
+  const M = seen.map(q => ({ t: q.t, p: q.sum.map(x => Math.max(0, x / q.c)) })), last = M[M.length - 1], k = last.p.length, sel = M.find(q => q.t === pick) || last, top = Math.max(500, ...M.flatMap(q => q.p)), L = 74, clock = x => new Date(x * 10000).toLocaleTimeString('sv-SE');
+  $('chart').setAttribute('viewBox', `0 0 340 ${k * L + 14}`);
+  $('chart').innerHTML = last.p.map((_, i) => { const y0 = i * L + 66, max = Math.max(...M.map(q => q.p[i])), avg = M.reduce((q, x) => q + x.p[i], 0) / M.length;
+    return `<text x="0" y="${y0 - 50}" font-size="13" font-weight="700" fill="var(--ink)">${k === 3 ? 'Fas ' + (i + 1) : 'Totalt'}: ${n(sel.p[i])} W</text><text x="340" y="${y0 - 50}" font-size="11" text-anchor="end" fill="var(--sub)">snitt ${n(avg)} W, högst ${n(max)} W</text>`
+      + M.map(q => { const h = q.p[i] / top * 44; return `<rect x="${((q.t - last.t + N - 1) * W + 0.4).toFixed(1)}" width="${(W - 0.8).toFixed(1)}" y="${(y0 - h).toFixed(1)}" height="${h.toFixed(1)}" fill="var(--p${i + 1})"${pick && q !== sel ? ' fill-opacity=".45"' : ''}/>`; }).join('') + `<path d="M0 ${y0}H340" stroke="var(--line)"/>`; }).join('')
+    + ['15 min sedan', '10', '5', 'nu'].map((x, i) => `<text x="${i * 340 / 3}" y="${k * L + 8}" font-size="11" fill="var(--sub)" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${x}</text>`).join('');
+  $('pickt').innerHTML = `<b>Kl. ${clock(sel.t)}</b>${sel === last ? ' (senaste)' : ''} ${k === 3 ? sel.p.map((x, i) => `fas ${i + 1}: ${n(x)} W`).join(', ') + ', ' : ''}totalt ${n(sel.p.reduce((q, x) => q + x, 0))} W`;
+  $('info').innerHTML = `<b>Så läser du bilden:</b> varje stapel är snittet under 10 sekunder, och de senaste 15 minuterna visas. ${k === 3 ? 'Alla tre faser har samma skala. ' : ''}Tryck på en stapel för att se dess värden, tryck på den igen för att följa det senaste. Luckor betyder att sidan var stängd.`;
 }
 // today's meter readings [ms, kWh], one every 5 minutes while the page is open; stored on this device only
 function day(d) {
@@ -87,6 +96,7 @@ async function tick() {
   } catch (_) { $('err').textContent = 'Ingen kontakt med mätaren. Nytt försök görs automatiskt.'; $('help').hidden = false; $('raw').href = `http://${ip}/api/v1/data`; }
   timer = setTimeout(tick, 2000);
 }
+$('chart').addEventListener('click', e => { const b = $('chart').getBoundingClientRect(), t = seen[seen.length - 1].t - N + 1 + Math.floor((e.clientX - b.left) / b.width * N), q = seen.reduce((a, x) => Math.abs(x.t - t) < Math.abs(a.t - t) ? x : a); pick = pick === q.t ? null : q.t; draw(); });
 $('ip').value = ip;
 $('go').addEventListener('click', () => {
   const v = $('ip').value.trim(); if (!HOME.test(v)) { $('err').textContent = 'Skriv en adress i hemnätverket, till exempel 192.168.1.20.'; return; }
