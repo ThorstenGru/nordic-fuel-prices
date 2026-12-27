@@ -4,7 +4,7 @@ const read = f => fs.readFileSync(__dirname + '/../web/' + f, 'utf8').split('\r\
 const page = read('elpris.html'), app = new Set(read('app.js').match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/)[1].split('\n'));
 const cut = n => page.match(new RegExp(`// ${n}-BEGIN[^\\n]*\\n([\\s\\S]*?)// ${n}-END`))[1];
 for (const l of cut('EL-COPY').split('\n')) assert(app.has(l), 'elpris.html differs from app.js: ' + l);
-const { TF_DEFAULT, elMonth, elBasis } = new Function(cut('EL-COPY') + cut('EL-PAGE') + '; return { TF_DEFAULT, elMonth, elBasis };')();
+const { TF_DEFAULT, elMonth, elBasis, elRows } = new Function(cut('EL-COPY') + cut('EL-PAGE') + '; return { TF_DEFAULT, elMonth, elBasis, elRows };')();
 const near = (a, b, e) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 // Nov 2026 rates (docs/INVOICE_CHECK_2026-11.md) at 1000 kWh: marginal 4.1913 per kWh + 637.50 fees
 const m = elMonth({ ...TF_DEFAULT, kwh: 1000 }, 2.64006, '2026-11');
@@ -13,4 +13,7 @@ for (const ym of ['2026-11', '2027-06']) { const x = elMonth(TF_DEFAULT, 1, ym);
 const mo = { 2026: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3] };
 assert.deepStrictEqual(elBasis({ monthly: mo, partial: { month: '2026-12' } }, '2026-12'), { v: 3, ym: '2026-12', part: true });
 assert.deepStrictEqual(elBasis({ monthly: mo, partial: null }, '2027-01'), { ym: '2026-12', v: 3 });
+const o = elRows({ monthly: { 2025: Array(12).fill(1), 2026: mo[2026] }, partial: { month: '2026-12', days: 31 } }, '2026-12');
+near(o[0].mean, 3, 1e-9); assert(o.length === 12 && o[1].mean > 1 && o[1].low < o[1].mean && o[4].far);   // a fully known month is exact, the next one is pulled towards it
+assert.strictEqual(elRows({ monthly: { 2026: [1] }, partial: null }, '2026-02'), null);
 console.log('test_elpris_page: ok');
