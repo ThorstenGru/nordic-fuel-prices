@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1A29" media="(prefers-color-scheme: dark)">
+<title>Mitt elpris: räkna ut vad din el kostar per kWh — EuroFuelPrices</title>
+<meta name="description" content="Räkna ut ditt verkliga elpris per kWh med spotpris, påslag, nätavgift, energiskatt och moms. Se priset just nu, de billigaste timmarna och din månadskostnad.">
+<link rel="canonical" href="https://eurofuelprices.com/elpris.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EuroFuelPrices">
+<meta property="og:title" content="Mitt elpris: vad kostar din el egentligen?">
+<meta property="og:description" content="Spotpris, påslag, nätavgift, energiskatt och moms i ett enda pris per kWh.">
+<meta property="og:url" content="https://eurofuelprices.com/elpris.html">
+<meta property="og:image" content="https://eurofuelprices.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;
+  style-src 'self' 'unsafe-inline';
+  img-src 'self';
+  connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com;
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="theme.css">
+<style>
+*, *::before, *::after { box-sizing:border-box; }
+body { max-width:680px; margin:0 auto; padding:0 20px 60px; line-height:1.55; font-size:16px; }
+header { padding:22px 0 10px; display:flex; align-items:center; justify-content:space-between; }
+.back { font-size:.82rem; color:var(--blue); text-decoration:none; border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--surf); }
+h1 { font-size:1.5rem; line-height:1.3; margin:14px 0 6px; }
+h2 { font-size:1.1rem; margin:0 0 10px; }
+p { margin:0 0 12px; }
+.note { color:var(--sub); font-size:.88rem; }
+.card { background:var(--surf); border:1px solid var(--border); border-radius:16px; padding:16px 18px; margin:0 0 12px; }
+.big { font:800 2.4rem/1.1 var(--f-disp); margin:2px 0 8px; }
+.big small { font-size:1rem; font-weight:600; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; align-items:end; }
+label { display:block; font-size:.88rem; font-weight:600; margin:0 0 4px; }
+input, select, button { width:100%; min-height:46px; font:inherit; color:var(--ink); background:var(--surf2); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+button { font-weight:700; cursor:pointer; margin-top:14px; }
+summary { cursor:pointer; font-weight:700; padding:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:.94rem; }
+th, td { text-align:right; padding:7px 0; border-top:1px solid var(--border); font-weight:400; }
+th:first-child, td:first-child { text-align:left; }
+.sum > * { font-weight:800; }
+.err { color:var(--bad-t); font-weight:600; }
+.err:empty { display:none; }
+:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+footer { margin-top:30px; padding-top:16px; border-top:1px solid var(--border); color:var(--mute); font-size:.82rem; }
+footer a { color:var(--blue); }
+</style>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4266c1f5c19845839b3163f64446320f"}'></script>
+</head>
+<body>
+<header>
+  <a href="index.html"><img src="logo.svg" alt="EuroFuelPrices" height="30" style="display:block;height:30px;width:auto"></a>
+  <a class="back" href="index.html">← Till kartan</a>
+</header>
+<main>
+<h1>Mitt elpris</h1>
+<p class="note">Vad din el verkligen kostar per kWh med timpris: spotpris, påslag, nätavgift, energiskatt och moms.</p>
+
+<section class="card" id="now" aria-live="polite"><p>Hämtar elpriser …</p></section>
+
+<section class="card">
+  <h2>Ditt hem</h2>
+  <div class="grid">
+    <div><label for="kommun">Kommun</label><select id="kommun"><option value="">Välj kommun …</option></select></div>
+    <div><label for="f-area">Elområde</label><select id="f-area"><option>SE1</option><option>SE2</option><option>SE3</option><option>SE4</option></select></div>
+    <div><label for="f-kwh">Förbrukning per månad (kWh)</label><input id="f-kwh" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <p class="note" style="margin-top:12px">Kommunen fyller i elområde, energiskatt och nätavgift per kWh för det största elnätsbolaget där. Kontrollera mot din faktura.</p>
+  <details>
+    <summary>Belopp från dina fakturor</summary>
+    <p class="note">Alla belopp exklusive moms, som på fakturan.</p>
+    <div class="grid" id="fields"></div>
+    <button type="button" id="reset">Återställ till exemplet</button>
+  </details>
+  <p class="err" id="err" role="alert"></p>
+</section>
+
+<section class="card" id="month" aria-live="polite" hidden></section>
+<section class="card" id="hours" hidden></section>
+</main>
+<footer>
+  Elpriser: ENTSO-E Transparency Platform. Nätavgifter: Energimarknadsinspektionen (Ei). Elområde, skattezon och nätbolag per kommun: <a href="https://boio.se/el">Boio El</a> (CC BY 4.0). Dina uppgifter sparas bara på den här enheten.
+  <a href="about.html">Om</a> · <a href="privacy.html">Integritet</a>
+</footer>
+<script>
+// EL-COPY-BEGIN  copied line by line from TF-PURE in app.js; tools/test_elpris_page.js fails when they differ
+const TF_DEFAULT = { area:'SE4', varCost:0.09458, markup:0.06, discount:0.06, discUntil:'2027-05-31', retailFee:39.2, feeUntil:'2027-05-31', transfer:0.2584, tax:0.36, gridFee:510, vat:25, kwh:500 };
+function tfClean(raw) {
+  const o = { ...TF_DEFAULT }; if (!raw || typeof raw !== 'object') return o;
+  for (const k of Object.keys(TF_DEFAULT)) {
+    if (k === 'area') { if (/^[A-Z]{2}[1-9]?$/.test(raw.area)) o.area = raw.area; continue; }
+    if (k === 'discUntil' || k === 'feeUntil') { if (raw[k] === '' || /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(raw[k])) o[k] = raw[k]; continue; }
+    const v = Number(raw[k]); if (raw[k] != null && raw[k] !== '' && isFinite(v) && v >= 0 && (k !== 'vat' || v <= 100) && (k !== 'kwh' || v > 0)) o[k] = v;
+  }
+  return o;
+}
+const tfOn = (until, ym) => !until || !ym || ym <= until.slice(0, 7);
+const tfFixedKwh = (tf, ym) => (tf.markup - (tfOn(tf.discUntil, ym) ? tf.discount : 0) + tf.transfer + tf.tax) * (1 + tf.vat / 100);   // the part of one more kWh that does not depend on spot, inc VAT
+const tfMarginal = (tf, spot, ym) => (spot + tf.varCost) * (1 + tf.vat / 100) + tfFixedKwh(tf, ym);        // inc VAT
+const tfMonthlyFee = (tf, ym) => ((tfOn(tf.feeUntil, ym) ? 0 : tf.retailFee) + tf.gridFee) * (1 + tf.vat / 100);   // inc VAT
+function elHourly(a) {
+  if (!Array.isArray(a) || !a.length || a.some(x => typeof x !== 'number' || !isFinite(x))) return null;
+  if (a.length % 24) return a; const k = a.length / 24, h = [];
+  for (let i = 0; i < 24; i++) h.push(a.slice(i * k, (i + 1) * k).reduce((s, x) => s + x, 0) / k);
+  return h;
+}
+function elCheap(h, n, from = 0) {
+  let best = null;
+  for (let i = Math.max(0, from); i + n <= h.length; i++) { const m = h.slice(i, i + n).reduce((s, x) => s + x, 0) / n; if (!best || m < best.mean - 1e-12) best = { start: i, end: i + n, mean: m }; }
+  return best;
+}
+function elLastMonth(monthly, partial) {
+  const ys = Object.keys(monthly || {}).filter(k => /^\d{4}$/.test(k) && Array.isArray(monthly[k])).sort().reverse();
+  for (const y of ys) for (let m = 11; m >= 0; m--) {
+    const v = monthly[y][m], ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+    if (typeof v === 'number' && isFinite(v) && !(partial && partial.month === ym)) return { ym, v };
+  }
+  return null;
+}
+// EL-COPY-END
+// EL-PAGE-BEGIN  (no DOM: tested by tools/test_elpris_page.js)
+// one month in SEK: the rows ex VAT add up to net, VAT comes on top
+function elMonth(tf, spot, ym) {
+  const k = tf.kwh, trade = k * (tf.varCost + tf.markup - (tfOn(tf.discUntil, ym) ? tf.discount : 0)), fees = tfMonthlyFee(tf, ym) / (1 + tf.vat / 100);
+  const total = tfMarginal(tf, spot, ym) * k + tfMonthlyFee(tf, ym), net = total / (1 + tf.vat / 100);
+  return { rows: [['Spotpris', k * spot], ['Elhandlarens påslag och rörliga kostnader', trade], ['Elöverföring', k * tf.transfer], ['Energiskatt', k * tf.tax], ['Fasta månadsavgifter', fees]], vat: total - net, total };
+}
+// spot basis of the month: this month so far, else the latest complete month
+function elBasis(a, ym) {
+  const v = a.partial && a.partial.month === ym ? a.monthly?.[ym.slice(0, 4)]?.[+ym.slice(5) - 1] : null;
+  return typeof v === 'number' && isFinite(v) ? { v, ym, part: true } : elLastMonth(a.monthly, a.partial);
+}
+// EL-PAGE-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const n2 = x => x.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), kr = x => Math.round(x).toLocaleString('sv-SE') + ' kr';
+const hh = h => String(h).padStart(2, '0') + ':00';
+const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' });
+// the prices follow Swedish time, whatever the device is set to
+const seNow = () => { const s = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' }); return { date: s.slice(0, 10), h: +s.slice(11, 13) }; };
+const ORE = ['varCost', 'markup', 'discount', 'transfer', 'tax'];   // stored in SEK (shared with the app), shown in öre like on the invoice
+const FLD = [['transfer', 'Elöverföring (öre/kWh)'], ['tax', 'Energiskatt (öre/kWh)'], ['gridFee', 'Elnätsabonnemang (kr/månad)'], ['varCost', 'Elhandlarens rörliga kostnader (öre/kWh)'], ['markup', 'Elhandlarens påslag (öre/kWh)'], ['discount', 'Rabatt (öre/kWh)'], ['discUntil', 'Rabatten gäller till'], ['retailFee', 'Elhandlarens månadsavgift (kr)'], ['feeUntil', 'Månadsavgiften är 0 kr till'], ['vat', 'Moms (%)']];
+const KEYS = ['area', 'kwh', ...FLD.map(f => f[0])];
+let tf = tfClean(load('efp_tariff', null)), kom = load('efp_kommun', null), prices, kdoc;   // the same keys as My car in the app
+
+$('fields').innerHTML = FLD.map(([k, l]) => `<div><label for="f-${k}">${l}</label><input id="f-${k}" ${k.endsWith('Until') ? 'type="date"' : 'inputmode="decimal" autocomplete="off"'}></div>`).join('');
+function fill() { for (const k of KEYS) $('f-' + k).value = typeof tf[k] === 'number' ? String(+(ORE.includes(k) ? tf[k] * 100 : tf[k]).toFixed(4)).replace('.', ',') : tf[k]; }
+function set(k, raw) {
+  let v = raw.trim();
+  if (k !== 'area' && !k.endsWith('Until')) { v = v === '' ? NaN : +v.replace(/\s/g, '').replace(',', '.'); if (ORE.includes(k)) v = +(v / 100).toFixed(6); }
+  const c = tfClean({ ...tf, [k]: v }), ok = c[k] === v;
+  $('err').textContent = ok ? '' : 'Ogiltigt värde. Det tidigare värdet är kvar.';
+  if (ok) { tf = c; save('efp_tariff', tf); }
+  fill(); render();
+}
+for (const k of KEYS) $('f-' + k).addEventListener('change', e => set(k, e.target.value));
+$('reset').addEventListener('click', () => { tf = { ...TF_DEFAULT }; kom = null; save('efp_tariff', tf); save('efp_kommun', null); $('kommun').value = ''; $('err').textContent = ''; fill(); render(); });
+$('kommun').addEventListener('change', e => {
+  const k = kdoc && kdoc.k.find(x => x.c === e.target.value); if (!k) return;
+  kom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; save('efp_kommun', kom);
+  tf = tfClean({ ...tf, area: k.a.includes(tf.area) ? tf.area : k.a[0], transfer: k.g >= 1 ? k.g / 100 : tf.transfer, tax: k.t === 1 ? 0.264 : 0.36 }); save('efp_tariff', tf);
+  $('err').textContent = k.g >= 1 ? '' : 'Nätavgiften för den kommunen är okänd. Fyll i den från din faktura.';
+  fill(); render();
+});
+
+function render() {
+  const a = prices && prices.areas && prices.areas[tf.area], now = seNow(), ym = now.date.slice(0, 7);
+  $('month').hidden = $('hours').hidden = true;
+  if (!a) { if (prices !== undefined) $('now').innerHTML = '<p>Elpriserna kunde inte hämtas. Försök igen om en stund.</p>'; return; }
+  const days = [a.today, a.tomorrow].filter(d => d && d.date >= now.date).map(d => ({ date: d.date, h: elHourly(d.sek) })).filter(d => d.h).map(d => ({ date: d.date, p: d.h.map(s => tfMarginal(tf, s, d.date.slice(0, 7))) }));
+  const avg = p => p.reduce((s, x) => s + x, 0) / p.length, name = d => d.date === now.date ? 'i dag' : 'i morgon';
+  const td = days.find(d => d.date === now.date), cur = td && td.p[now.h];
+  const ex = ['varCost', 'markup', 'discount', 'retailFee', 'gridFee'].every(k => tf[k] === TF_DEFAULT[k]);   // what the municipality cannot fill in
+  let h = cur != null ? `<h2>Just nu (kl. ${hh(now.h)}–${hh((now.h + 1) % 24)})</h2><p class="big">${n2(cur)} <small>kr/kWh inkl. moms</small></p>` : '<h2>Just nu</h2><p>Dagens timpriser saknas just nu.</p>';
+  if (days.length) h += '<table>' + days.map(d => { const w = elCheap(d.p, 3, d === td ? now.h : 0); return `<tr><th scope="row">Snitt ${name(d)}</th><td>${n2(avg(d.p))} kr/kWh</td></tr>` + (w ? `<tr><th scope="row">Billigaste 3 timmar ${name(d)}</th><td>${hh(w.start)}–${hh(w.end % 24)}, ${n2(w.mean)} kr/kWh</td></tr>` : ''); }).join('') + '</table>';
+  if (days.length && !days.some(d => d !== td)) h += '<p class="note" style="margin-top:10px">Morgondagens priser kommer oftast efter kl. 13.</p>';
+  if (ex) h += '<p class="note" style="margin-top:10px">Elhandlarens belopp och elnätsabonnemanget är exempel. Jämför med dina fakturor nedan.</p>';
+  $('now').innerHTML = h;
+
+  const b = elBasis(a, ym);
+  if (b) {
+    const m = elMonth(tf, b.v, ym), row = ([l, v]) => `<tr><th scope="row">${l}</th><td>${kr(v)}</td></tr>`;
+    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table>${m.rows.map(row).join('')}${row(['Moms', m.vat])}<tr class="sum"><th scope="row">Totalt</th><td>${kr(m.total)}</td></tr><tr><th scope="row">Snittpris med alla avgifter</th><td>${n2(m.total / tf.kwh)} kr/kWh</td></tr></table>`
+      + `<p class="note" style="margin-top:10px">Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}: ${n2(b.v)} kr/kWh exkl. moms. Använder du mest el under billiga timmar blir det lägre.</p>`;
+    $('month').hidden = false;
+  }
+  if (days.length) {
+    const open = $('hours').querySelector('details')?.open, len = Math.max(...days.map(d => d.p.length));
+    $('hours').innerHTML = `<details${open ? ' open' : ''}><summary>Pris timme för timme</summary><table><tr><th scope="col">Timme</th>${days.map(d => `<th scope="col">${name(d)}</th>`).join('')}</tr>${Array.from({ length: len }, (_, i) => `<tr${td && i === now.h ? ' class="sum"' : ''}><th scope="row">${hh(i % 24)}</th>${days.map(d => `<td>${d.p[i] == null ? '–' : n2(d.p[i])}</td>`).join('')}</tr>`).join('')}</table><p class="note">Kr per kWh inklusive moms, utan fasta månadsavgifter.</p></details>`;
+    $('hours').hidden = false;
+  }
+}
+const getPrices = () => fetch('elpris.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { prices = j; }).catch(() => { prices = prices || null; }).then(render);
+fill(); getPrices();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) getPrices(); });
+fetch('kommun.json').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  kdoc = d;
+  $('kommun').insertAdjacentHTML('beforeend', [...d.k].sort((x, y) => x.n.localeCompare(y.n, 'sv')).map(k => `<option value="${esc(k.c)}">${esc(k.n)}</option>`).join(''));
+  if (kom && kom.c) $('kommun').value = kom.c;
+}).catch(() => { $('kommun').disabled = true; });
+</script>
+</body>
+</html>
