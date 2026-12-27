@@ -21,6 +21,8 @@ h1 { font-size:1.5rem; line-height:1.3; margin:14px 0 6px; } h2 { font-size:1.1r
 label { display:block; font-size:.88rem; font-weight:600; margin:0 0 4px; }
 input, button { width:100%; min-height:46px; font:inherit; color:var(--ink); background:var(--surf2); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
 button { font-weight:700; cursor:pointer; margin:12px 0; }
+:root { --p1:#257de0; --p2:#f47230; --p3:#00b894; } @media (prefers-color-scheme: dark) { :root { --p1:#338ced; --p2:#e76624; --p3:#00a888; } }   /* chart colours from elpris.html */
+#phases { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; } #phases:empty { display:none; } #phases div { border:1px solid var(--border); border-radius:12px; padding:8px 10px; background:var(--surf2); } #phases b { display:block; font-size:1.12rem; } #phases span { font-size:.8rem; color:var(--sub); } #phases i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; }
 svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { color:var(--bad-t); font-weight:600; } .err:empty { display:none; }
 :focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 </style>
@@ -33,7 +35,9 @@ svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { 
 <section class="card" id="live" hidden>
   <p class="big"><span id="w"></span> <small>watt</small></p>
   <p id="cost"></p>
-  <svg id="chart" viewBox="0 0 340 90" role="img" aria-label="Förbrukning de senaste minuterna"></svg>
+  <h2>Per fas, 10 sekunder i taget</h2>
+  <svg id="chart" viewBox="0 0 340 136" role="img" aria-label="Förbrukning per fas de senaste 5 minuterna, 10 sekunder per stapel"></svg>
+  <div id="phases"></div>
   <p class="note" id="info"></p>
   <h2>I dag</h2>
   <p id="day"></p>
@@ -57,10 +61,13 @@ const n = (x, d = 0) => x.toLocaleString('sv-SE', { minimumFractionDigits: d, ma
 function show(d) {
   const w = d.active_power_w; $('live').hidden = false; $('err').textContent = ''; $('help').hidden = true; $('w').textContent = n(w);
   $('cost').innerHTML = P ? `Kostar just nu <b>${n(w / 1000 * P, 2)} kr per timme</b> med rörligt pris (${n(P * 100, 1)} öre per kWh).${F ? `<br>Med fast pris i 1 år: <b>${n(w / 1000 * F, 2)} kr per timme</b> (${n(F * 100, 1)} öre per kWh).` : ''}<br><span class="note">Inkl. moms och elnät, utan fasta månadsavgifter.</span>` : 'Öppna <a href="elpris.html">Mitt elpris</a> först, så visas även kostnaden.';
-  seen.push(w); seen = seen.slice(-150); const top = Math.max(1000, ...seen), x = i => 340 - (seen.length - 1 - i) * 340 / 149, y = v => 84 - Math.max(0, v) / top * 72;
-  $('chart').innerHTML = `<path d="M0 84H340" stroke="var(--line)"/><text x="0" y="10" font-size="11" fill="var(--sub)">Högst ${n(Math.max(...seen))} watt</text><path d="M${seen.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('L')}" fill="none" stroke="var(--blue)" stroke-width="2"/>`;
-  const ph = [1, 2, 3].map(i => d[`active_power_l${i}_w`]).filter(v => typeof v === 'number');
-  $('info').textContent = `Uppdaterat ${new Date().toLocaleTimeString('sv-SE')}. Kurvan visar högst de senaste 5 minuterna.` + (ph.length === 3 ? ` Fas 1: ${n(ph[0])} W, fas 2: ${n(ph[1])} W, fas 3: ${n(ph[2])} W.` : '');
+  // mean watts per phase in fixed 10-second blocks, the last 5 minutes
+  const ph = [1, 2, 3].map(i => d[`active_power_l${i}_w`]).filter(v => typeof v === 'number'), v = ph.length === 3 ? ph : [w], t = Math.floor(Date.now() / 10000);
+  let b = seen[seen.length - 1]; if (!b || b.t !== t || b.sum.length !== v.length) seen.push(b = { t, c: 0, sum: v.map(() => 0) }); b.c++; v.forEach((x, i) => { b.sum[i] += x; });
+  seen = seen.filter(q => q.t > t - 30); const M = seen.map(q => ({ t: q.t, p: q.sum.map(x => x / q.c) })), all = q => q.p.reduce((y, x) => y + Math.max(0, x), 0), top = Math.max(1000, ...M.map(all)), H = 100, W = 340 / 30;
+  $('chart').innerHTML = `<text x="0" y="10" font-size="11" fill="var(--sub)">Högst ${n(Math.max(...M.map(all)))} watt</text>` + M.map(q => { let y = 118; return q.p.map((x, i) => { const h = Math.max(0, x) / top * H; y -= h; return `<rect x="${((q.t - t + 29) * W + 0.75).toFixed(1)}" width="${(W - 1.5).toFixed(1)}" y="${y.toFixed(1)}" height="${Math.max(0, h - (i ? 1 : 0)).toFixed(1)}" fill="var(--p${i + 1})"/>`; }).join(''); }).join('') + '<path d="M0 118H340" stroke="var(--line)"/><text x="0" y="132" font-size="11" fill="var(--sub)">5 min sedan</text><text x="340" y="132" font-size="11" text-anchor="end" fill="var(--sub)">nu</text>';
+  const now = M[M.length - 1].p; $('phases').innerHTML = now.length === 3 ? now.map((x, i) => `<div><span><i style="background:var(--p${i + 1})"></i>Fas ${i + 1}</span><b>${n(x)} W</b><span>${n(all(M[M.length - 1]) > 0 ? Math.max(0, x) / all(M[M.length - 1]) * 100 : 0)} %</span></div>`).join('') : '';
+  $('info').innerHTML = `<b>Så läser du bilden:</b> varje stapel är snittet under 10 sekunder.${now.length === 3 ? ' Färgerna visar vilken fas elen går på. Siffrorna gäller den senaste stapeln. Vilka apparater som sitter på vilken fas står ofta i elcentralen.' : ''} Uppdaterat ${new Date().toLocaleTimeString('sv-SE')}.`;
 }
 // today's meter readings [ms, kWh], one every 5 minutes while the page is open; stored on this device only
 function day(d) {
