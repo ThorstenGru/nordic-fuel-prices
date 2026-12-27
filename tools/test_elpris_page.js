@@ -4,7 +4,7 @@ const read = f => fs.readFileSync(__dirname + '/../web/' + f, 'utf8').split('\r\
 const page = read('elpris.html'), app = new Set(read('app.js').match(/\/\/ TF-PURE-BEGIN[^\n]*\n([\s\S]*?)\/\/ TF-PURE-END/)[1].split('\n'));
 const cut = n => page.match(new RegExp(`// ${n}-BEGIN[^\\n]*\\n([\\s\\S]*?)// ${n}-END`))[1];
 for (const l of cut('EL-COPY').split('\n')) assert(app.has(l), 'elpris.html differs from app.js: ' + l);
-const { TF_DEFAULT, elMonth, elBasis, elRows, ES_RATE, esDec, esPay, elParts, elOffer } = new Function(cut('EL-COPY') + cut('EL-PAGE') + '; return { TF_DEFAULT, elMonth, elBasis, elRows, ES_RATE, esDec, esPay, elParts, elOffer };')();
+const { TF_DEFAULT, elMonth, elBasis, elRows, ES_RATE, esDec, esPay, elParts, elOffer, elHist } = new Function(cut('EL-COPY') + cut('EL-PAGE') + '; return { TF_DEFAULT, elMonth, elBasis, elRows, ES_RATE, esDec, esPay, elParts, elOffer, elHist };')();
 const near = (a, b, e) => assert(Math.abs(a - b) <= e, `${a} != ${b}`);
 // Nov 2026 rates (docs/INVOICE_CHECK_2026-11.md) at 1000 kWh: marginal 4.1913 per kWh + 637.50 fees
 const m = elMonth({ ...TF_DEFAULT, kwh: 1000 }, 2.64006, '2026-11');
@@ -31,4 +31,8 @@ const s = r => r.reduce((a, x) => a + x[1], 0); near(s(m.trade), 2734.64, 0.01);
 // elstöd SFS 2026:2236: 90 %, cap 5 000 kWh, December above 150 öre only
 near(esPay(ES_RATE.SE4.nov, 1000), 1026, 1e-9); near(esPay(ES_RATE.SE4.okt, 1000), 63, 1e-9); near(esPay(ES_RATE.SE3.nov, 6000), 1575, 1e-9);
 near(esDec(2), 0.5, 1e-9); assert.strictEqual(esDec(1.5), 0); assert.strictEqual(esDec(0.6), 0); assert.strictEqual(ES_RATE.SE3.okt, undefined);
+{ // own months: spaces, tabs or semicolons; the last line of a month wins; anything unreadable is reported, not dropped
+  const h = elHist('2026-11 1500 5100,50\n2026-10;800\n\n2026-11\t1501\t5101\n2026-13 5\nabc\n2026-09 -3 4');
+  assert.deepStrictEqual(h.rows, [{ ym: '2026-10', kwh: 800, kr: null }, { ym: '2026-11', kwh: 1501, kr: 5101 }]); assert.strictEqual(h.bad.length, 3);
+}
 console.log('test_elpris_page: ok');

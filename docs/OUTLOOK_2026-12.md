@@ -81,3 +81,7 @@ Better than no model, but far too imprecise to publish as a price. It does pick 
 
 ## Contract comparison (2026-12-27)
 `src/elavtal.py` -> `web/elavtal.json`, workflow `elavtal.yml` on the 1st and 15th. Source: the JSON behind Elpriskollen's own search page (Ei). It is undocumented, so it can change without notice; the script then fails and the old file stays, with its date on the page. Every offer must add up to the published price. Discounts are already spread over the first year by the source. Not in the list: suppliers with an open case at Ei, geographically limited and company contracts. Variable prices use the mean of the 12-month outlook with equal use every month.
+
+## Past months and live meter (2026-12-27)
+Past months: typed or pasted by the user (`efp_hist`), only on the device. The fixed-price comparison uses today's cheapest 1-year offer, not what was on sale then.
+`web/elpris-live.html` reads a HomeWizard P1 meter over its local API v1 (`/api/v1/data`, answers with `Access-Control-Allow-Origin: *`). It is a separate page because it needs `connect-src http:`. Only private addresses are accepted. Readings of the day: one per 5 minutes while the page is open (`efp_p1day`). An https page calling an http home address: Chrome asks for permission, Safari may block it.

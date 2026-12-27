@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Din elförbrukning just nu — EuroFuelPrices</title>
+<!-- connect-src http: is needed to reach the meter's home address, so this page is kept apart from elpris.html and loads no other script -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' http:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="theme.css">
+<style>
+*, *::before, *::after { box-sizing:border-box; }
+body { max-width:680px; margin:0 auto; padding:0 20px 60px; line-height:1.55; font-size:16px; }
+header { padding:22px 0 10px; display:flex; align-items:center; justify-content:space-between; }
+.back { font-size:.82rem; color:var(--blue); text-decoration:none; border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--surf); }
+h1 { font-size:1.5rem; line-height:1.3; margin:14px 0 6px; } h2 { font-size:1.1rem; margin:0 0 10px; } svg + p, svg { margin-bottom:12px; } p { margin:0 0 12px; }
+.note { color:var(--sub); font-size:.88rem; }
+.card { background:var(--surf); border:1px solid var(--border); border-radius:16px; padding:16px 18px; margin:0 0 12px; }
+.big { font:800 2.8rem/1.1 var(--f-disp); margin:2px 0 8px; } .big small { font-size:1.1rem; }
+label { display:block; font-size:.88rem; font-weight:600; margin:0 0 4px; }
+input, button { width:100%; min-height:46px; font:inherit; color:var(--ink); background:var(--surf2); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+button { font-weight:700; cursor:pointer; margin:12px 0; }
+svg { display:block; width:100%; height:auto; } a { color:var(--blue); } .err { color:var(--bad-t); font-weight:600; } .err:empty { display:none; }
+:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header><a href="index.html"><img src="logo.svg" alt="EuroFuelPrices" height="30" style="display:block;height:30px;width:auto"></a><a class="back" href="elpris.html">← Mitt elpris</a></header>
+<main>
+<h1>Din elförbrukning just nu</h1>
+<p class="note">Test: läser din HomeWizard P1-mätare direkt i hemnätverket. Värdena lämnar inte ditt hem.</p>
+<section class="card" id="live" hidden>
+  <p class="big"><span id="w"></span> <small>watt</small></p>
+  <p id="cost"></p>
+  <svg id="chart" viewBox="0 0 340 90" role="img" aria-label="Förbrukning de senaste minuterna"></svg>
+  <p class="note" id="info"></p>
+  <h2>I dag</h2>
+  <p id="day"></p>
+  <svg id="dayc" viewBox="0 0 340 120" role="img" aria-label="Dagens förbrukning timme för timme"></svg>
+  <p class="note"><b>Så läser du bilden:</b> ju högre fält, desto mer el. Ljusa fält är snittet för tiden då sidan var stängd. Mätaren har ingen egen historik här, så dagen börjar när du öppnar sidan första gången.</p>
+</section>
+<section class="card">
+  <h2>Anslut mätaren</h2>
+  <label for="ip">Mätarens adress i hemnätverket</label><input id="ip" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20">
+  <button type="button" id="go">Starta</button>
+  <p class="err" id="err" role="alert"></p>
+  <p class="note" id="help" hidden>Kontrollera att du är hemma på ditt wifi, att adressen stämmer och att ”Local API” är på i appen HomeWizard Energy (Settings, Meters, din mätare). Frågar webbläsaren om lokala nätverket, välj Tillåt. Vissa webbläsare, till exempel på iPhone, kan stoppa detta helt. Prova då att <a id="raw" rel="noopener">öppna mätarens egna värden</a>.</p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id), HOME = /^(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/;   // private addresses only
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+let ip = get('efp_p1') || '', on = false, timer, seen = [];
+const price = get('efp_live'), today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }), ok = price && price.date === today && price.p > 0, P = ok ? price.p : null, F = ok && price.fix > 0 ? price.fix : null;
+const n = (x, d = 0) => x.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
+function show(d) {
+  const w = d.active_power_w; $('live').hidden = false; $('err').textContent = ''; $('help').hidden = true; $('w').textContent = n(w);
+  $('cost').innerHTML = P ? `Kostar just nu <b>${n(w / 1000 * P, 2)} kr per timme</b> med rörligt pris (${n(P * 100, 1)} öre per kWh).${F ? `<br>Med fast pris i 1 år: <b>${n(w / 1000 * F, 2)} kr per timme</b> (${n(F * 100, 1)} öre per kWh).` : ''}<br><span class="note">Inkl. moms och elnät, utan fasta månadsavgifter.</span>` : 'Öppna <a href="elpris.html">Mitt elpris</a> först, så visas även kostnaden.';
+  seen.push(w); seen = seen.slice(-150); const top = Math.max(1000, ...seen), x = i => 340 - (seen.length - 1 - i) * 340 / 149, y = v => 84 - Math.max(0, v) / top * 72;
+  $('chart').innerHTML = `<path d="M0 84H340" stroke="var(--line)"/><text x="0" y="10" font-size="11" fill="var(--sub)">Högst ${n(Math.max(...seen))} watt</text><path d="M${seen.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('L')}" fill="none" stroke="var(--blue)" stroke-width="2"/>`;
+  const ph = [1, 2, 3].map(i => d[`active_power_l${i}_w`]).filter(v => typeof v === 'number');
+  $('info').textContent = `Uppdaterat ${new Date().toLocaleTimeString('sv-SE')}. Kurvan visar högst de senaste 5 minuterna.` + (ph.length === 3 ? ` Fas 1: ${n(ph[0])} W, fas 2: ${n(ph[1])} W, fas 3: ${n(ph[2])} W.` : '');
+}
+// today's meter readings [ms, kWh], one every 5 minutes while the page is open; stored on this device only
+function day(d) {
+  const t = Date.now(), total = d.total_power_import_kwh ?? [1, 2, 3, 4].reduce((q, i) => q + (d[`total_power_import_t${i}_kwh`] || 0), 0), date = new Date().toLocaleDateString('sv-SE'), old = get('efp_p1day'); if (!(total > 0)) return;
+  const L = old && old.date === date && old.ip === ip && Array.isArray(old.l) ? old.l : [];
+  if (!L.length || t - L[L.length - 1][0] >= 300000) { L.push([t, total]); try { localStorage.setItem('efp_p1day', JSON.stringify({ date, ip, l: L })); } catch (_) {} }
+  const A = [...L, [t, total]], used = total - A[0][1], t0 = new Date().setHours(0, 0, 0, 0), x = v => (v - t0) / 864e5 * 340, S = A.slice(1).map((b, i) => { const a = A[i], h = (b[0] - a[0]) / 36e5; return { a: a[0], b: b[0], kw: h > 0.004 ? Math.max(0, b[1] - a[1]) / h : 0, gap: h > 0.2 }; }), top = Math.max(1, ...S.map(q => q.kw));
+  $('day').innerHTML = `Sedan kl. ${new Date(A[0][0]).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}: <b>${n(used, 2)} kWh</b>` + (P ? `, ${n(used * P, 2)} kr med rörligt pris${F ? ` och ${n(used * F, 2)} kr med fast pris` : ''}.` : '.');
+  $('dayc').innerHTML = `<text x="0" y="10" font-size="11" fill="var(--sub)">Högst ${n(top, 1)} kW</text><path d="M0 100H340" stroke="var(--line)"/>` + S.map(q => `<rect x="${x(q.a).toFixed(1)}" width="${Math.max(1, x(q.b) - x(q.a)).toFixed(1)}" y="${(100 - q.kw / top * 84).toFixed(1)}" height="${(q.kw / top * 84).toFixed(1)}" fill="var(--blue)" fill-opacity="${q.gap ? 0.3 : 1}"/>`).join('') + [0, 6, 12, 18].map(h => `<text x="${h / 24 * 340}" y="115" font-size="11" fill="var(--sub)">${String(h).padStart(2, '0')}</text>`).join('');
+}
+async function tick() {
+  clearTimeout(timer); if (!on || document.hidden) return;
+  try {
+    const r = await fetch(`http://${ip}/api/v1/data`, { targetAddressSpace: 'local', signal: AbortSignal.timeout(20000) }), d = await r.json();   // first call: the browser may be waiting for the user's permission
+    if (typeof d.active_power_w !== 'number') throw 0;
+    show(d); day(d);
+  } catch (_) { $('err').textContent = 'Ingen kontakt med mätaren. Nytt försök görs automatiskt.'; $('help').hidden = false; $('raw').href = `http://${ip}/api/v1/data`; }
+  timer = setTimeout(tick, 2000);
+}
+$('ip').value = ip;
+$('go').addEventListener('click', () => {
+  const v = $('ip').value.trim(); if (!HOME.test(v)) { $('err').textContent = 'Skriv en adress i hemnätverket, till exempel 192.168.1.20.'; return; }
+  if (v !== ip) seen = []; ip = v; try { localStorage.setItem('efp_p1', JSON.stringify(ip)); } catch (_) {} on = true; $('err').textContent = ''; tick();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+if (HOME.test(ip)) { on = true; tick(); }
+</script>
+</body>
+</html>
