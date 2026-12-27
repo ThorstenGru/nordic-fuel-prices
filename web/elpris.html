@@ -231,10 +231,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-const n2 = x => x.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), kr = x => Math.round(x).toLocaleString('sv-SE') + ' kr';
+const ore = x => (x * 100).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), kr = x => Math.round(x).toLocaleString('sv-SE') + ' kr';
 const ex = x => x / (1 + tf.vat / 100);   // price without VAT
 const IN = '<span class="tag in">inkl. moms</span>', XM = '<span class="tag xm">exkl. moms</span>';
-const both = x => `<span class="nw"><b>${n2(x)}</b> ${IN}</span><br><span class="nw">${n2(ex(x))} ${XM}</span>`;
+const both = x => `<span class="nw"><b>${ore(x)}</b> ${IN}</span><br><span class="nw">${ore(ex(x))} ${XM}</span>`;
 const hh = h => String(h).padStart(2, '0') + ':00';
 const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' });
 const monthShort = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('sv-SE', { month: 'short', year: 'numeric' });
@@ -271,8 +271,8 @@ $('kommun').addEventListener('change', e => {
 function monthHead(a, est, b) {
   if (!b) return '<h2>Ditt pris</h2><p>Spotpriser saknas just nu.</p>';
   const p = x => tfMarginal(tf, x, b.ym), v = p(b.v);
-  return `<h2>Ditt pris i ${monthName(b.ym)}</h2><p class="big">${n2(v)} <small>kr/kWh</small> ${IN}</p><p>${n2(ex(v))} kr/kWh ${XM}</p>`
-    + (est ? `<p>Troligt slutpris: <b>${n2(p(est.low))}–${n2(p(est.high))}</b> kr/kWh ${IN}</p><p class="note">${est.known} av ${est.dim} dagar är redan kända. Resten är beräknat.</p>` : '')
+  return `<h2>Ditt pris i ${monthName(b.ym)}</h2><p class="big">${ore(v)} <small>öre/kWh</small> ${IN}</p><p>${ore(ex(v))} öre/kWh ${XM}</p>`
+    + (est ? `<p>Troligt slutpris: <b>${ore(p(est.low))}–${ore(p(est.high))}</b> öre/kWh ${IN}</p><p class="note">${est.known} av ${est.dim} dagar är redan kända. Resten är beräknat.</p>` : '')
     + '<p class="note">Alla timmar i månaden kostar lika mycket för dig. Det är spotpris, påslag, elöverföring och energiskatt per kWh. Fasta månadsavgifter ingår inte.</p>';
 }
 
@@ -285,26 +285,26 @@ function render() {
   const td = days.find(d => d.date === now.date), cur = td && td.p[now.h];
   const sample = ['varCost', 'markup', 'discount', 'retailFee', 'gridFee'].every(k => tf[k] === TF_DEFAULT[k]);   // what the municipality cannot fill in
   const rs = elRows(a, ym), b0 = elBasis(a, ym), hourly = avtal === 'hour', est = !hourly && rs && rs[0].known ? rs[0] : null, b = est ? { v: est.mean, ym, est: true } : b0;
-  let h = !hourly ? monthHead(a, est, b) : cur != null ? `<h2>Just nu (kl. ${hh(now.h)}–${hh((now.h + 1) % 24)})</h2><p class="big">${n2(cur)} <small>kr/kWh</small> ${IN}</p><p>${n2(ex(cur))} kr/kWh ${XM}</p><p class="note">Det kostar en kWh till den här timmen: spotpris, påslag, elöverföring och energiskatt. Fasta månadsavgifter ingår inte.</p>` : '<h2>Just nu</h2><p>Dagens timpriser saknas just nu.</p>';
-  if (hourly && days.length) h += '<table><caption class="note">Kronor per kWh, utan fasta månadsavgifter</caption>' + days.map(d => { const w = elCheap(d.p, 3, d === td ? now.h : 0); return `<tr><th scope="row">Snitt ${name(d)}</th><td>${both(avg(d.p))}</td></tr>` + (w ? `<tr><th scope="row">Billigaste 3 timmar ${name(d)}</th><td>${hh(w.start)}–${hh(w.end % 24)}<br>${both(w.mean)}</td></tr>` : ''); }).join('') + '</table>';
+  let h = !hourly ? monthHead(a, est, b) : cur != null ? `<h2>Just nu (kl. ${hh(now.h)}–${hh((now.h + 1) % 24)})</h2><p class="big">${ore(cur)} <small>öre/kWh</small> ${IN}</p><p>${ore(ex(cur))} öre/kWh ${XM}</p><p class="note">Det kostar en kWh till den här timmen: spotpris, påslag, elöverföring och energiskatt. Fasta månadsavgifter ingår inte.</p>` : '<h2>Just nu</h2><p>Dagens timpriser saknas just nu.</p>';
+  if (hourly && days.length) h += '<table><caption class="note">Öre per kWh, utan fasta månadsavgifter</caption>' + days.map(d => { const w = elCheap(d.p, 3, d === td ? now.h : 0); return `<tr><th scope="row">Snitt ${name(d)}</th><td>${both(avg(d.p))}</td></tr>` + (w ? `<tr><th scope="row">Billigaste 3 timmar ${name(d)}</th><td>${hh(w.start)}–${hh(w.end % 24)}<br>${both(w.mean)}</td></tr>` : ''); }).join('') + '</table>';
   if (hourly && days.length && !days.some(d => d !== td)) h += '<p class="note" style="margin-top:10px">Morgondagens priser kommer oftast efter kl. 13.</p>';
   if (sample) h += '<p class="note" style="margin-top:10px">Räknat med våra standardvärden från riktiga fakturor (november 2026). Har du ett annat avtal? Ändra beloppen nedan.</p>';
   $('now').innerHTML = h;
 
   if (b) {
     const m = elMonth(tf, b.v, ym), sum = rs => rs.reduce((s, x) => s + x[1], 0), bill = (l, rs) => `<tr class="grp"><th scope="row">${l}</th><td>ca ${kr(sum(rs))}</td><td>ca ${kr(sum(rs) * (1 + tf.vat / 100))}</td></tr>${rs.map(row).join('')}`, row = ([l, v]) => `<tr><th scope="row">${l}</th><td>${kr(v)}</td><td>${kr(v * (1 + tf.vat / 100))}</td></tr>`;
-    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${bill('Elhandel (förbrukning)', m.trade)}${bill('Elnät', m.grid)}<tr class="sum"><th scope="row">Totalt</th><td>ca ${kr(ex(m.total))}</td><td>ca ${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${n2(ex(m.total) / tf.kwh)} kr</td><td>${n2(m.total / tf.kwh)} kr</td></tr></table>`
-      + `<p class="note" style="margin-top:10px">Momsen är ${kr(m.vat)}. ${b.est ? `Räknat på vår beräkning av snittspotpriset för hela ${monthName(b.ym)}` : `Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}`}: ${n2(b.v)} kr/kWh ${XM}${hourly ? ' Använder du mest el under billiga timmar blir det lägre.' : ''}</p>`;
+    $('month').innerHTML = `<h2>Din månadskostnad vid ${tf.kwh.toLocaleString('sv-SE')} kWh</h2><table><tr><th></th><th scope="col">${XM}</th><th scope="col">${IN}</th></tr>${bill('Elhandel (förbrukning)', m.trade)}${bill('Elnät', m.grid)}<tr class="sum"><th scope="row">Totalt</th><td>ca ${kr(ex(m.total))}</td><td>ca ${kr(m.total)}</td></tr><tr><th scope="row">Snittpris per kWh med alla avgifter</th><td>${ore(ex(m.total) / tf.kwh)} öre</td><td>${ore(m.total / tf.kwh)} öre</td></tr></table>`
+      + `<p class="note" style="margin-top:10px">Momsen är ${kr(m.vat)}. ${b.est ? `Räknat på vår beräkning av snittspotpriset för hela ${monthName(b.ym)}` : `Räknat på snittspotpriset för ${monthName(b.ym)}${b.part ? ' hittills' : ''}`}: ${ore(b.v)} öre/kWh ${XM}${hourly ? ' Använder du mest el under billiga timmar blir det lägre.' : ''}</p>`;
     $('month').hidden = false;
   }
   if (hourly && days.length) {
     const open = $('hours').querySelector('details')?.open, len = Math.max(...days.map(d => d.p.length));
-    $('hours').innerHTML = `<details${open ? ' open' : ''}><summary>Pris timme för timme</summary><table><tr><th scope="col">Timme</th>${days.map(d => `<th scope="col">${name(d)}</th>`).join('')}</tr>${Array.from({ length: len }, (_, i) => `<tr${td && i === now.h ? ' class="sum"' : ''}><th scope="row">${hh(i % 24)}</th>${days.map(d => `<td>${d.p[i] == null ? '–' : `${n2(d.p[i])}<small>${n2(ex(d.p[i]))} exkl.</small>`}</td>`).join('')}</tr>`).join('')}</table><p class="note">Kr per kWh utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p></details>`;
+    $('hours').innerHTML = `<details${open ? ' open' : ''}><summary>Pris timme för timme</summary><table><tr><th scope="col">Timme</th>${days.map(d => `<th scope="col">${name(d)}</th>`).join('')}</tr>${Array.from({ length: len }, (_, i) => `<tr${td && i === now.h ? ' class="sum"' : ''}><th scope="row">${hh(i % 24)}</th>${days.map(d => `<td>${d.p[i] == null ? '–' : `${ore(d.p[i])}<small>${ore(ex(d.p[i]))} exkl.</small>`}</td>`).join('')}</tr>`).join('')}</table><p class="note">Öre per kWh utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p></details>`;
     $('hours').hidden = false;
   }
   if (rs) {
-    const p = (x, y) => tfMarginal(tf, x, y), span = (r, b, f) => `${n2(f(p(b[0], r.ym)))}–${n2(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
-    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><p class="note">Ditt pris per kWh i kr, utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
+    const p = (x, y) => tfMarginal(tf, x, y), span = (r, b, f) => `${ore(f(p(b[0], r.ym)))}–${ore(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
+    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><p class="note">Ditt pris i öre per kWh, utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
       + '<p class="note" style="margin-top:10px"><b>Troligast</b>: ungefär varannan tidigare månad hamnade här. <b>Ytterspann</b>: 8 till 9 av 10 tidigare månader hamnade här. Ingen vet elpriset flera månader i förväg, så längre fram visas bara ytterspannet.</p>';
     $('outlook').hidden = false;
   }
