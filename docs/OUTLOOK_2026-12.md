@@ -59,3 +59,22 @@ SE4 alone 1 month ahead: 83 % (36 months or fewer), so the summer band was widen
 ## Running month and contract type (2026-12-27)
 - Running month (`elPart`): tomorrow's published price counts as known; the rest = half the mean of the last 7 known days, half the month-level estimate. SE4 daily prices 2024-02..2026-11: mean error of the final month mean 0.118 -> 0.094 SEK/kWh; with 3 days or fewer left 0.031 -> 0.017. Reads `days` in elpris.json / elpris_eu.json, so that block is no longer only pipeline state.
 - `elpris.html` has a contract type. Default = one price per month (plain mean of the month's spot prices, as on the checked Nov 2026 invoice); hourly prices are shown only for hourly contracts.
+
+## 7-day forecast test (2026-12-27): not used
+SE4 hourly prices, forecasts made daily at about 13:00 for days 2-7, 687 days 2025-02..2026-12, models refitted every two months on earlier data only, weather = the forecasts as issued days before (Open-Meteo previous runs; Skåne, Denmark, north Germany). Mean price 95.8 öre ex VAT.
+
+| Method | Mean error of a day's mean, öre/kWh | Days within 10 % |
+|---|---|---|
+| Same day last week | 43.8 | 13 % |
+| Mean of the last 7 days | 38.5 | 16 % |
+| Fundamental (simplified merit order) | 31.9 | 19 % |
+| Gradient boosting | 33.8 | 17 % |
+| Neural network | 36.0 | 14 % |
+| Hybrid (fundamental + boosting) | 33.4 | 17 % |
+| Average of the four models | 30.5 | 18 % |
+
+Better than no model, but far too imprecise to publish as a price. It does pick cheap days: the model's cheapest day of the next 6 cost 64.5 on average against 95.8 for any day and 52.7 with perfect hindsight. That only helps hourly contracts. Limits: only 3 weather points, no neighbour prices, gas or CO2 (download limits), one test script, not in the repo.
+
+## Rörligt pris and elstöd (2026-12-27)
+- Medelspotpris = plain mean of the month's SE4 spot prices, checked on two invoices: Sep 2026 1.20202 vs 1.20102, Nov 2026 2.64006 vs 2.64041. The volume weighting is in "rörliga kostnader" (invoice footnote: volympåslag), which moved from 0.07 to 0.09458, so a coming month can be off by a few öre.
+- Elstöd: SFS 2026:2236 (Oct SE4 7 öre; Nov SE3 35, SE4 114 öre; Dec mean above 150 öre; 90 %, cap 5 000 kWh). The regulation says "spotpriset på Nord Pool"; excluding VAT is our reading (the Oct and Nov rates only fit ex VAT means). Constants `ES_RATE` in `web/elpris.html`; review when 2027 rules exist.

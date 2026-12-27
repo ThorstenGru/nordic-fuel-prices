@@ -63,6 +63,9 @@ td + td, th + th { padding-left:9px; }
 td small.tag { display:inline-block; }
 dl { margin:0; } dt { font-weight:700; margin-top:12px; } dd { margin:2px 0 0; color:var(--sub); font-size:.92rem; }
 :focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+.es { table-layout:auto; } .es td, .es th { font-size:.86rem; color:var(--ink); } .es th label { font-size:.86rem; margin:0; } .es tr > :first-child:not([scope=col]):not([colspan]) { color:var(--sub); } .es th label { color:var(--ink); }
+.es input { width:74px; padding:0 8px; text-align:right; }
+h3 { font-size:1rem; margin:16px 0 6px; }
 footer { margin-top:30px; padding-top:16px; border-top:1px solid var(--border); color:var(--mute); font-size:.82rem; }
 footer a { color:var(--blue); }
 </style>
@@ -101,12 +104,14 @@ footer a { color:var(--blue); }
 <section class="card" id="month" aria-live="polite" hidden></section>
 <section class="card" id="hours" hidden></section>
 <section class="card" id="outlook" hidden></section>
+<section class="card" id="stod" hidden></section>
 <section class="card">
   <h2>Så räknar vi</h2>
   <p><b>Pris per kWh</b> = (spotpris + rörliga kostnader + påslag − rabatt + elöverföring + energiskatt) × moms</p>
   <dl>
     <dt>Spotpris</dt><dd>Elbörsens pris för ditt elområde. Med rörligt pris betalar du snittet av månadens alla timmar, med timpris varje timmes eget pris. Morgondagens priser publiceras oftast efter kl. 13.</dd>
-    <dt>Rörliga kostnader, påslag och rabatt</dt><dd>Det elhandlaren lägger på eller drar av per kWh. Står på elhandelsfakturan.</dd>
+    <dt>Rörliga kostnader, påslag och rabatt</dt><dd>Det elhandlaren lägger på eller drar av per kWh. Står på elhandelsfakturan. De rörliga kostnaderna ändras varje månad. I dem kan även ligga att kunderna använder mer el när den är dyr (volympåslag).</dd>
+    <dt>Så har vi kontrollerat rörligt pris</dt><dd>Fakturans medelspotpris i SE4 var 120,2 öre i september och 264,0 öre i november 2026. Vårt snitt av månadens alla spotpriser blev 120,1 och 264,0 öre. Andra elhandlare kan räkna lite annorlunda.</dd>
     <dt>Elöverföring och elnätsabonnemang</dt><dd>Avgifter till elnätsbolaget: en del per kWh och en fast del per månad. Står på elnätsfakturan.</dd>
     <dt>Energiskatt</dt><dd>Statlig skatt per kWh. Lägre i vissa kommuner i norr.</dd>
     <dt>Moms</dt><dd>25 % på allt ovan, även på energiskatten. <span class="tag in">inkl. moms</span> är det du betalar. <span class="tag xm">exkl. moms</span> är beloppet före momsen.</dd>
@@ -226,6 +231,10 @@ function elRows(a, ym) {
   const recent = pt && pt.days >= 5 ? { mean: pt.mean, prev: lm ? lm.v : null, lag: pt.days < 15 ? 1 : 0 } : lm ? { mean: lm.v, prev: lm.v, lag: 1 } : null;
   return elOutlook(lv, ym, 12, pt, recent, elBandFit(a.monthly, a.partial));
 }
+// Elstöd Oct-Dec 2026, SFS 2026:2236: 5 § and 8 § fixed rates, 11 § December = month mean above 150 öre; 90 % of the use, at most 5 000 kWh a month. SEK, no VAT.
+const ES_RATE = { SE3: { nov: 0.35 }, SE4: { okt: 0.07, nov: 1.14 } };
+const esDec = mean => Math.max(0, mean - 1.5);
+const esPay = (rate, kwh) => 0.9 * Math.min(kwh, 5000) * rate;
 // EL-PAGE-END
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -243,7 +252,7 @@ const seNow = () => { const s = new Date().toLocaleString('sv-SE', { timeZone: '
 const ORE = ['varCost', 'markup', 'discount', 'transfer', 'tax'];   // stored in SEK (shared with the app), shown in öre like on the invoice
 const FLD = [['transfer', 'Elöverföring (öre/kWh)'], ['tax', 'Energiskatt (öre/kWh)'], ['gridFee', 'Elnätsabonnemang (kr/månad)'], ['varCost', 'Elhandlarens rörliga kostnader (öre/kWh)'], ['markup', 'Elhandlarens påslag (öre/kWh)'], ['discount', 'Rabatt (öre/kWh)'], ['discUntil', 'Rabatten gäller till'], ['retailFee', 'Elhandlarens månadsavgift (kr)'], ['feeUntil', 'Månadsavgiften är 0 kr till'], ['vat', 'Moms (%)']];
 const KEYS = ['area', 'kwh', ...FLD.map(f => f[0])];
-let tf = tfClean(load('efp_tariff', null)), kom = load('efp_kommun', null), avtal = load('efp_avtal', 'month') === 'hour' ? 'hour' : 'month', prices, kdoc;   // the same keys as My car in the app
+let tf = tfClean(load('efp_tariff', null)), kom = load('efp_kommun', null), avtal = load('efp_avtal', 'month') === 'hour' ? 'hour' : 'month', prices, kdoc, grid = true;   // the same keys as My car in the app
 
 $('fields').innerHTML = FLD.map(([k, l]) => `<div><label for="f-${k}">${l}${k.endsWith('Until') || k === 'vat' ? '' : ' ' + XM}</label><input id="f-${k}" ${k.endsWith('Until') ? 'type="date"' : 'inputmode="decimal" autocomplete="off"'}></div>`).join('');
 function fill() { for (const k of KEYS) $('f-' + k).value = typeof tf[k] === 'number' ? String(+(ORE.includes(k) ? tf[k] * 100 : tf[k]).toFixed(4)).replace('.', ',') : tf[k]; }
@@ -258,7 +267,7 @@ function set(k, raw) {
 for (const k of KEYS) $('f-' + k).addEventListener('change', e => set(k, e.target.value));
 $('avtal').value = avtal;
 $('avtal').addEventListener('change', e => { avtal = e.target.value; save('efp_avtal', avtal); render(); });
-$('reset').addEventListener('click', () => { avtal = 'month'; save('efp_avtal', avtal); $('avtal').value = avtal; tf = { ...TF_DEFAULT }; kom = null; save('efp_tariff', tf); save('efp_kommun', null); $('kommun').value = ''; $('err').textContent = ''; fill(); render(); });
+$('reset').addEventListener('click', () => { avtal = 'month'; save('efp_avtal', avtal); esKwh = Object.fromEntries(ES_M.map(([k, , d]) => [k, d])); save('efp_elstod', esKwh); $('avtal').value = avtal; tf = { ...TF_DEFAULT }; kom = null; save('efp_tariff', tf); save('efp_kommun', null); $('kommun').value = ''; $('err').textContent = ''; fill(); render(); });
 $('kommun').addEventListener('change', e => {
   const k = kdoc && kdoc.k.find(x => x.c === e.target.value); if (!k) return;
   kom = { c: k.c, n: k.n, a: k.a, g: k.g, t: k.t }; save('efp_kommun', kom);
@@ -267,18 +276,20 @@ $('kommun').addEventListener('change', e => {
   fill(); render();
 });
 
+const gridKwh = () => (tf.transfer + tf.tax) * (1 + tf.vat / 100);   // the grid bill's part of one kWh, inc VAT
 // variable-price contract: one price for the whole month, the plain mean of its spot prices
 function monthHead(a, est, b) {
   if (!b) return '<h2>Ditt pris</h2><p>Spotpriser saknas just nu.</p>';
   const p = x => tfMarginal(tf, x, b.ym), v = p(b.v);
   return `<h2>Ditt pris i ${monthName(b.ym)}</h2><p class="big">${ore(v)} <small>öre/kWh</small> ${IN}</p><p>${ore(ex(v))} öre/kWh ${XM}</p>`
+    + `<p>Varav elhandel ${ore(v - gridKwh())} öre och elnät ${ore(gridKwh())} öre ${IN}</p>`
     + (est ? `<p>Troligt slutpris: <b>${ore(p(est.low))}–${ore(p(est.high))}</b> öre/kWh ${IN}</p><p class="note">${est.known} av ${est.dim} dagar är redan kända. Resten är beräknat.</p>` : '')
     + '<p class="note">Alla timmar i månaden kostar lika mycket för dig. Det är spotpris, påslag, elöverföring och energiskatt per kWh. Fasta månadsavgifter ingår inte.</p>';
 }
 
 function render() {
   const a = prices && prices.areas && prices.areas[tf.area], now = seNow(), ym = now.date.slice(0, 7);
-  $('month').hidden = $('hours').hidden = $('outlook').hidden = true;
+  $('month').hidden = $('hours').hidden = $('outlook').hidden = $('stod').hidden = true;
   if (!a) { if (prices !== undefined) $('now').innerHTML = '<p>Elpriserna kunde inte hämtas. Försök igen om en stund.</p>'; return; }
   const days = [a.today, a.tomorrow].filter(d => d && d.date >= now.date).map(d => ({ date: d.date, h: elHourly(d.sek) })).filter(d => d.h).map(d => ({ date: d.date, p: d.h.map(s => tfMarginal(tf, s, d.date.slice(0, 7))) }));
   const avg = p => p.reduce((s, x) => s + x, 0) / p.length, name = d => d.date === now.date ? 'i dag' : 'i morgon';
@@ -303,11 +314,39 @@ function render() {
     $('hours').hidden = false;
   }
   if (rs) {
-    const p = (x, y) => tfMarginal(tf, x, y), span = (r, b, f) => `${ore(f(p(b[0], r.ym)))}–${ore(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
-    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><p class="note">Ditt pris i öre per kWh, utan fasta månadsavgifter. Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
-      + '<p class="note" style="margin-top:10px"><b>Troligast</b>: ungefär varannan tidigare månad hamnade här. <b>Ytterspann</b>: 8 till 9 av 10 tidigare månader hamnade här. Ingen vet elpriset flera månader i förväg, så längre fram visas bara ytterspannet.</p>';
+    const p = (x, y) => tfMarginal(tf, x, y) - (grid ? 0 : gridKwh()), span = (r, b, f) => `${ore(f(p(b[0], r.ym)))}–${ore(f(p(b[1], r.ym)))}`, cell = (r, b) => b ? `${span(r, b, x => x)}<small>${span(r, b, ex)} exkl.</small>` : '–';
+    $('outlook').innerHTML = `<h2>Utblick 12 månader</h2><label for="ogrid">Visa priset</label><select id="ogrid"><option value="1"${grid ? ' selected' : ''}>Med elnät (elhandel + elnät)</option><option value="0"${grid ? '' : ' selected'}>Utan elnät (bara elhandel)</option></select><p style="margin-top:12px"><b>${grid ? 'Med elnät' : 'Utan elnät'}, öre per kWh.</b> ${grid ? 'Ingår: spotpris, elhandlarens påslag, elöverföring och energiskatt.' : 'Ingår: spotpris och elhandlarens påslag. Elöverföring och energiskatt tillkommer med ca ' + ore(gridKwh()) + ' öre inkl. moms.'} Fasta månadsavgifter ingår inte.</p><p class="note">Stora siffror: ${IN} Små siffror: ${XM}</p><table><tr><th scope="col">Månad</th><th scope="col">Troligast</th><th scope="col">Ytterspann</th></tr>${rs.map(r => `<tr><th scope="row">${monthShort(r.ym)}</th><td>${cell(r, r.typ)}</td><td>${cell(r, [r.low, r.high])}</td></tr>`).join('')}</table>`
+      + '<p class="note" style="margin-top:10px"><b>Troligast</b> och <b>Ytterspann</b> är båda priser per kWh. <b>Troligast</b>: ungefär varannan tidigare månad hamnade här. <b>Ytterspann</b>: 8 till 9 av 10 tidigare månader hamnade här. Ingen vet elpriset flera månader i förväg, så längre fram visas bara ytterspannet.</p>';
     $('outlook').hidden = false;
+    $('ogrid').addEventListener('change', e => { grid = e.target.value === '1'; render(); $('ogrid').focus(); });
   }
+  stod(a, rs, ym);
+}
+// Elstöd: kWh per month (defaults = the checked invoices), December from the running month until it is complete
+const ES_M = [['okt', 'Oktober', 860], ['nov', 'November', 1625], ['dec', 'December', 1625]];
+let esKwh = Object.fromEntries(ES_M.map(([k, , d]) => { const v = load('efp_elstod', {})[k]; return [k, typeof v === 'number' && v >= 0 && v < 1e5 ? v : d]; }));
+function stod(a, rs, ym) {
+  const full = a.monthly?.['2026']?.[11], d = ym === '2026-12' ? rs && rs[0].known ? rs[0] : null : typeof full === 'number' ? { mean: full, low: full, high: full, done: true } : null;
+  let sum = 0;
+  const rows = ES_M.map(([k, l]) => {
+    const rate = k === 'dec' ? d ? esDec(d.mean) : null : (ES_RATE[tf.area] || {})[k] || 0, pay = rate == null ? null : esPay(rate, esKwh[k]); sum += pay || 0;
+    const est = k === 'dec' && d && !d.done;
+    return `<tr><th scope="row"><label for="es-${k}">${l} 2026</label>${k !== 'dec' ? 'Beslutat' : est ? 'Beräknat' : d ? 'Enligt månadens snitt' : 'Pris saknas'}</th><td>${rate == null ? '–' : ore(rate) + ' öre'}</td><td><input id="es-${k}" inputmode="decimal" autocomplete="off" value="${String(esKwh[k]).replace('.', ',')}"></td><td><b>${pay == null ? '–' : (est ? 'ca ' : '') + kr(pay)}</b></td></tr>`;
+  }).join('');
+  const lo = d && esPay(esDec(d.low), esKwh.dec), hi = d && esPay(esDec(d.high), esKwh.dec);
+  $('stod').innerHTML = `<h2>Elstöd från staten</h2><p>Regeringen beslutade den 17 december 2026 om elstöd för oktober till december 2026. Så mycket kan du få tillbaka i ${tf.area}:</p>
+    <table class="es"><tr><th scope="col">Månad</th><th scope="col">Stöd per kWh</th><th scope="col">Dina kWh</th><th scope="col">Du får</th></tr>${rows}<tr class="sum"><th scope="row" colspan="3">Totalt tillbaka</th><td>ca ${kr(sum)}</td></tr></table>`
+    + (d && !d.done ? `<p style="margin-top:10px">December är inte klar. ${hi === 0 ? 'Troligen blir det inget stöd för december, eftersom snittpriset ser ut att hamna under 150 öre.' : `Troligt stöd för december: <b>${kr(lo)} till ${kr(hi)}</b>.${lo === 0 ? ' Det kan bli noll, om snittpriset hamnar på 150 öre eller lägre.' : ''}`}</p>` : '')
+    + `<h3>Så räknas stödet</h3><p>Stöd = 90 % av dina kWh × stödet per kWh. Högst 5 000 kWh per månad räknas.</p>
+    <dl><dt>Oktober</dt><dd>7 öre i SE4. Inget stöd i SE1, SE2 och SE3.</dd>
+    <dt>November</dt><dd>114 öre i SE4 och 35 öre i SE3. Inget stöd i SE1 och SE2.</dd>
+    <dt>December</dt><dd>Den del av månadens snittspotpris som är över 150 öre per kWh, i alla elområden. Vi räknar med spotpriset ${XM}.</dd>
+    <dt>Vem får stödet?</dt><dd>Privatpersoner som hade avtal med elnätsbolaget den sista dagen i månaden. Du behöver inte ansöka.</dd>
+    <dt>När kommer pengarna?</dt><dd>Försäkringskassan betalar ut stödet samlat under vårvintern 2027. Exakt datum är inte bestämt. Pengarna dras inte av på elfakturan.</dd>
+    <dt>2027</dt><dd>Riksdagen har avsatt 2 miljarder kronor till för ett möjligt stöd under första halvåret 2027. Regler och belopp är inte beslutade.</dd></dl>
+    <p class="note" style="margin-top:12px">Källor: <a href="https://svenskforfattningssamling.se/doc/20262236.html">förordning SFS 2026:2236</a>, <a href="https://www.regeringen.se/regeringens-politik/energi/fragor-och-svar-om-hogkostnadsskyddet-for-el/">regeringen</a> och <a href="https://www.forsakringskassan.se/privatperson/utbetalning-av-elstod-2027">Försäkringskassan</a>. Kontrollerat den 27 december 2026. Försäkringskassans beslut gäller.</p>`;
+  $('stod').hidden = false;
+  for (const [k] of ES_M) $('es-' + k).addEventListener('change', e => { const v = +e.target.value.replace(/\s/g, '').replace(',', '.'); if (e.target.value.trim() && v >= 0 && v < 1e5) { esKwh[k] = v; save('efp_elstod', esKwh); } render(); });
 }
 const getPrices = () => fetch('elpris.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { prices = j; }).catch(() => { prices = prices || null; }).then(render);
 fill(); getPrices();
