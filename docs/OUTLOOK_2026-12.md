@@ -78,3 +78,6 @@ Better than no model, but far too imprecise to publish as a price. It does pick 
 ## Rörligt pris and elstöd (2026-12-27)
 - Medelspotpris = plain mean of the month's SE4 spot prices, checked on two invoices: Sep 2026 1.20202 vs 1.20102, Nov 2026 2.64006 vs 2.64041. The volume weighting is in "rörliga kostnader" (invoice footnote: volympåslag), which moved from 0.07 to 0.09458, so a coming month can be off by a few öre.
 - Elstöd: SFS 2026:2236 (Oct SE4 7 öre; Nov SE3 35, SE4 114 öre; Dec mean above 150 öre; 90 %, cap 5 000 kWh). The regulation says "spotpriset på Nord Pool"; excluding VAT is our reading (the Oct and Nov rates only fit ex VAT means). Constants `ES_RATE` in `web/elpris.html`; review when 2027 rules exist.
+
+## Contract comparison (2026-12-27)
+`src/elavtal.py` -> `web/elavtal.json`, workflow `elavtal.yml` on the 1st and 15th. Source: the JSON behind Elpriskollen's own search page (Ei). It is undocumented, so it can change without notice; the script then fails and the old file stays, with its date on the page. Every offer must add up to the published price. Discounts are already spread over the first year by the source. Not in the list: suppliers with an open case at Ei, geographically limited and company contracts. Variable prices use the mean of the 12-month outlook with equal use every month.
