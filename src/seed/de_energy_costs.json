@@ -1,0 +1,88 @@
+{
+ "period": "2. Quartal 2026",
+ "source": "Bundesministerium für Wirtschaft und Energie, Energiekostenvergleich an Tankstellen",
+ "url": "https://daten.bundeswirtschaftsministerium.de/store/data/6b16f973bdf56e56f7829b5f",
+ "licence": "dl-de/zero-2.0",
+ "groups": [
+  {
+   "name": "Kleinwagen/Kompaktklasse",
+   "rows": [
+    {
+     "fuel": "Super E5",
+     "use": 6.0,
+     "unit": "l",
+     "price": 2.045,
+     "cost": 12.27
+    },
+    {
+     "fuel": "Super E10",
+     "use": 6.0,
+     "unit": "l",
+     "price": 1.988,
+     "cost": 11.93
+    },
+    {
+     "fuel": "Diesel B7",
+     "use": 4.8,
+     "unit": "l",
+     "price": 2.024,
+     "cost": 9.72
+    },
+    {
+     "fuel": "Strom",
+     "use": 15.9,
+     "unit": "kWh",
+     "price": 0.3149,
+     "cost": 5.01
+    },
+    {
+     "fuel": "Autogas (LPG)",
+     "use": 7.0,
+     "unit": "l",
+     "price": 1.0928,
+     "cost": 7.65
+    }
+   ]
+  },
+  {
+   "name": "Mittelklasse/Oberklasse",
+   "rows": [
+    {
+     "fuel": "Super E5",
+     "use": 7.9,
+     "unit": "l",
+     "price": 2.045,
+     "cost": 16.16
+    },
+    {
+     "fuel": "Super E10",
+     "use": 7.9,
+     "unit": "l",
+     "price": 1.988,
+     "cost": 15.71
+    },
+    {
+     "fuel": "Diesel B7",
+     "use": 5.2,
+     "unit": "l",
+     "price": 2.024,
+     "cost": 10.52
+    },
+    {
+     "fuel": "Strom",
+     "use": 16.86,
+     "unit": "kWh",
+     "price": 0.3142,
+     "cost": 5.3
+    },
+    {
+     "fuel": "Wasserstoff (H2)",
+     "use": 0.8,
+     "unit": "kg",
+     "price": 15.56,
+     "cost": 12.45
+    }
+   ]
+  }
+ ]
+}

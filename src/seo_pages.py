@@ -59,6 +59,7 @@ import town_cards
 import cap_import
 import events_2027
 import deckel_page
+import energy_cost_page
 
 
 def slugify(name: str, lang: str) -> str:
@@ -797,6 +798,16 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
                  crumbs_html(lang, [(x["home"], "/"), (cfg["hub"], hub_url), ("Spritpreisdeckel", None)]), modified, foot),
             encoding="utf-8")
         urls.append((durl, lastmod))
+        eurl = f"{SITE}/de/energiekostenvergleich/"
+        (out / "energiekostenvergleich").mkdir(parents=True, exist_ok=True)
+        (out / "energiekostenvergleich" / "index.html").write_text(
+            page(cfg, "Energiekostenvergleich je 100 km: Benzin, Diesel, Strom",
+                 "Amtlicher Vergleich der Energiekosten je 100 km für Benzin, Diesel, Strom, Autogas und Wasserstoff in Deutschland.",
+                 eurl, "Energiekosten je 100 km im Vergleich", energy_cost_page.body(),
+                 [breadcrumb_ld([(x["home"], SITE + "/"), (cfg["hub"], hub_url), ("Energiekostenvergleich", eurl)])],
+                 crumbs_html(lang, [(x["home"], "/"), (cfg["hub"], hub_url), ("Energiekostenvergleich", None)]), modified, foot),
+            encoding="utf-8")
+        urls.append((eurl, lastmod))
 
     # hub
     top = []
@@ -813,7 +824,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
         by_letter[disp[0].upper()].append(f'<li><a href="/{cc}/{slug}/">{escape(disp)}</a>{extra}</li>')
     towns_html = "".join(f'<h2>{escape(l)}</h2><ul class="links">{"".join(v)}</ul>' for l, v in sorted(by_letter.items()))
     rank_link = f'<p><a href="/{cc}/{cfg["rank"]["slug"]}/">{escape(cfg["rank"]["h1"])} →</a></p>' if cfg.get("rank") and town_lows else ""
-    hub_body = (f'<p class="lede">{(cfg.get("hub_lede") or x["hub_lede"]).format(n=len(hub_rows))}</p>' + rank_link + ('<p><a href="/de/spritpreisdeckel/">Spritpreisdeckel 2027 →</a></p>' + cap_box(now) if cc == "de" else "") + "".join(top)
+    hub_body = (f'<p class="lede">{(cfg.get("hub_lede") or x["hub_lede"]).format(n=len(hub_rows))}</p>' + rank_link + ('<p><a href="/de/spritpreisdeckel/">Spritpreisdeckel 2027 →</a> · <a href="/de/energiekostenvergleich/">Energiekosten je 100 km →</a></p>' + cap_box(now) if cc == "de" else "") + "".join(top)
                 + history_html(cc, cfg, x, labels) + f"<h2>{escape(x['h_find'])}</h2>{towns_html}")
     (out / "index.html").write_text(
         page(cfg, cfg["hub_title"], (cfg.get("hub_desc") or x["hub_desc"]).format(n=len(hub_rows)), hub_url, cfg["hub"], hub_body,
