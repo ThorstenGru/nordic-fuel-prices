@@ -1,0 +1,16 @@
+# Germany's fuel price cap ends on 30 April 2027: on 1 and 15 April this run fails on purpose, so GitHub mails the owner.
+name: Spritpreisdeckel reminder
+on:
+  schedule:
+    - cron: "0 7 1,15 4 *"
+permissions: {}
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the extension
+        if: ${{ github.event.schedule != '' }}
+        run: |
+          [ "$(date +%Y)" = 2027 ] || exit 0
+          echo "::error::Check whether the German price cap is extended. The end date is \"end\" in web/de_price_cap.json."
+          exit 1
