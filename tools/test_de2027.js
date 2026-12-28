@@ -1,7 +1,7 @@
 // Tests for the Germany 2027 notice (web/de2027.js), the 21-day price preview (PEV-PURE block in web/app.js) and its data file.  node tools/test_de2027.js
 // The states and dates must not depend on the time zone of the device: the file runs itself again under two far-away zones.
 const fs = require('fs'), assert = require('assert'), eq = assert.strictEqual, cp = require('child_process');
-const { state, text, TXT } = require('../web/de2027.js');
+const { state, text, capAt, TXT } = require('../web/de2027.js');
 const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8').replace(/\r\n/g, '\n');
 const pure = n => { const m = src.match(new RegExp(`// ${n}-PURE-BEGIN[^\\n]*\\n([\\s\\S]*?)// ${n}-PURE-END`)); assert(m, n + ' block not found'); return m[1]; };
 const { pevFor } = new Function(pure('PEV') + '; return { pevFor };')();
@@ -13,6 +13,14 @@ eq(state(at('2026-12-31T23:59:59+01:00')), 'rebate_ending'); eq(state(at('2027-0
 eq(state(at('2027-01-06T11:59:59+01:00')), 'gap'); eq(state(at('2027-01-06T12:00:00+01:00')), 'cap_pending');
 eq(state(at('2027-04-30T23:59:59+02:00')), 'cap_pending'); eq(state(at('2027-05-01T00:00:00+02:00')), '');
 eq(text('de', at('2027-05-02T00:00:00Z')), '');
+// official maximum prices: only while valid, only when switched on, never an old one
+const cap = (from, e5) => ({ published_on: from.slice(0, 10), valid_from: from, regular: { e5, e10: 2000, diesel: 2250 }, motorway: { e5: e5 + 350, e10: 2350, diesel: 2600 } });
+const D = { enabled: true, end: '2027-04-30T22:00:00Z', caps: [cap('2027-01-06T11:00:00Z', 2050), cap('2027-01-07T11:00:00Z', 2060)] };
+eq(state(at('2027-01-06T10:59:59Z'), D), 'gap'); eq(state(at('2027-01-06T11:00:00Z'), D), 'cap_active');
+eq(capAt(D, at('2027-01-07T10:59:59Z')).regular.e5, 2050); eq(capAt(D, at('2027-01-07T11:00:00Z')).regular.e5, 2060);
+eq(state(at('2027-01-14T11:00:00Z'), D), 'cap_pending'); eq(state(at('2027-01-06T12:00:00Z'), { ...D, enabled: false }), 'cap_pending'); eq(state(at('2027-01-06T12:00:00Z'), { ...D, caps: [] }), 'cap_pending');
+eq(capAt({ ...D, caps: [cap('2027-04-30T10:00:00Z', 2050)] }, at('2027-04-30T22:00:00Z')), null);
+assert(/E5 2,05 € · E10 2,00 € · Diesel 2,25 €\. Autobahn: E5 2,40 €/.test(text('de', at('2027-01-06T12:00:00Z'), D)), text('de', at('2027-01-06T12:00:00Z'), D));
 for (const [l, x] of Object.entries(TXT)) assert.deepStrictEqual(Object.keys(x), Object.keys(TXT.en), l);
 
 // the noon rule ends for Germany at midnight in Berlin (not 01:00) and goes on in Austria
