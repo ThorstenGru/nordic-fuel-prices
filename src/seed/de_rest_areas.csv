@@ -1,0 +1,429 @@
+ID;Name_Rastanlage;Bundesautobahnnr;Y_Achse_WGS84;X_Achse_WGS84;Lkw_Stellplatzpotential;Bundesland
+BW36;Baden Baden West;A5;48,81046;8,18284;mittel;BW
+BW45;Deutscher Rasthof Weil Am Rhein ;A5;47,59763;7,60367;mittel;BW
+BW56;Pforzheim Nord;A8;48,90854;8,77261;wenig;BW
+BW62;Ob der Tauber;A81;49,62665;9,72752;wenig;BW
+BY125;Hochfelln Süd;A8;47,82795;12,59108;mittel;BY
+NW323;Hochmoor (TR Hochmoor Ost);A31;51,89103;7,02117;mittel;NW
+HE168;Werratal;A4;51,00655;10,18107;mittel;HE
+NI246;Bad Bentheim/Gildehaus;A30;52,31351;7,04492;mittel;NI
+RP339;Urbacher Wald;A3;50,54845;7,5849;wenig;RP
+BY110;Nürnberg-Feucht Ost;A9;49,35553;11,20398;mittel;BY
+NI209;Auetal Nord;A2;52,22295;9,22033;mittel;NI
+NW322;Brooksbach (TR Hochmoor West);A31;51,89861;7,02328;mittel;NW
+TH419;Eichsfeld Nord;A38;51,40441;10,4164;wenig;TH
+BY99;Steigerwald Nord;A3;49,73193;10,72792;wenig;BY
+BY109;Greding Ost;A9;49,04071;11,35507;wenig;BY
+RP340;Landsberg a. d. Warthe;A3;50,52169;7,69416;wenig;RP
+BB4;Am Fichtenplan Süd;A10;52,31628;13,49612;mittel;BB
+HE175;Taunusblick;A5;50,15437;8,60088;mittel;HE
+BY115;Nürnberg-Feucht West;A9;49,35857;11,20233;mittel;BY
+NW276;Lipperland Nord;A2;52,0737;8,66766;mittel;NW
+BW35;Bruchsal Ost;A5;49,16236;8,57103;mittel;BW
+NI201;Zweidorfer Holz Nord;A2;52,34021;10,35735;mittel;NI
+NW280;Ohligser Heide West;A3;51,15721;6,9621;wenig;NW
+NW286;Frechen Nord;A4;50,92941;6,77278;mittel;NW
+RP361;Moseltal Ost;A61;50,31662;7,49838;wenig;RP
+BW40;Mahlberg Ost;A5;48,30863;7,79097;mittel;BW
+NI230;Grundbergsee Nord;A1;53,09081;9,17619;mittel;NI
+BY73;Steigerwald Süd;A3;49,73104;10,72718;mittel;BY
+BY135;Inntal Ost;A93;47,61099;12,20136;mittel;BY
+TH412;Eichelborn Nord;A4;50,95002;11,19303;mittel;TH
+TH413;Eichelborn Süd;A4;50,9483;11,1968;mittel;TH
+BW71;Im Hegau Ost;A81;47,86386;8,78611;mittel;BW
+BY108;Fürholzen West;A9;48,33688;11,60873;mittel;BY
+NI251;Stuhr;A28;53,02047;8,68817;wenig;NI
+BB26;Grunewald;A115;52,43417;13,19146;wenig;BB
+MV191;Schaalsee Süd;A24;53,51101;10,85355;mittel;MV
+MV189;Fuchsberg Süd;A20;53,90917;11,75951;wenig;MV
+MV190;Fuchsberg Nord;A20;53,91059;11,75611;wenig;MV
+NI206;Schafstrift Nord;A2;52,26246;9,31405;wenig;NI
+RP351;Hunsrück Ost;A61;49,96464;7,76743;mittel;RP
+MV194;Schönberger Land Süd;A20;53,81485;10,88031;wenig;MV
+MV196;Lindholz;A20;54,05407;12,62948;wenig;MV
+RP346;Brohltal West;A61;50,44061;7,22413;mittel;RP
+BW33;Am Hockenheimring Ost;A6;49,31649;8,57574;mittel;BW
+BB3;Am Fichtenplan Nord;A10;52,31769;13,49566;mittel;BB
+BY116;Greding West;A9;49,04509;11,33869;mittel;BY
+BY117;Waldnaabtal Ost;A93 ;49,83665;12,17202;mittel;BY
+BY127;Kammersteiner Land Nord;A6;49,30792;10,96783;mittel;BY
+BY130;Kammersteiner Land Süd;A6;49,30629;10,9698;mittel;BY
+NI245;Salzgitterhüttenblick Süd;A39;52,19002;10,3988;mittel;NI
+BY76;Jura Ost;A3;49,27104;11,60237;mittel;BY
+BY91;Köschinger Forst Ost;A9;48,83559;11,4711;mittel;BY
+BY118;Waldnaabtal West;A93 ;49,83969;12,1734;mittel;BY
+NW306;Vierwinden Nord;A46;51,12942;6,60342;wenig;NW
+NW334;Niederdorf Süd;A40;51,38348;6,21695;wenig;NW
+HE146;Gräfenhausen West;A5;49,94598;8,60953;mittel;HE
+NW307;Vierwinden Süd;A46;51,12552;6,6013;wenig;NW
+BY133;Rhön Ost;A7;50,26569;9,88262;mittel;BY
+HE149;Gräfenhausen Ost;A5;49,94681;8,61079;wenig;HE
+HE150;Alsbach;A5;49,74644;8,59181;wenig;HE
+RP341;Montabaur Ost;A3;50,44779;7,85048;mittel;RP
+BY79;Riedener Wald Ost;A7;49,94296;10,01629;mittel;BY
+NI244;Salzgitterhüttenblick Nord;A39;52,19075;10,39715;mittel;NI
+NW257;Im Mersch;A1;51,77368;7,64096;wenig;NW
+NW275;Lipperland Süd;A2;52,01535;8,63267;mittel;NW
+SN395;Muldental Süd;A14;51,26095;12,70671;mittel;SN
+BB17;Freienhufener Eck Ost;A13;51,55931;13,92095;mittel;BB
+BY80;Riedener Wald West;A7;49,94696;10,02161;mittel;BY
+BY123;Hofoldinger Forst Süd;A8;47,99827;11,67541;wenig;BY
+BY138;Pippinger Flur Süd;A8;48,17019;11,44864;wenig;BY
+HE155;Katzenfurt Süd;A45;50,62102;8,36383;mittel;HE
+SH371;Hüttener Berge West;A7;54,36355;9,67124;wenig;SH
+TH414;Hörselgau;A4;50,91284;10,58733;mittel;TH
+BB29;Biegener Hellen Nord;A12;52,32125;14,38538;mittel;BB
+HE148;Wetterau Ost;A5;50,35712;8,69542;wenig;HE
+RP348;Mosel West;A61;50,26688;7,51024;wenig;RP
+RP350;Hunsrück West;A61;49,96376;7,76606;mittel;RP
+SN388;Dresdner Tor Nord;A4;51,06283;13,57504;mittel;SN
+SN391;Auerswalder Blick Süd;A4;50,89375;12,94576;mittel;SN
+HE147;Wetterau West;A5;50,35648;8,6933;mittel;HE
+HE181;Uttrichshausen West;A7;50,41826;9,73481;wenig;HE
+NI249;Bunderneuland;A280;53,17803;7,21913;wenig;NI
+TH424;Teufelstal Süd;A4;50,87613;11,80896;wenig;TH
+BB7;Buckautal Nord;A2;52,25128;12,30661;mittel;BB
+BB8;Buckautal Süd;A2;52,2514;12,30994;mittel;BB
+BB11;Buckowsee West;A11;52,88347;13,70302;wenig;BB
+BW61;Ob der Tauber Ost;A81;49,62178;9,73133;wenig;BW
+BY85;Vaterstetten Ost;A99;48,12338;11,75975;mittel;BY
+BY107;Ohrenbach Ost;A7;49,4841;10,21512;wenig;BY
+BY128;Frankenhöhe Nord;A6;49,24272;10,35456;mittel;BY
+BY134;Rhön West;A7;50,2651;9,88136;mittel;BY
+HE171;Reinhardshain Nord;A5;50,62341;8,8948;wenig;HE
+NI210;Göttingen West;A7;51,49361;9,87654;wenig;NI
+NI226;Dammer Berge West;A1;52,541;8,11193;mittel;NI
+BW59;Gruibingen;A8;48,60605;9,63292;mittel;BW
+BW70;Neckarburg West;A81;48,20549;8,62132;mittel;BW
+BY86;Vaterstetten West;A99;48,12412;11,75785;mittel;BY
+BY101;Würzburg Süd;A3;49,75217;9,96308;wenig;BY
+BY106;Ohrenbach West;A7;49,48576;10,20961;wenig;BY
+BY112;Frankenwald Ost;A9;50,40476;11,77406;mittel;BY
+HE158;Pfungstadt West;A67;49,81342;8,57829;wenig;HE
+HE159;Pfungstadt Ost;A67;49,81177;8,57938;wenig;HE
+HE167;Bad Camberg West;A3;50,2994;8,23559;wenig;HE
+NW254;Münsterland West;A1;51,94606;7,54838;wenig;NW
+RP349;Mosel Ost;A61;50,26703;7,51211;wenig;RP
+SA369;Saarlouis Nord;A620;49,29995;6,74926;wenig;SA
+SH373;Schackendorf West;A21;53,95934;10,26164;wenig;SH
+SN389;Dresdner Tor Süd;A4;51,06146;13,56875;mittel;SN
+SN396;Muldental Nord;A14;51,26199;12,70728;mittel;SN
+TH416;Hermsdorfer Kreuz West;A9;50,87557;11,84619;mittel;TH
+BW69;Neckarburg Ost;A81;48,20647;8,62678;wenig;BW
+HE141;Limburg Ost;A3;50,39547;8,07754;wenig;HE
+HE164;Am Biggenkopf Nord;A44;51,4995;8,98575;wenig;HE
+HE165;Am Biggenkopf Süd;A44;51,49815;8,98545;wenig;HE
+HE176;Weilbach Süd;A66;50,0574;8,4517;wenig;HE
+MV195;Schönberger Land Nord;A20;53,81571;10,87646;wenig;MV
+NW263;Remscheid West;A1;51,15885;7,22801;wenig;NW
+NW316;Schloß Röttgen West;A59;50,89817;7,08298;wenig;NW
+RP362;Waldmohr;A6;49,37253;7,37388;mittel;RP
+BB12;Buckowsee Ost;A11;52,88262;13,70267;wenig;BB
+BB24;Wolfslake Ost;A10;52,68504;13,00954;wenig;BB
+BW47;Kraichgau Süd;A6;49,24218;8,88128;viel;BW
+BW72;Im Hegau West;A81;47,86184;8,78523;wenig;BW
+BY83;Donautal Ost;A3;48,58815;13,36619;wenig;BY
+HE144;Weiskirchen Nord;A3;50,05636;8,90771;mittel;HE
+HE154;Dollenberg Ost;A45;50,68858;8,29511;wenig;HE
+NI216;Wülferode West;A7;52,33877;9,86462;wenig;NI
+NW277;Hünxe West;A3;51,63551;6,74538;wenig;NW
+NW291;Ruhrschnellweg Nord;A40;51,47589;7,15326;wenig;NW
+NW312;Geismühle West;A57;51,31172;6,63269;wenig;NW
+SN387;Oberlausitz Süd;A4;51,19855;14,33054;wenig;SN
+BB21;Walsleben-West;A24;52,95037;12,66005;wenig;BB
+BW42;Schauinsland West;A5;48,04944;7,81061;wenig;BW
+BW50;Ellwanger Berge Ost;A7;48,98497;10,19573;wenig;BW
+BW51;Ellwanger Berge West;A7;48,98305;10,19396;wenig;BW
+BW52;Lonetal Ost;A7;48,58436;10,17849;wenig;BW
+BW53;Lonetal West;A7;48,58379;10,17608;wenig;BW
+BY100;Würzburg Nord;A3;49,75463;9,961;wenig;BY
+HE142;Medenbach West;A3;50,09472;8,35197;wenig;HE
+HH185;Harburger Berge West;A7;53,42385;9,96442;wenig;HH
+NW271;Gütersloh Süd;A2;51,86516;8,36896;wenig;NW
+NW299;Hellweg Süd;A44;51,59417;8,48832;mittel;NW
+NW301;Kaltenborn;A45;51,28865;7,57309;wenig;NW
+NW308;Sternenberg Nord;A46;51,29643;7,21289;wenig;NW
+RP347;Brohltal Ost;A61;50,4407;7,22584;mittel;RP
+SA366;Homburg-Saar;A6;49,34734;7,31234;wenig;SA
+BB1;Seeberg Ost;A10;52,54386;13,69236;wenig;BB
+BB2;Seeberg West;A10;52,54241;13,68985;wenig;BB
+BB6;Michendorf Nord;A10;52,3033;13,01973;mittel;BB
+BB9;Fläming West;A9;52,13208;12,7506;wenig;BB
+BB10;Fläming Ost;A9;52,13328;12,75405;wenig;BB
+BB13;Am Kahlberg West;A13;52,20787;13,60773;wenig;BB
+BB14;Am Kahlberg Ost;A13;52,20953;13,60884;wenig;BB
+BB15;Rüblingsheide West;A13;51,88815;13,83934;mittel;BB
+BB18;Linumer Bruch Nord;A24;52,75508;12,85415;wenig;BB
+BB19;Linumer Bruch Süd;A24;52,75426;12,85153;wenig;BB
+BB25;Wolfslake West;A10;52,66654;13,00439;wenig;BB
+BB27;Avus;A115;52,50165;13,27797;mittel;BB
+BB28;Biegener Hellen Süd;A12;52,32032;14,38785;mittel;BB
+BW34;Bruchsal West;A5;49,16204;8,56788;mittel;BW
+BW37;Bühl Ost;A5;48,75614;8,13404;mittel;BW
+BW46;Kraichgau Nord;A6;49,24403;8,88067;wenig;BW
+BY84;Donautal West;A3;48,58941;13,36595;mittel;BY
+BY87;Holzkirchen-Nord;A8;47,89299;11,7303;wenig;BY
+BY92;Köschinger Forst West;A9;48,83784;11,46917;mittel;BY
+BY94;Bayerischer Wald Süd;A3;48,93146;12,70611;wenig;BY
+BY97;Mellrichstädter Höhe West;A71;50,42383;10,35197;wenig;BY
+BY98;Aurach Nord;A3;49,58092;10,92943;mittel;BY
+BY102;Haidt Süd;A3;49,7797;10,24648;mittel;BY
+BY103;Aurach Süd;A3;49,58209;10,9273;mittel;BY
+BY113;Frankenwald West;A9;50,40611;11,77315;mittel;BY
+BY121;Leipheim Süd;A8;48,43839;10,21377;mittel;BY
+BY124;Irschenberg;A8;47,82966;11,90648;wenig;BY
+BY131;Allgäuer Tor West;A7;47,84904;10,2814;wenig;BY
+BY132;Allgäuer Tor Ost;A7;47,8483;10,28252;wenig;BY
+BY137;Pentling;A93;48,96043;12,09342;wenig;BY
+BY140;Höhenrain Ost;A95;47,92784;11,40324;wenig;BY
+HE153;Hasselberg Ost;A7;51,03609;9,48876;wenig;HE
+HE161;Lorsch West;A67;49,64409;8,55167;wenig;HE
+HE166;Bühleck Süd;A44;51,3817;9,23794;wenig;HE
+HE170;Berfa Nord;A5;50,76008;9,35947;wenig;HE
+HE172;Reinhardshain Süd;A5;50,62313;8,89681;wenig;HE
+HE173;Limes West;A5;50,52059;8,75518;wenig;HE
+HE174;Limes Ost;A5;50,52084;8,75728;wenig;HE
+HE183;Kirchheim Ost;A7;50,83124;9,57683;wenig;HE
+HE184;Bad Camberg Ost;A3;50,30173;8,23614;wenig;HE
+HH186;Harburger Berge Ost;A7;53,42449;9,96481;wenig;HH
+MV192;Stolpe Süd;A24;53,36685;11,72909;wenig;MV
+NI198;Lappwald Nord;A2;52,22088;11,05532;mittel;NI
+NI202;Lehrter See Süd;A2;52,38704;9,99903;wenig;NI
+NI203;Lehrter See Nord;A2;52,38912;9,99231;mittel;NI
+NI205;Garbsen Nord;A2;52,42173;9,55325;mittel;NI
+NI211;Göttingen Ost;A7;51,48904;9,87704;wenig;NI
+NI214;Hildesheimer Börde Ost;A7;52,12822;10,04939;wenig;NI
+NI215;Hildesheimer Börde West;A7;52,12645;10,05168;wenig;NI
+NI218;Allertal Ost;A7;52,69513;9,6878;wenig;NI
+NI219;Allertal West;A7;52,69528;9,68593;mittel;NI
+NI220;Vorm Wietzenbruch West;A7;52,96141;9,89482;wenig;NI
+NI221;Lüneburger Heide Ost;A7;53,11025;9,98532;mittel;NI
+NI222;Lüneburger Heide West;A7;53,11161;9,9822;mittel;NI
+NI223;Hasselhöhe West;A7;53,33127;10,04269;mittel;NI
+NI224;Seevetal Ost;A7;53,3476;10,039;wenig;NI
+NI232;Ostetal Nord;A1;53,29994;9,53295;wenig;NI
+NI233;Aarbachkate Süd;A1;53,3652;9,73752;wenig;NI
+NI235;Goldbach Nord;A27;52,99983;9,1818;mittel;NI
+NI236;Goldbach Süd;A27;52,99946;9,17967;mittel;NI
+NI240;Hasbruch Süd;A28;53,05479;8,50139;wenig;NI
+NI241;Hasbruch Nord;A28;53,05572;8,50125;wenig;NI
+NI242;Huntetal Ost;A29;53,04136;8,22065;wenig;NI
+NI243;Huntetal West;A29;53,04544;8,22076;wenig;NI
+NI247;Ems-Vechte Ost;A31;52,52856;7,19942;wenig;NI
+NI248;Ems-Vechte West;A31;52,52815;7,19712;wenig;NI
+NW258;Lichtendorf Nord;A1;51,46807;7,59474;wenig;NW
+NW259;Lichtendorf Süd;A1;51,46803;7,59661;mittel;NW
+NW262;Remscheid Ost;A1;51,15745;7,22794;wenig;NW
+NW272;Gütersloh Nord;A2;51,86636;8,37093;wenig;NW
+NW274;Obergassel;A2;51,92842;8,53127;wenig;NW
+NW281;Ohligser Heide Ost;A3;51,15804;6,9634;wenig;NW
+NW285;Siegburg Ost;A3;50,80943;7,21957;wenig;NW
+NW288;Aggertal Süd;A4;50,95128;7,32059;wenig;NW
+NW289;Aggertal Nord;A4;50,95207;7,31862;wenig;NW
+NW295;Am Haarstrang Süd;A44;51,53256;7,86268;wenig;NW
+NW297;Soester Börde Süd;A44;51,548;8,13457;wenig;NW
+NW300;Rölveder Mühle;A45;51,2882;7,56837;wenig;NW
+NW305;Siegerland West;A45;50,88097;7,93538;mittel;NW
+NW309;Sternenberg Süd;A46;51,29587;7,21438;wenig;NW
+NW310;Cloerbruch Nord;A52;51,23667;6,51293;wenig;NW
+NW318;Bedburger Land West;A61;51,00429;6,52147;wenig;NW
+NW319;Bedburger Land Ost;A61;51,00562;6,52059;wenig;NW
+NW331;Ehrenberg;A1;51,26523;7,24472;wenig;NW
+RP335;Eifel West;A1;50,06849;6,88113;wenig;RP
+RP336;Hochwald West;A1;49,69003;6,89769;wenig;RP
+RP337;Hochwald Ost;A1;49,6911;6,89822;wenig;RP
+RP338;Fernthal;A3;50,59905;7,43382;wenig;RP
+RP342;Heiligenroth;A3;50,45461;7,8733;wenig;RP
+RP344;Pfalz;A6;49,52738;8,07093;wenig;RP
+RP352;Wonnegau West;A61;49,64589;8,29102;mittel;RP
+RP353;Wonnegau Ost;A61;49,64695;8,29234;wenig;RP
+RP356;Pfälzer Weinstraße Ost;A65;49,26978;8,15344;wenig;RP
+RP357;Pfälzer Weinstraße West;A65;49,27037;8,15249;wenig;RP
+RP358;Epgert;A3;50,58156;7,47862;wenig;RP
+RP360;Heidenfahrt Nord;A60;50,00249;8,10901;wenig;RP
+RP363;Eifel Ost;A1;50,07007;6,87994;wenig;RP
+RP365;Sessenhausen;A3;50,52313;7,67466;wenig;RP
+SH370;Hüttener Berge Ost;A7;54,36503;9,67195;wenig;SH
+SH372;Schackendorf Ost;A21;53,95983;10,26193;wenig;SH
+SH374;Trave West;A1;53,81898;10,48037;wenig;SH
+SH376;Gudow Süd;A24;53,52185;10,79965;wenig;SH
+SH380;Neustädter Bucht West;A1;54,07008;10,75579;wenig;SH
+SH381;Neustädter Bucht Ost;A1;54,06923;10,75675;wenig;SH
+SH385;Buddikate Ost;A1;53,69367;10,32323;wenig;SH
+SN386;Oberlausitz Nord;A4;51,19978;14,3301;wenig;SN
+SN394;Rabensteiner Wald;A4;50,82203;12,76565;wenig;SN
+ST402;Köckern West;A9;51,60675;12,18276;mittel;ST
+ST407;Rohnetal Nord;A38;51,43567;11,42754;mittel;ST
+ST408;Aral Autohof Zorbau;A9;51,1778;12,00919;mittel;ST
+TH410;Altenburger Land Nord;A4;50,86068;12,30859;mittel;TH
+TH418;Eichsfeld Süd;A38;51,40331;10,41565;wenig;TH
+TH423;Teufelstal Nord;A4;50,87697;11,80864;wenig;TH
+BB5;Michendorf Süd;A10;52,30195;13,01704;mittel;BB
+BW54;Illertal Ost;A7;48,12418;10,11175;wenig;BW
+BW55;Illertal West;A7;48,12601;10,11001;wenig;BW
+BW67;Schönbuch Ost;A81;48,61639;8,90753;wenig;BW
+BW68;Schönbuch West;A81;48,61463;8,90401;wenig;BW
+BY74;Haidt Nord;A3;49,78075;10,24569;mittel;BY
+BY78;Oberpfälzer Alb Nord;A6;49,42426;11,69226;mittel;BY
+BY96;Mellrichstädter Höhe Ost;A71;50,42151;10,34903;wenig;BY
+BY139;Höhenrain West;A95;47,92687;11,40192;wenig;BY
+NW256;Eichengrund;A1;51,77431;7,63932;wenig;NW
+NW261;Kucksiepen;A1;51,26563;7,24838;wenig;NW
+NW268;Rhynern Süd;A2;51,63093;7,87432;mittel;NW
+NW273;Niedergassel;A2;51,92847;8,53;wenig;NW
+NW279;Hösel Ost;A3;51,32491;6,89225;wenig;NW
+NW282;Königsforst West;A3;50,89798;7,15272;wenig;NW
+NW290;Brockbachtal Süd;A30;52,2604;7,84791;wenig;NW
+NW294;Hohe Mark Ost;A43;51,77114;7,17691;wenig;NW
+NW298;Soester Börde Nord;A44;51,54819;8,13224;wenig;NW
+NW317;Schloß Röttgen Ost;A59;50,89819;7,08511;wenig;NW
+NW320;Peppenhoven West;A61;50,64328;6,94237;wenig;NW
+RP343;Nentershausen;A3;50,42244;7,92819;wenig;RP
+SA367;Goldene Bremm Nord;A6;49,20875;6,96556;wenig;SA
+SH384;Buddikate West;A1;53,69246;10,32097;wenig;SH
+SN397;Hansens Holz Nord;A14;51,09064;13,23672;wenig;SN
+ST403;Köckern Ost;A9;51,60847;12,18689;mittel;ST
+BW30;Hardtwald West;A5;49,3495;8,63059;wenig;BW
+BW31;Hardtwald Ost;A5;49,35083;8,63188;wenig;BW
+BW57;Sindelfinger Wald;A8;48,74127;9,03469;wenig;BW
+BW65;Wunnenstein Ost;A81;49,04514;9,26503;wenig;BW
+BY95;Bayerischer Wald Nord;A3;48,9324;12,70637;wenig;BY
+MV187;Recknitz Niederung Ost;A19;53,84134;12,29029;wenig;MV
+MV188;Recknitz Niederung West;A19;53,83993;12,2879;wenig;MV
+NI225;Dammer Berge Ost;A1;52,53802;8,11517;mittel;NI
+NI234;Hollenstedt Nord;A1;53,36662;9,73676;wenig;NI
+NW255;Münsterland Ost;A1;51,94053;7,55081;wenig;NW
+NW266;Bottrop Süd;A2;51,54016;6,88439;wenig;NW
+NW278;Hünxe Ost;A3;51,63649;6,74671;wenig;NW
+NW284;Siegburg West;A3;50,80652;7,22058;wenig;NW
+NW321;Peppenhoven Ost;A61;50,64431;6,94216;wenig;NW
+NW325;Kalbecker Forst Ost;A57;51,65311;6,19783;wenig;NW
+NW326;Kalbecker Forst West;A57;51,65211;6,19961;wenig;NW
+TH422;Leubinger Fürstenhügel;A71;51,18966;11,16388;mittel;TH
+BB20;Walsleben-Ost;A24;52,95238;12,66046;wenig;BB
+BB23;Prignitz West;A24;53,11546;12,46703;wenig;BB
+BW32;Am Hockenheimring West;A6;49,32071;8,56871;wenig;BW
+BW41;Mahlberg West;A5;48,30936;7,78995;mittel;BW
+BW66;Wunnenstein West;A81;49,04457;9,26294;wenig;BW
+BY111;Fränkische Schweiz-Pegnitz Ost;A9;49,74922;11,51304;mittel;BY
+BY114;Fränkische Schweiz-Pegnitz West;A9;49,74759;11,51163;mittel;BY
+BY122;Edenbergen Süd;A8;48,41931;10,80867;wenig;BY
+HE177;Weilbach Nord;A66;50,05723;8,44964;wenig;HE
+NI237;Brockbachtal Nord;A30;52,26145;7,84725;wenig;NI
+NI239;Grönegau Nord;A30;52,19726;8,3861;mittel;NI
+NW292;TR Beverbach;A40;51,49419;7,34038;wenig;NW
+NW314;Nievenheim West;A57;51,12282;6,79664;wenig;NW
+NW332;Brockbachtal Nord;A30;52,26145;7,84725;wenig;NW
+RP345;Elztal Nord;A48;50,26636;7,2251;wenig;RP
+HE145;Weiskirchen Süd;A3;50,05499;8,90862;mittel;HE
+RP359;Elztal Süd;A48;50,26607;7,22675;wenig;RP
+RP364;Grenzau;A48;50,43883;7,64683;wenig;RP
+ST406;Rohnetal Süd;A38;51,43255;11,4224;wenig;ST
+TH411;Altenburger Land Süd;A4;50,85741;12,31287;mittel;TH
+BB22;Prignitz Ost;A24;53,11507;12,46895;wenig;BB
+MV197;Demminer Land;A20;53,85529;13,3342;wenig;MV
+NI199;Helmstedt Süd;A2;52,23292;11,02446;wenig;NI
+NI212;Harz West;A7;51,92703;10,14067;mittel;NI
+NW287;Frechen Süd;A4;50,92833;6,77812;wenig;NW
+NW328;Aachener Land Nord;A4;50,81803;6,21472;mittel;NW
+SA368;Goldene Bremm Süd;A6;49,20797;6,96699;wenig;SA
+BB16;Freienhufener Eck West;A13;51,56866;13,92825;mittel;BB
+BW39;Renchtal West;A5;48,56239;7,95607;wenig;BW
+BY89;Lechwiesen Nord;A96;48,05963;10,84746;wenig;BY
+BY104;Spessart Nord;A3;49,89713;9,3952;wenig;BY
+BY129;Frankenhöhe Süd;A6;49,24155;10,35456;mittel;BY
+BY136;Inntal West;A93;47,61247;12,20084;mittel;BY
+HE143;Medenbach Ost;A3;50,09734;8,35244;mittel;HE
+NI213;Harz Ost;A7;51,92764;10,14407;mittel;NI
+NI227;Wildeshausen Süd;A1;52,91423;8,42571;wenig;NI
+NI228;Wildeshausen Nord;A1;52,91493;8,42477;wenig;NI
+NW269;Rhynern Nord;A2;51,63228;7,8755;mittel;NW
+NW270;Vellern;A2;51,79128;8,0732;wenig;NW
+NW313;Geismühle Ost;A57;51,31128;6,63424;wenig;NW
+ST405;Plötzetal West;A14;51,65668;11,81734;mittel;ST
+BW44;Bad Bellingen;A5;47,73937;7,55174;mittel;BW
+BY77;Oberpfälzer Alb Süd;A6;49,42383;11,68646;mittel;BY
+HE156;Langen Bergheim Ost;A45;50,24944;8,99525;mittel;HE
+HE157;Langen Bergheim West;A45;50,24956;8,99329;mittel;HE
+NW293;Hohe Mark West;A43;51,77188;7,17509;wenig;NW
+SH377;Ellund West;A7;54,80423;9,32792;wenig;SH
+SH382;Holmmoor West;A7;53,71631;9,93809;wenig;SH
+BW38;Renchtal Ost;A5;48,56294;7,95766;wenig;BW
+NI231;Ostetal Süd;A1;53,29969;9,53496;mittel;NI
+NI238;Grönegau Süd;A30;53,04136;8,22065;wenig;NI
+NW324;Knauheide;A3;51,89844;6,16442;wenig;NW
+SH375;Gudow Nord;A24;53,51836;10,81564;mittel;SH
+ST404;Plötzetal Ost;A14;51,6569;11,82107;wenig;ST
+BW43;Breisgau;A5;47,96976;7,72149;wenig;BW
+NW252;Tecklenburger Land West;A1;52,23186;7,87688;wenig;NW
+NW296;Am Haarstrang Nord;A44;51,5331;7,86334;mittel;NW
+TH421;Thüringer Wald Süd;A71;50,72522;10,84646;wenig;TH
+HE162;Büttelborn Süd;A67;49,89309;8,54411;wenig;HE
+NI217;Wülferode Ost;A7;52,33333;9,86487;wenig;NI
+SN392;Vogtland Nord;A72;50,46596;12,18537;mittel;SN
+BW60;Aichen;A8;48,52131;9,80781;mittel;BW
+NW253;Tecklenburger Land Ost;A1;52,23454;7,8826;wenig;NW
+NW264;Ville West;A1;50,85825;6,80495;wenig;NW
+NW302;Sauerland West;A45;51,22233;7,66773;mittel;NW
+SH379;Brokenlande;A7;54,01363;9,93237;mittel;SH
+BY119;Augsburg Ost;A8;48,4122;10,91077;mittel;BY
+NW304;Siegerland Ost;A45;50,87666;7,94819;mittel;NW
+SN393;Vogtland Süd;A72;50,43413;12,13066;mittel;SN
+BY93;Fürholzen Ost;A9;48,33521;11,61094;mittel;BY
+NW265;Ville Ost;A1;50,85691;6,80585;wenig;NW
+BW48;Hohenlohe Nord;A6;49,20782;9,64054;mittel;BW
+BW58;Denkendorf;A8;48,69395;9,30164;mittel;BW
+BY126;Hochfelln Nord;A8;47,82859;12,58844;mittel;BY
+HE152;Hasselberg West;A7;51,03617;9,48708;wenig;HE
+NW283;Königsforst Ost;A3;50,89928;7,15194;wenig;NW
+BW63;Jagsttal Ost;A81;49,32307;9,41647;wenig;BW
+HE160;Lorsch Ost;A67;49,6441;8,55422;wenig;HE
+RP354;Dannstadt West;A61;49,41112;8,34009;wenig;RP
+ST400;Börde Süd;A2;52,18413;11,45205;mittel;ST
+TH420;Thüringer Wald Nord;A71;50,72707;10,8431;wenig;TH
+BY105;Spessart Süd;A3;49,89533;9,39449;mittel;BY
+NI204;Garbsen Süd;A2;52,42169;9,56588;wenig;NI
+BW49;Hohenlohe Süd;A6;49,20455;9,63865;mittel;BW
+BW64;Jagsttal West;A81;49,32435;9,41182;wenig;BW
+HE180;Uttrichshausen Ost;A7;50,41982;9,73699;mittel;HE
+SH378;Aalbek;A7;54,09151;9,92995;mittel;SH
+NW260;Lennhof West;A1;51,41145;7,49929;wenig;NW
+NW311;Cloerbruch Süd;A52;51,23776;6,51134;wenig;NW
+ST399;Osterfeld West;A9;51,10549;11,95418;mittel;ST
+RP355;Dannstadt Ost;A61;49,41102;8,34141;wenig;RP
+HE169;Rimberg West;A5;50,79315;9,4742;wenig;HE
+NW327;Aachener Land Süd;A4;50,817;6,21553;mittel;NW
+MV193;Stolpe Nord;A24;53,36839;11,72778;wenig;MV
+SN390;Auerswalder Blick Nord;A4;50,89372;12,94217;mittel;SN
+NW267;Resser Mark Nord;A2;51,57076;7,1002;mittel;NW
+NI229;Grundbergsee Süd;A1;53,0895;9,17888;mittel;NI
+TH415;Hirschberg Ost;A9;50,42676;11,7947;wenig;TH
+TH417;Hermsdorfer Kreuz Ost;A9;50,87455;11,84882;mittel;TH
+BY90;Lechwiesen Süd;A96;48,0579;10,84707;wenig;BY
+ST398;Osterfeld Ost;A9;51,10691;11,95739;mittel;ST
+ST409;Marienborn;A2;52,21579;11,08144;mittel;ST
+NI208;Auetal Süd;A2;52,2253;9,23104;mittel;NI
+HE151;Bergstraße;A5;49,69121;8,60359;wenig;HE
+ST401;Börde Nord;A2;52,18624;11,45153;mittel;ST
+BY88;Holzkirchen-Süd;A8;47,90654;11,71789;mittel;BY
+NW315;Nievenheim Ost;A57;51,12436;6,7969;mittel;NW
+NI200;Zweidorfer Holz Süd;A2;52,33945;10,35813;mittel;NI
+NW330;Ruraue West;A44;50,93064;6,33856;mittel;NW
+NW329;Ruraue Ost;A44;50,93139;6,33972;mittel;NW
+SH383;Holmmoor Ost;A7;53,71787;9,93931;mittel;SH
+NW303;Sauerland Ost;A45;51,22283;7,66978;mittel;NW
+HE178;Großenmoor Ost;A7;50,71406;9,66034;mittel;HE
+BY75;Jura West;A3;49,27303;11,59977;mittel;BY
+BY81;Samerberg-Süd;A8;47,80217;12,17567;mittel;BY
+HE163;Bühleck Nord;A44;51,38194;9,24919;mittel;HE
+HE179;Großenmoor West;A7;50,71228;9,66178;mittel;HE
+BY82;Samerberg-Nord;A8;47,80289;12,17746;mittel;BY
+BY120;Burgauer See Nord;A8;48,41312;10,42776;mittel;BY
+NI207;Auetal Nord;A2;52,2576;9,30679;mittel;NI
+NI250;Zeven;A1;53,23102;9,34324;mittel;NI
+HE182;Kassel Ost;A7;51,26728;9,52073;mittel;HE
+HH425;HH-Stillhorn Ost;A1;53,4838;10,02664;wenig;HH
+HH426;HH-Stillhorn West;A1;53,4847;10,0254;mittel;HH
+BB427;Stolper Heide Ost;A111;52,64159;13,24421;mittel;BB
+BB428;Stolper Heide West;A111;52,64159;13,24421;wenig;BB
+BB429;Berstetal Ost;A13;51,91149;13,79594;wenig;BB

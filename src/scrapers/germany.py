@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import aiohttp
 
+import motorway
 from merge_engine import MergeConfig, bucket_of
 from .base import BaseScraper, dist_m
 from ._anwb import ANWBScraper
@@ -300,6 +301,14 @@ class GermanyScraper(BaseScraper):
         self._state: Dict[str, Any] = {}
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
+        stations = await self._fetch_prices()
+        try:
+            motorway.flag(stations)
+        except (OSError, ValueError, KeyError) as e:   # a broken seed file must not cost the prices
+            print(f"[DE] motorway flag skipped: {type(e).__name__}: {e}")
+        return stations
+
+    async def _fetch_prices(self) -> List[Dict[str, Any]]:
         t0 = self._clock()
         stations = await _DEAnwb(self.session).fetch_stations()    # baseline: errors propagate as before
         self._state = self._load_state()
