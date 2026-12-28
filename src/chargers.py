@@ -107,6 +107,9 @@ def _nobil_attr(d: Dict[str, Any], key: str) -> Tuple[str, str]:
     return str(a.get("attrvalid", "")), str(a.get("trans") or a.get("attrval") or "")
 
 
+CLOSED = re.compile(r"remov|closed|planned|construct|nedlagt|permanent", re.I)
+
+
 def reduce_nobil(doc: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
     """NOBIL v3 datadump -> station dicts. Public Type 2 (connector value 32) only. The layout was taken from the
     NOBIL v3 documentation and checked against live datadump.php (SWE, 2026-11-10: 10006 in, 7469 kept); every access is defensive and a doc that yields nothing is treated as a failure upstream."""
@@ -121,7 +124,7 @@ def reduce_nobil(doc: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, i
         conns = [c for c in (attr["conn"] if isinstance(attr.get("conn"), dict) else {}).values() if isinstance(c, dict) and _nobil_attr(c, "4")[0] == "32"]
         m = re.match(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)", str(md.get("Position") or ""))
         avail = _nobil_attr(sta, "2")[0]
-        closed = re.search(r"remov|closed|planned|construct|nedlagt|permanent", _nobil_attr(sta, "21")[1], re.I)
+        closed = CLOSED.search(_nobil_attr(sta, "21")[1])
         if not conns:
             st["noT2"] += 1
         elif avail not in ("", "1"):
@@ -159,7 +162,7 @@ def reduce_nobil_dc(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
         conns = [c for c in (attr["conn"] if isinstance(attr.get("conn"), dict) else {}).values()
                  if isinstance(c, dict) and _nobil_attr(c, "4")[0] in DC_CONN and not HEAVY.search(_nobil_attr(c, "17")[1])]
         m = re.match(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)", str(md.get("Position") or ""))
-        if not conns or not m or _nobil_attr(sta, "2")[0] not in ("", "1"):
+        if not conns or not m or _nobil_attr(sta, "2")[0] not in ("", "1") or CLOSED.search(_nobil_attr(sta, "21")[1]):
             continue
         kws = [float(x.replace(",", ".")) for c in conns for x in re.findall(r"(\d+(?:[.,]\d+)?)\s*kW", _nobil_attr(c, "5")[1], re.I)]
         mask = 0

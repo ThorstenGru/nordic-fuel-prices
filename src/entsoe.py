@@ -76,7 +76,7 @@ def parse_a44(xml_text: str) -> Dict[str, Dict[str, Any]]:
             continue
         k = 60 // res
         out[(start + timedelta(hours=3)).date().isoformat()] = {
-            "mean": sum(vals) / n, "n": n,
+            "mean": sum(vals) / n, "n": n, "start": iv["start"],      # UTC start of the first price: the exchange day begins at midnight CET, also in Portugal and Romania
             "hourly": [round(sum(vals[i:i + k]) / len(vals[i:i + k]), 5) for i in range(0, n, k)]}
     return out
 

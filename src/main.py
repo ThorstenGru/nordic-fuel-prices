@@ -113,7 +113,7 @@ def clean_stations(stations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]]
                 continue
             band = PRICE_BANDS.get(p.get("currency", ""))
             if val <= 0 or (band and p.get("fuel_type") not in BAND_EXEMPT_FUELS
-                            and not (band[0] <= val <= band[1])):
+                            and not (band[0] * (0.6 if p.get("fuel_type") == "LPG" else 1) <= val <= band[1])):   # LPG costs about half of petrol
                 dropped["price_outlier"] += 1
                 continue
             p["price"] = round(val, 3)

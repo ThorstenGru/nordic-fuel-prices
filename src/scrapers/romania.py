@@ -256,11 +256,13 @@ class RomaniaScraper(BaseScraper):
 
     @staticmethod
     def _merge_official(stations_by_key: Dict[str, dict], found: Dict[str, dict], now_iso: str) -> None:
-        """Fold official stations into the carried set; an existing station within DEDUPE_M is replaced."""
+        """Fold official stations into the carried set; a peco-online or older entry within DEDUPE_M is replaced."""
         import hashlib
         for f in found.values():
+            # an old entry of the same place goes; another official station next door (Petrom beside OMV, or the twin across the road read in this run) stays
             for k in [k for k, o in stations_by_key.items()
-                      if dist_m_flat(f["lat"], f["lon"], o["lat"], o["lon"]) <= DEDUPE_M]:
+                      if not (o.get("source") == OFFICIAL_SOURCE and (o["brand"] != f["brand"] or o.get("seen_at") == now_iso))
+                      and dist_m_flat(f["lat"], f["lon"], o["lat"], o["lon"]) <= DEDUPE_M]:
                 del stations_by_key[k]
             key = f"{f['brand']}|{round(f['lat'], 4)}|{round(f['lon'], 4)}"
             stations_by_key[key] = {

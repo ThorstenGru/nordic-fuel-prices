@@ -74,6 +74,10 @@ jobs:
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/de_tk_state.json -o data/de_tk_state.json || rm -f data/de_tk_state.json
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/at_accuracy.json -o data/at_accuracy.json || rm -f data/at_accuracy.json
           curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/wob_history.json -o data/wob_history.json || rm -f data/wob_history.json   # the Swedish petrol stop-gap reads it
+          # address caches and the Swedish station list: written only when that country is really read, so a run that skips it must carry them along
+          for f in fi_geocache dk_geocache se_osm_backbone; do
+            curl -fsS --retry 2 --max-time 60 "https://eurofuelprices.com/$f.json" -o "data/$f.json" || curl -fsS --retry 2 --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages/$f.json" -o "data/$f.json" || rm -f "data/$f.json"
+          done
 
       - name: Run scrapers
         env:
@@ -95,7 +99,7 @@ jobs:
 
       - name: Keep last good elpris.json if this run produced none
         continue-on-error: true
-        run: test -f data/elpris.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/elpris.json -o data/elpris.json || rm -f data/elpris.json
+        run: test -f data/elpris.json || curl -fsS --retry 3 --max-time 30 https://eurofuelprices.com/elpris.json -o data/elpris.json || curl -fsS --retry 3 --max-time 30 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages/elpris.json" -o data/elpris.json || rm -f data/elpris.json
 
       - name: Electricity prices EU (data/elpris_eu.json via ENTSO-E; skipped without token, never fails the run)
         continue-on-error: true
@@ -223,7 +227,7 @@ jobs:
           GSC_SA_KEY: ${{ secrets.GSC_SA_KEY }}
         run: python src/gsc_submit.py
 
-      - name: Alert on failure (one open issue per workflow; later failures add nothing until it is closed)
+      - name: Alert on failure (one open issue per workflow; a later failure adds a comment, at most one a day)
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -231,9 +235,9 @@ jobs:
           T: "Workflow failed: ${{ github.workflow }}"
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$(gh issue list --state open --search "$T in:title" --json number,title --jq '.[] | select(.title == env.T) | .number')" ]; then
-            gh issue create --title "$T" --body "A run failed: $RUN_URL"
-          fi
+          i=$(gh issue list --state open --search "$T in:title" --json number,title,updatedAt --jq '[.[] | select(.title == env.T)][0] | select(.) | "\(.number) \(now - (.updatedAt | fromdate) > 86400)"')
+          if [ -z "$i" ]; then gh issue create --title "$T" --body "A run failed: $RUN_URL"
+          elif [ "${i#* }" = true ]; then gh issue comment "${i% *}" --body "Failed again: $RUN_URL"; fi
 
   chain:
     permissions:

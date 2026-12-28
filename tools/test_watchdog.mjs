@@ -45,7 +45,8 @@ assert.deepEqual(nextBase({ countries: [{ country: 'FI', station_count: 350 }] }
 kv.clear(); pushes.length = 0; const T3 = Date.parse('2026-11-17T10:00:00Z'), cn = n => ({ ...at(5, T3), countries: [{ country: 'FI', station_count: n, status: 'ok' }] });
 meta = cn(400); await check(env, T3); meta = { ...cn(400), ...at(5, T3 + 30 * 60000) }; await check(env, T3 + 30 * 60000); assert.equal(pushes.length, 0);   // baseline learned, silent
 meta = { ...cn(100), ...at(5, T3 + 60 * 60000) }; await check(env, T3 + 60 * 60000); assert.equal(pushes.length, 0);                                           // first sighting: wait
-meta = { ...cn(100), ...at(5, T3 + 90 * 60000) }; await check(env, T3 + 90 * 60000); assert.equal(pushes.length, 1); assert.match(pushes[0], /lost stations/);
+meta = { ...cn(97), ...at(5, T3 + 90 * 60000) }; await check(env, T3 + 90 * 60000); assert.equal(pushes.length, 1); assert.match(pushes[0], /lost stations/);
+meta = { ...cn(104), ...at(5, T3 + 105 * 60000) }; await check(env, T3 + 105 * 60000); assert.equal(pushes.length, 1);   // another count, same country: no second alert
 meta = { ...cn(390), ...at(5, T3 + 120 * 60000) }; await check(env, T3 + 120 * 60000); assert.equal(pushes.length, 2); assert.match(pushes[1], /recovered/);
 // a fetched_at in the future is not "fresh"; 5 min of skew is tolerated
 assert.equal(judge(at(-30), NOW).ok, false);

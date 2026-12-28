@@ -44,15 +44,16 @@ export function staleChargers(files, nowMs) {
 }
 
 async function watchSet(env, key, list, nowMs, title, okTitle, note) {
-  const now = list.join(','), c = JSON.parse((await env.STATE.get(key)) || '{"seen":"","alerted":"","t":0}');
-  if (now && now === c.seen && (now !== c.alerted || nowMs - c.t > CTY_REMIND_MIN * 60000)) {
+  // compared by country only: the counts in "FI 400>100" change at every check and would look like a new set each time
+  const now = list.join(','), id = list.map(x => x.split(' ')[0]).join(','), c = JSON.parse((await env.STATE.get(key)) || '{"seen":"","alerted":"","t":0}');
+  if (id && id === c.seen && (id !== c.alerted || nowMs - c.t > CTY_REMIND_MIN * 60000)) {
     await push(env, 'EuroFuelPrices: ' + title, 'Affected: ' + now + '. ' + note, 'warning');
-    c.alerted = now; c.t = nowMs;
-  } else if (!now && c.alerted) {
+    c.alerted = id; c.t = nowMs;
+  } else if (!id && c.alerted) {
     await push(env, 'EuroFuelPrices: ' + okTitle, 'Was affected: ' + c.alerted + '.', 'white_check_mark');
     c.alerted = ''; c.t = nowMs;
   }
-  c.seen = now;
+  c.seen = id;
   await env.STATE.put(key, JSON.stringify(c));
 }
 

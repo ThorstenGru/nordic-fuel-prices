@@ -130,9 +130,15 @@ def run_replies(dry: bool, graph=fb_graph, fetch=fb_daily.fetch, today=None) -> 
         return 0
     graph.verify_page(pid, tok)
     budget = min(MAX_REPLIES, MAX_REPLIES_PER_DAY - replied_on(today))
-    done, sent, cache, likes = read_replied(), 0, {}, 0      # one download per country file per run, not one per comment
+    done, sent, cache, likes, unread = read_replied(), 0, {}, 0, 0      # one download per country file per run, not one per comment
     for post in asks:
-        for cm in graph.get_comments(post["post_id"], tok):
+        try:
+            comments = graph.get_comments(post["post_id"], tok)
+        except fb_graph.GraphError as e:                                  # a deleted post must not stop the answers under the others
+            print(f"fb_bot: comments of {post['post_id']} not readable: {e}")
+            unread += 1
+            continue
+        for cm in comments:
             cid = cm.get("id")
             if not cid or cid in done or str((cm.get("from") or {}).get("id", "")) == str(pid):
                 continue
@@ -148,11 +154,15 @@ def run_replies(dry: bool, graph=fb_graph, fetch=fb_daily.fetch, today=None) -> 
                 return 0
             print(f"fb_bot: reply to {cid}: {text[:80]}...")
             if not dry:
-                graph.reply(cid, tok, text)
+                try:
+                    graph.reply(cid, tok, text)
+                except fb_graph.GraphError as e:                          # comment deleted meanwhile: the next run looks again
+                    print(f"fb_bot: reply to {cid} failed: {e}")
+                    continue
                 append_replied(cid, "replied")
             sent += 1
     print(f"fb_bot: {sent} replies")
-    return 0
+    return 1 if unread == len(asks) else 0      # nothing readable at all is a real fault
 
 
 def run_selftest(graph=fb_graph) -> int:

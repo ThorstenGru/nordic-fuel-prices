@@ -19,6 +19,7 @@ jobs:
       - name: Check the price pages
         id: watch
         continue-on-error: true
+        shell: bash      # sets pipefail; without it the step takes the exit code of tee and never fails
         run: python3 tools/wtc/price_watch.py | tee watch.txt
       - name: Open an issue when something differs
         if: steps.watch.outcome == 'failure'

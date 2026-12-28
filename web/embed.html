@@ -49,7 +49,7 @@ a { color:var(--blue); } footer { margin-top:36px; color:var(--text3); font-size
 <script>
 (function () {
   var cc = document.getElementById('cc'), fuel = document.getElementById('fuel'), th = document.getElementById('theme');
-  function src() { var q = '?cc=' + cc.value + '&fuel=' + fuel.value + (th.value ? '&theme=' + th.value : ''); return 'https://eurofuelprices.com/widget.html' + q; }
+  function src() { var q = '?cc=' + encodeURIComponent(cc.value) + '&fuel=' + encodeURIComponent(fuel.value) + (th.value ? '&theme=' + encodeURIComponent(th.value) : ''); return 'https://eurofuelprices.com/widget.html' + q; }
   function upd() {
     var u = src();
     document.getElementById('prev').src = u.replace('https://eurofuelprices.com/', '');

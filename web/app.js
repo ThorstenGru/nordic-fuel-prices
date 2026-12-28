@@ -6197,7 +6197,7 @@ function vehStrip(s) {
   if (car.cons) L.push(t('vehFuel', { v: '<b>' + money(car.cons * p.price, p.currency) + '</b>' }));
   if (isEl(car.type) && car.batt && car.range && car.elec) {
     const eC = car.elecCur || homeDefaultCur(), a = rateOf(eC), b = rateOf(p.currency), price = eC === p.currency ? car.elec : (a > 0 && b > 0 ? car.elec / a * b : null);   // your price is in your currency; the station may be in another
-    if (price != null) L.push(t('vehElec', { v: '<b>' + money(carKwh100(100 / (car.eff || 90)) * price, p.currency) + '</b>' }));
+    if (price != null) L.push(t('vehElec', { v: '<b>' + money(carKwh100(evLoss()) * price, p.currency) + '</b>' }));
   }
   if (!L.length) L.push(`<button type="button" data-on-click="goTab('car')">${t('vehMore')}</button>`);
   return `<div class="veh-strip">${L.join('<br>')}</div>`;
@@ -8017,7 +8017,10 @@ function whMkt() {
   const zone = spZoneOf(cc), a = zone && sp.j?.areas?.[zone], rt = cur === 'EUR' ? 1 : rateOf(cur), vat = VAT_CC[cc], r2 = rateOf(car.elecCur || homeDefaultCur());
   if (!a || !(rt > 0) || vat == null || !(car.elec > 0) || !(r2 > 0)) return null;
   const rows = elRowsOf(a), own = car.elec * rt / r2; if (!rows) return null;
-  const s0 = elSpotOf(a), vm = rt * (1 + vat / 100), fixed = s0 ? own - s0.v * vm : null, can = fixed != null && fixed >= 0;
+  // following the spot price: the level on the day the price was entered is kept, or the fixed part of the price would swing with every day's spot
+  const s0 = elSpotOf(a); let an = ev.fs; if (an && (an.z !== zone || an.p !== car.elec || an.c !== car.elecCur)) an = null;
+  if (ev.follow && !an && s0) { an = ev.fs = { z: zone, p: car.elec, c: car.elecCur, v: s0.v }; store.set('efp_ev', ev); }
+  const lv = ev.follow && an ? an.v : s0 && s0.v, vm = rt * (1 + vat / 100), fixed = lv != null ? own - lv * vm : null, can = fixed != null && fixed >= 0;
   if (ev.follow && can) return { cur, rows, eu: true, follow: true, canFollow: true, home: own, hm: { marg: s => s * vm + fixed, spotFor: x => (x - fixed) / vm } };
   return { cur, rows, eu: true, flat: true, canFollow: can, home: own, hm: { marg: () => own, flat: true } };
 }
@@ -8027,7 +8030,7 @@ function whCalc() {                       // null unless: an electric car, the m
   const x = whExt(mk.cur), ext = x ? x.p : null;
   return { cur: mk.cur, eu: !!mk.eu, follow: !!mk.follow, flat: !!mk.flat, canFollow: !!mk.canFollow, be, ext, extOwn: !!(x && x.own), home: mk.home, own: mk.own || null, k100: _mcAns.kwh100 > 0 ? _mcAns.kwh100 : null, rows: whRows(mk.hm, mk.rows, be, ext), order: whOrder(mk.home, ext, be), hydro: mk.hydro || null };
 }
-function evFollow(on) { ev.follow = !!on; store.set('efp_ev', ev); evAll(); }
+function evFollow(on) { ev.follow = !!on; delete ev.fs; store.set('efp_ev', ev); evAll(); }
 const whPct = p => p == null ? '–' : p >= 0.995 ? '>99 %' : p < 0.005 ? '<1 %' : Math.round(p * 100) + ' %';
 function whCardHtml(w) {                  // the answer card: where it is cheapest now, how long that holds, and what to do about a stale own price
   const P = k => `<p>${esc(k)}</p>`, o = w.order.map(x => `${t('wh_' + x.k)} ${money(x.p, w.cur)}`).join(' < '), r6 = w.rows.slice(0, 6).filter(r => r.pPetrol != null);
@@ -8527,6 +8530,10 @@ function spLoad() {
 }
 function spZone(cc, z) { sp.z[cc] = z; store.set('efp_spz', sp.z); evAll(); }   // the where-to-charge advice reads the zone too
 const spZoneOf = cc => { const zs = SP_Z[cc]; return zs ? (zs.includes(sp.z[cc]) ? sp.z[cc] : (cc === 'SE' && zs.includes(tf.area) ? tf.area : (SP_DEF[cc] || zs[0]))) : null; };
+// The exchange day starts at midnight CET everywhere, also in Lisbon (23:00 there) and Bucharest (01:00): hours are shown on the clock of the country.
+const SP_TZ = { PT: 'Europe/Lisbon', IE: 'Europe/Dublin', RO: 'Europe/Bucharest', BG: 'Europe/Sofia', GR: 'Europe/Athens', FI: 'Europe/Helsinki', EE: 'Europe/Tallinn', LV: 'Europe/Riga', LT: 'Europe/Vilnius' };
+const spHour = (t0, i, cc) => new Intl.DateTimeFormat('en-GB', { timeZone: SP_TZ[cc] || 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t0 + i * 36e5);
+function spStart(d) { const s = Date.parse(d.start || ''); if (isFinite(s)) return s; const n = Date.parse(d.date + 'T12:00:00Z'); return n - (parseInt(spHour(n, 0, ''), 10)) * 36e5; }   // without a published start: midnight CET of that date
 function spRender() {
   const el = $id('sp-card'); if (!el) return;
   const cc = ctyCc(), zs = SP_Z[cc], se = cc === 'SE';   // Sweden too, from the same ENTSO-E file; electric cars already get the full tariff section above (it still reads elpris.json, SEK, checked against a real invoice)
@@ -8540,10 +8547,10 @@ function spRender() {
   else if (!a) h += `<p class="ev-note">${esc(t('spNone'))}</p>`;
   else {
     const td = todayStr(), nH = 3, days = [];
-    for (const k of ['today', 'tomorrow']) { const d = a[k]; if (d && typeof d.date === 'string' && d.date >= td) { const hr = elHourly(d.sek); if (hr) days.push({ date: d.date, h: hr }); } }
+    for (const k of ['today', 'tomorrow']) { const d = a[k]; if (d && typeof d.date === 'string' && d.date >= td) { const hr = elHourly(d.sek); if (hr) days.push({ date: d.date, h: hr, t0: spStart(d) }); } }
     if (days.length) {
       h += `<span class="mc-lbl">${esc(t('opDays'))}</span>` + days.map(d => {
-        const w = elCheap(d.h, nH, d.date === td ? new Date().getHours() + 1 : 0), hh = i => String(i % 24).padStart(2, '0') + ':00', avg = d.h.reduce((x, y) => x + y, 0) / d.h.length;
+        const w = elCheap(d.h, nH, Math.floor((Date.now() - d.t0) / 36e5) + 1), hh = i => spHour(d.t0, i, cc), avg = d.h.reduce((x, y) => x + y, 0) / d.h.length;
         return `<p class="ev-note"><b>${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>: ${esc(t('spDay', { a: m(avg) }))}${w ? ' ' + esc(t('spCheap', { n: nH, a: hh(w.start), b: hh(w.end), p: m(w.mean) })) : ''}</p>`;
       }).join('');
     }
@@ -8779,7 +8786,7 @@ function worthHtml(s, key) {
   let body;
   if (!w.alt) body = `<div class="tverdict same">${t('worthClosest')}</div>`;
   else {
-    const abs = money(Math.abs(w.save), cur), tol = 0.3;
+    const abs = money(Math.abs(w.save), cur), tol = 0.3 * (cur === 'EUR' ? 1 : rateOf(cur) || 1);   // 30 euro cents in the station's money
     const cls = w.save > tol ? 'good' : w.save < -tol ? 'bad' : 'same';
     const head = cls === 'good' ? t('worthYes', { s: abs }) : cls === 'bad' ? t('worthNo', { s: abs }) : t('worthSame', { s: money(tol, cur) });
     body = `<div class="tverdict ${cls}">${head}<small>${t('worthVs', { d: fmtDist(w.dP), w: t(w.from.you ? 'worthYou' : 'worthMap'), n: esc(w.alt.s.name || w.alt.s.brand || '—'), a: fmtDist(w.altD), p: cTxtH(w.alt.p.price, cur) })} · ${t('worthBreak', { k: Math.round(w.brk) })}</small></div>`;
@@ -10897,8 +10904,8 @@ window.addEventListener('appinstalled', () => { track('app_installed'); const r 
 (function installNudge() {
   if (IS_STANDALONE) return;
   let n = 0, last = 0;
-  try { n = +localStorage.getItem('efp_visits') || 0; last = +localStorage.getItem('efp_nudge') || 0; localStorage.setItem('efp_visits', String(n + 1)); } catch (_) { return; }
-  if (n < 1 || Date.now() - last < 21 * 864e5) return;
+  try { n = +localStorage.getItem('efp_visits') || 0; last = +localStorage.getItem('efp_nudge') || 0; } catch (_) { return; }
+  if (n < 2 || Date.now() - last < 21 * 864e5) return;   // efp_visits is counted once per session, further up
   setTimeout(() => {
     if (document.getElementById('install-nudge')) return;
     const ios = !_installEvt && /iphone|ipad|ipod/i.test(navigator.userAgent);

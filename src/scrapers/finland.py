@@ -98,13 +98,13 @@ def _pvm_to_iso(m: "re.Match") -> Optional[str]:
 
 def _fi_query(s: Dict) -> tuple:
     """Build Nominatim query tuple (city, street, postal) for a Finnish station."""
-    city = s.get("city", "")
+    city = s.get("city", "").replace("a_", "ä").replace("o_", "ö").replace("A_", "Ä")   # page slug "Ha_meenlinna" = Hämeenlinna
     address = s.get("address", "")
     # Brand slugs and road slugs cannot constrain Nominatim by city
     if (
         city in _FI_NON_CITY_SLUGS
         or "-tie" in city
-        or city.startswith("Keha")
+        or city.startswith("Keh")
         or (city and city[0].isdigit())
     ):
         city = ""
@@ -143,12 +143,14 @@ class FinlandScraper(BaseScraper):
                         seen[sid] = station
 
         stations = list(seen.values())
+        if not stations and poltto_err is None:      # every page failed or the layout changed: an outage, not an empty country
+            poltto_err = "no station read from any page"
         print(f"[FI] {len(stations)} stations from polttoaine.net")
 
         try:
             await _geo.apply_geocoding(
                 stations, "FI", self.session,
-                key_fn=lambda s: s["id"],
+                key_fn=lambda s: "c2_" + s["id"],     # c2: "not found" answers from before the city names were decoded are asked again
                 query_fn=_fi_query,
             )
         except Exception as e:  # noqa: BLE001 — ungeocoded stations are simply dropped by the engine

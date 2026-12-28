@@ -52,7 +52,7 @@ jobs:
             if [ "$ok" != 1 ]; then echo "::error::the numbers could not be saved"; exit 1; fi
           fi
 
-      - name: Alert on failure (one open issue per workflow; later failures add nothing until it is closed)
+      - name: Alert on failure (one open issue per workflow; a later failure adds a comment, at most one a day)
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +60,6 @@ jobs:
           T: "Workflow failed: ${{ github.workflow }}"
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$(gh issue list --state open --search "$T in:title" --json number,title --jq '.[] | select(.title == env.T) | .number')" ]; then
-            gh issue create --title "$T" --body "A run failed: $RUN_URL"
-          fi
+          i=$(gh issue list --state open --search "$T in:title" --json number,title,updatedAt --jq '[.[] | select(.title == env.T)][0] | select(.) | "\(.number) \(now - (.updatedAt | fromdate) > 86400)"')
+          if [ -z "$i" ]; then gh issue create --title "$T" --body "A run failed: $RUN_URL"
+          elif [ "${i#* }" = true ]; then gh issue comment "${i% *}" --body "Failed again: $RUN_URL"; fi

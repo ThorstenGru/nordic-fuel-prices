@@ -4,7 +4,7 @@ const assert = require('assert');
 const { loadI18N } = require('./i18n_dump.js');
 const I = loadI18N(), en = I.en;
 const ph = s => (String(s).match(/\{[a-zA-Z0-9_]+\}/g) || []).sort().join(',');
-const tg = s => (String(s).match(/<\/?[a-zA-Z][^>]*>/g) || []).map(t => t.replace(/\s.*$/, '').replace('>', '')).sort().join(',');
+const tg = s => (String(s).match(/<\/?[a-zA-Z][^>]*>/g) || []).map(t => t.replace(/[\s>].*$/, '')).sort().join(',');
 const ent = s => (String(s).match(/&[a-z#0-9]+;/g) || []).sort().join(',');
 let bad = 0, n = 0;
 for (const l of ['sv', 'de', 'fr', 'es', 'it', 'nl']) {

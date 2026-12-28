@@ -10,7 +10,7 @@ const pHtml = path.join(__dirname, '..', 'web', 'app.js'), rawHtml = fs.readFile
 const markerRe = new RegExp(String.raw`// I18N-${lang.toUpperCase()}-AUTO-BEGIN[\s\S]*?// I18N-${lang.toUpperCase()}-AUTO-END
 `);
 const tr = JSON.parse(fs.readFileSync(file, 'utf8')), I = loadI18N(rawHtml.replace(markerRe, '')), en = I.en, have = I[lang] || {};   // an earlier auto block does not count as translated: it is replaced
-const ph = s => (String(s).match(/\{[a-zA-Z0-9_]+\}/g) || []).sort().join(','), tg = s => (String(s).match(/<\/?[a-zA-Z][^>]*>/g) || []).map(t => t.replace(/\s.*$/, '').replace('>', '')).sort().join(','), ent = s => (String(s).match(/&[a-z#0-9]+;/g) || []).sort().join(',');
+const ph = s => (String(s).match(/\{[a-zA-Z0-9_]+\}/g) || []).sort().join(','), tg = s => (String(s).match(/<\/?[a-zA-Z][^>]*>/g) || []).map(t => t.replace(/[\s>].*$/, '')).sort().join(','), ent = s => (String(s).match(/&[a-z#0-9]+;/g) || []).sort().join(',');
 const out = {}, problems = []; let skipped = 0;
 for (const [k, v] of Object.entries(tr)) {
   if (!(k in en)) { problems.push(`${k}: not an English key`); continue; }

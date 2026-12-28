@@ -100,8 +100,8 @@ def build_area(prev: Dict[str, Any], seed: Dict[str, List[Optional[float]]], tod
         monthly.setdefault(ym[:4], [None] * 12)[int(ym[5:]) - 1] = round(mm["mean"], 5)
         if is_cur and not mm["complete"]:
             partial = {"month": ym, "days": mm["ndays"]}
-    tom = {"date": (today + timedelta(days=1)).isoformat(), "sek": tomorrow_day["hourly"]} if tomorrow_day else None
-    return {"slot_min": 60, "today": {"date": today.isoformat(), "sek": today_day["hourly"]}, "tomorrow": tom,
+    tom = {"date": (today + timedelta(days=1)).isoformat(), "sek": tomorrow_day["hourly"], **({"start": tomorrow_day["start"]} if "start" in tomorrow_day else {})} if tomorrow_day else None
+    return {"slot_min": 60, "today": {"date": today.isoformat(), "sek": today_day["hourly"], **({"start": today_day["start"]} if "start" in today_day else {})}, "tomorrow": tom,
             "monthly": dict(sorted(monthly.items())), "partial": partial, "days": days}
 
 
@@ -169,8 +169,8 @@ async def run() -> int:
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit_per_host=4)) as session:
         prev = await fetch_prev(session)
         if prev is None:
-            print("[elpris] previous file unreadable: history is rebuilt from the seed and day files")
-            prev = {}
+            print("[elpris] previous file unreadable: nothing written, the last published file stays")   # the seed ends in 2026-11, a rebuild would lose the months after it
+            return 0
         prev_areas = prev.get("areas") or {}
         sem = asyncio.Semaphore(4)
         month_start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
