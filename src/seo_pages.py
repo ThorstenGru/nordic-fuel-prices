@@ -151,6 +151,8 @@ def fresh_price(station: Dict[str, Any], fuel: str, now: datetime, cfg: Dict) ->
         when = parse_iso(p.get("updated_at"))
         if when and (now - when).total_seconds() > cfg.get("max_age_h", MAX_PRICE_AGE_H) * 3600:
             continue
+        if p.get("basis") == "regulated_max" and not cfg.get("caps_ok") or p.get("source") == "eu_oil_bulletin":   # a legal maximum or a national average, not this station's price
+            continue
         if price == cfg.get("_ceil", {}).get(fuel):   # a legal maximum shown as if it were a station price
             continue
         if best is None or price < best[0]:

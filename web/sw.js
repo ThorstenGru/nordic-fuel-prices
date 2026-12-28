@@ -145,6 +145,16 @@ async function networkFirst(request, cacheName, timeoutMs, cacheKey = request) {
   }
 }
 
+// Keeps only the newest version of a file. If the device cache is full, the older ones make room; a full device cache must never cost the person the file just downloaded.
+async function storeLatest(cache, request, url, copy) {
+  try {
+    const old = (await cache.keys()).filter(k => { const u = new URL(k.url); return u.pathname === url.pathname && u.search !== url.search; });
+    try { await cache.put(request, copy.clone()); }
+    catch (_) { await Promise.all(old.map(k => cache.delete(k))); await cache.put(request, copy); return; }
+    await Promise.all(old.map(k => cache.delete(k)));
+  } catch (_) {}
+}
+
 // Versioned data URL = immutable content: cache-first, then drop older versions of the same file.
 async function versionedData(request, url) {
   const cache = await caches.open(DATA_CACHE);
@@ -153,11 +163,7 @@ async function versionedData(request, url) {
   try {
     const res = await fetch(request);
     if (res.ok) {
-      await cache.put(request, res.clone());
-      for (const k of await cache.keys()) {
-        const u = new URL(k.url);
-        if (u.pathname === url.pathname && u.search !== url.search) cache.delete(k);
-      }
+      await storeLatest(cache, request, url, res.clone());
     }
     return res;
   } catch (_) {
@@ -173,8 +179,7 @@ async function versionedScript(request, url) {
   try {
     const res = await fetch(request);
     if (res.ok) {
-      await cache.put(request, res.clone());
-      for (const k of await cache.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) cache.delete(k); }   // drop older versions
+      await storeLatest(cache, request, url, res.clone());
     }
     return res;
   } catch (_) {

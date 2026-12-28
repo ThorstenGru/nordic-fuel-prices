@@ -86,7 +86,7 @@ def main() -> int:
     ap.add_argument("--kind", default="", choices=["", "border", "cheap95", "diesel"])
     ap.add_argument("--out", default="reels_out")
     a = ap.parse_args()
-    res = build(date.today(), Path(a.out), a.kind, ignore_log=a.dry_run)
+    res = build(fb_daily.planned_day(), Path(a.out), a.kind, ignore_log=a.dry_run)
     if "skip" in res:
         print(f"fb_reels: skip - {res['skip']}")
         return 0

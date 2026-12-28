@@ -564,18 +564,27 @@ class GermanyScraper(BaseScraper):
         for s in base:
             index[(round(s["lat"] / cell), round(s["lon"] / cell))].append(s)
         replaced = added = alts = 0
-        for t in tk:
+        near = []      # (distance, MTS-K index, ANWB station)
+        for i, t in enumerate(tk):
             if t.get("lat") is None or t.get("lon") is None or not t["prices"]:
                 continue
             cx, cy = round(t["lat"] / cell), round(t["lon"] / cell)
-            best, best_d = None, 1e9
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
                     for s in index.get((cx + dx, cy + dy), []):
                         d = dist_m(t["lat"], t["lon"], s["lat"], s["lon"])
-                        if d < best_d:
-                            best, best_d = s, d
-            if best is None or best_d > 150:
+                        if d <= 150:
+                            near.append((d, i, s))
+        match, used = {}, set()      # closest pairs first, every ANWB station once: two neighbours (JET and Esso) must not overwrite each other
+        for _, i, s in sorted(near, key=lambda n: n[:2]):
+            if i not in match and id(s) not in used:
+                match[i] = s
+                used.add(id(s))
+        for i, t in enumerate(tk):
+            if t.get("lat") is None or t.get("lon") is None or not t["prices"]:
+                continue
+            best = match.get(i)
+            if best is None:
                 if add_extras:
                     base.append(t)
                     added += 1

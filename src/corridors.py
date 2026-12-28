@@ -181,7 +181,8 @@ def collect(line: Line, data, fx: Dict[str, float], now: datetime):
     """{fuel: [(eur, cc, town, brand, off_km, along_km)]} for every fresh priced station near the line."""
     rows: Dict[str, List[Tuple[float, str, str, str, float, float]]] = {f: [] for f, _ in FUELS}
     for cc, cur, stations in data:
-        cfg = {"currency": cur}
+        # Luxembourg has only legal maximum prices (stations sell at them); where real station prices exist too (Belgium), the maximum is left out
+        cfg = {"currency": cur, "caps_ok": all(p.get("basis") == "regulated_max" for s in stations for p in s.get("prices") or [])}
         for s in stations:
             try:
                 n = line.near(float(s["lat"]), float(s["lon"]))

@@ -229,7 +229,7 @@ def main() -> int:
     if a.replace_id and not a.replace_id.isdigit():
         print("fb_weekly: --replace-id must be a numeric Facebook video id")
         return 2
-    res = build(date.today(), Path(a.out), ignore_log=a.dry_run or bool(a.replace_id))   # a dry run posts nothing, so "already posted this week" must not stop it
+    res = build(fb_daily.planned_day(), Path(a.out), ignore_log=a.dry_run or bool(a.replace_id))   # a dry run posts nothing, so "already posted this week" must not stop it
     if "skip" in res:
         print(f"fb_weekly: skip - {res['skip']}")
         return 0

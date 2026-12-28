@@ -168,6 +168,8 @@ def price_stats(stations: List[Dict[str, Any]], currency: str) -> Optional[Dict[
         for p in s.get("prices") or []:
             if p.get("basis") == "regulated_max" or not p.get("price") or p.get("plausible") is False:
                 continue
+            if p.get("source") == "eu_oil_bulletin":   # Sweden's fill-in: one national average repeated on every station, not a station price
+                continue
             ft = p.get("fuel_type")
             if ft in ("E10", "E5", "95", "98"):
                 if int(p.get("octane") or (98 if ft == "98" else 95)) != 95:

@@ -16,6 +16,8 @@ the source grade so a grade-D/C median is never presented as equal to an officia
 import csv
 import io
 import json
+import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -489,7 +491,29 @@ def write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def main(data_dir: Path = DATA_DIR) -> int:
+KEEP = ("index_history.json", "europe", "open-data", "sitemap-europe.xml")   # what this script publishes, except the share pictures
+
+
+def keep_copy(src: Path, dst: Path) -> None:
+    """Copy the published files to or from BACKUP (kept between runs by actions/cache): the deploy replaces the whole branch, so a file not written is gone."""
+    for name in KEEP:
+        a, b = src / name, dst / name
+        if a.is_dir():
+            shutil.copytree(a, b, dirs_exist_ok=True)
+        elif a.exists():
+            b.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(a, b)
+
+
+def add_to_sitemap_index(data_dir: Path) -> None:
+    sm = data_dir / "sitemap-seo.xml"
+    if sm.exists():
+        t = sm.read_text(encoding="utf-8")
+        if "sitemap-europe.xml" not in t:
+            sm.write_text(t.replace("</sitemapindex>", f"  <sitemap><loc>{SITE}/sitemap-europe.xml</loc></sitemap>\n</sitemapindex>"), encoding="utf-8")
+
+
+def main(data_dir: Path = DATA_DIR, backup: Optional[Path] = None) -> int:
     now = datetime.now(timezone.utc)
     meta_f = data_dir / "meta.json"
     if not meta_f.exists():
@@ -498,10 +522,20 @@ def main(data_dir: Path = DATA_DIR) -> int:
     meta = json.loads(meta_f.read_text(encoding="utf-8"))
     elig = eligible(meta, now)
     if len(elig) < 8:
-        print(f"europe_index: only {len(elig)} eligible countries - skipped (keeps the previous page)")
+        print(f"europe_index: only {len(elig)} eligible countries - previous pages kept")
+        if backup and (backup / "sitemap-europe.xml").exists():
+            keep_copy(backup, data_dir)
+            add_to_sitemap_index(data_dir)
         return 0
     today, updated = now.date().isoformat(), now.strftime("%Y-%m-%d %H:%M")
     prev_hist = load_history()
+    saved = backup / "index_history.json" if backup else None
+    if not prev_hist and saved and saved.exists():      # unreadable or already gone from the site: the copy of the last good run
+        try:
+            prev_hist = json.loads(saved.read_text(encoding="utf-8"))
+            print(f"europe_index: history taken from the saved copy ({len(prev_hist)} days)")
+        except ValueError:
+            pass
     if prev_hist is None:
         print("europe_index: history unreadable from every source - building from today's data alone (the pages must not disappear)")
         prev_hist = []
@@ -532,11 +566,7 @@ def main(data_dir: Path = DATA_DIR) -> int:
             urls.append((f"{SITE}/europe/{pair_slug(a, b)}/", today))
     write_sitemap(data_dir / "sitemap-europe.xml", urls)
 
-    sm = data_dir / "sitemap-seo.xml"
-    if sm.exists():
-        t = sm.read_text(encoding="utf-8")
-        if "sitemap-europe.xml" not in t:
-            sm.write_text(t.replace("</sitemapindex>", f"  <sitemap><loc>{SITE}/sitemap-europe.xml</loc></sitemap>\n</sitemapindex>"), encoding="utf-8")
+    add_to_sitemap_index(data_dir)
 
     rows = [dict(country=cc, name=NAMES[cc], fuel=f, median_eur_per_litre=v[f]["median"], stations=v[f]["n"], source_grade=v[f]["grade"])
             for cc, v in sorted(elig.items()) for f, _ in FUELS if f in v]
@@ -548,9 +578,11 @@ def main(data_dir: Path = DATA_DIR) -> int:
     w.writeheader()
     w.writerows(rows)
     write(data_dir / "open-data" / "national-averages.csv", buf.getvalue())
+    if backup:
+        keep_copy(data_dir, backup)
     print(f"europe_index: {len(elig)} countries, {len(urls) - 1} border pages")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]) if len(sys.argv) > 1 else DATA_DIR))
+    sys.exit(main(Path(sys.argv[1]) if len(sys.argv) > 1 else DATA_DIR, Path(os.environ["EUROPE_BACKUP"]) if os.environ.get("EUROPE_BACKUP") else None))

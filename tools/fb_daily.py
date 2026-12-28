@@ -54,6 +54,13 @@ BORDER_ASKS = ["Would you drive across the border for that?", "Is that saving wo
                "How far would you drive to save that much?"]
 
 
+def planned_day(now=None):
+    """The day a scheduled Reel or weekly video was meant for: GitHub starts 16:20 UTC crons up to 16 hours late, so until noon it is still yesterday's.
+    Runs started by hand mean today."""
+    now = now or datetime.now(timezone.utc)
+    return (now - timedelta(hours=12) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else now).date()
+
+
 def rotate(pool, today, salt=0):
     return pool[(today.toordinal() + salt) % len(pool)]
 

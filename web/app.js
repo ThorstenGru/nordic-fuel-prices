@@ -11012,7 +11012,7 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
     const sid = new URLSearchParams(location.search).get('s');
     const scc = sid ? sid.slice(0, 2).toUpperCase() : '';
     if (sid && CNAMES[scc]) {
-      await loadCC(scc);
+      await whenLoaded(scc);   // not loadCC(): it returns at once while the home country is still loading
       const st = findStation(sid);
       if (st && st.lat) { map.setView([st.lat, st.lon], 15); setTimeout(() => selectStation(sid), 900); }
       else toast(t('shareGone'), 6000);
@@ -11023,7 +11023,7 @@ document.addEventListener('focusout', () => setTimeout(updKb, 80));
   if (true && navigator.permissions) {
     try {
       const perm = await navigator.permissions.query({ name:'geolocation' });
-      if (perm.state === 'granted' && !recAt && shDecode(location.hash).st === 'none') goNearby();   // a plan link never triggers location
+      if (perm.state === 'granted' && !recAt && shDecode(location.hash).st === 'none' && !new URLSearchParams(location.search).get('s')) goNearby();   // a plan or station link never triggers location
     } catch (_) {}
   }
   shOpen();
