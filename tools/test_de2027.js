@@ -1,0 +1,44 @@
+// Tests for the Germany 2027 notice (web/de2027.js), the 21-day price preview (PEV-PURE block in web/app.js) and its data file.  node tools/test_de2027.js
+// The states and dates must not depend on the time zone of the device: the file runs itself again under two far-away zones.
+const fs = require('fs'), assert = require('assert'), eq = assert.strictEqual, cp = require('child_process');
+const { state, text, TXT } = require('../web/de2027.js');
+const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8').replace(/\r\n/g, '\n');
+const pure = n => { const m = src.match(new RegExp(`// ${n}-PURE-BEGIN[^\\n]*\\n([\\s\\S]*?)// ${n}-PURE-END`)); assert(m, n + ' block not found'); return m[1]; };
+const { pevFor } = new Function(pure('PEV') + '; return { pevFor };')();
+const { rtNoonNote, rtNoonClock } = new Function(pure('RT') + '; return { rtNoonNote, rtNoonClock };')();
+const at = Date.parse;
+
+// one second before and at each change
+eq(state(at('2026-12-31T23:59:59+01:00')), 'rebate_ending'); eq(state(at('2027-01-01T00:00:00+01:00')), 'gap');
+eq(state(at('2027-01-06T11:59:59+01:00')), 'gap'); eq(state(at('2027-01-06T12:00:00+01:00')), 'cap_pending');
+eq(state(at('2027-04-30T23:59:59+02:00')), 'cap_pending'); eq(state(at('2027-05-01T00:00:00+02:00')), '');
+eq(text('de', at('2027-05-02T00:00:00Z')), '');
+for (const [l, x] of Object.entries(TXT)) assert.deepStrictEqual(Object.keys(x), Object.keys(TXT.en), l);
+
+// the noon rule ends for Germany at midnight in Berlin (not 01:00) and goes on in Austria
+eq(rtNoonNote('DE', null, at('2026-12-31T23:59:59+01:00')), 'hint'); eq(rtNoonNote('DE', null, at('2027-01-01T00:00:00+01:00')), null);
+eq(rtNoonClock('DE', at('2027-01-01T00:00:00+01:00')), null); assert(rtNoonClock('AT', at('2027-01-01T00:00:00+01:00')));
+
+// the data file
+const { events } = JSON.parse(fs.readFileSync(__dirname + '/../web/price_events.json', 'utf8'));
+eq(new Set(events.map(e => e.id)).size, events.length);
+for (const e of events) {
+  assert(/^[A-Z]{2}$/.test(e.country) && /^\d{4}-\d\d-\d\d$/.test(e.date) && /^[A-Z]{3}$/.test(e.currency), e.id);
+  assert(['confirmed', 'auto_unless_extended', 'pending'].includes(e.status) && ['single', 'multi'].includes(e.verification), e.id);
+  for (const d of [e.petrol_delta, e.diesel_delta]) assert(d === null || Number.isFinite(d), e.id);
+}
+const now = at('2026-12-28T12:00:00Z'), keys = (cc, f, n = now) => pevFor(events, cc, f, n).map(e => e.key).join();
+eq(keys('DE', 'p95'), 'pevUp,pevCapStart'); eq(pevFor(events, 'DE', 'p95', now)[0].delta, 0.1671);
+eq(keys('DE', 'p95', at('2026-12-31T23:59:59+01:00')), 'pevUp,pevCapStart'); eq(keys('DE', 'p95', at('2027-01-01T00:00:00+01:00')), 'pevCapStart');   // no forecast once the day is there
+eq(keys('NO', 'diesel'), 'pevDown'); eq(keys('NO', 'p95'), 'pevUp');
+eq(keys('CZ', 'p95'), 'pevCapEnd');                        // a zero change is not shown, the end of the caps is
+eq(keys('CH', 'p95'), ''); eq(keys('LT', 'diesel'), '');   // one source only / undecided
+eq(pevFor(events, 'PL', 'p95', now)[0].ext, true);
+eq(keys('GR', 'p95', at('2027-01-08T00:00:00+02:00')), '');   // midnight in Athens, still 7 January in Berlin
+const ev = { country: 'CH', date: '2027-01-01', type: 'tax', petrol_delta: null, diesel_delta: 0, currency: 'CHF', status: 'confirmed', verification: 'multi' };
+eq(pevFor([ev], 'CH', 'p95', now)[0].key, 'pevUnk'); eq(pevFor([ev], 'CH', 'diesel', now).length, 0);
+eq(pevFor([{ ...ev, date: '2027-01-18' }], 'CH', 'p95', now).length, 1); eq(pevFor([{ ...ev, date: '2027-01-19' }], 'CH', 'p95', now).length, 0);
+
+if (process.env.DE27_TZ) process.exit(0);
+for (const TZ of ['Pacific/Auckland', 'America/Los_Angeles']) cp.execFileSync(process.execPath, [__filename], { env: { ...process.env, TZ, DE27_TZ: '1' }, stdio: 'inherit' });
+console.log('test_de2027: ok');

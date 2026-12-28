@@ -16,6 +16,13 @@ class JsonLd(unittest.TestCase):
         self.assertIn("<\\/script>", html)
 
 
+class GermanNotice(unittest.TestCase):
+    def test_only_german_pages_load_the_notice(self):
+        page = lambda cc: sp.page(sp.COUNTRIES[cc], "T", "d", f"https://eurofuelprices.com/{cc}/", "H", "<p>b</p>", [], "", "2026-12-28", "f")
+        self.assertIn('src="/de2027.js"', page("de"))
+        self.assertNotIn("de2027", page("at"))
+
+
 class ShareLink(unittest.TestCase):
     def test_every_page_has_an_encoded_facebook_share_link(self):
         html = sp.page(sp.COUNTRIES["de"], "T", "d", "https://eurofuelprices.com/de/x?a=1&b=2", "H", "<p>b</p>", [], "", "2026-11-07", "f")

@@ -141,6 +141,12 @@ class Advice(unittest.TestCase):
         self.assertEqual((drive, s["id"]), (False, 0))
         self.assertIsNone(fb_local.advise(self.at((1, 1.8), (2, 1.7)), "at", 48.3, 14.28, "DIESEL", self.line, self.NOW))
 
+    def test_german_price_from_before_the_tax_cut_ended_does_not_count(self):
+        p, cut = {"source": "tankerkoenig", "checked_at": "2026-12-31T22:00:00+00:00"}, fb_local.DE_TAX_CUT_END
+        self.assertTrue(fb_local.official("de", {}, p, cut.replace(hour=22, minute=59)))
+        self.assertFalse(fb_local.official("de", {}, p, cut))
+        self.assertTrue(fb_local.official("de", {}, dict(p, checked_at=cut.isoformat()), cut))
+
     def test_only_official_and_recent_prices_count(self):
         ago = lambda h: datetime.fromtimestamp(self.NOW.timestamp() - h * 3600, timezone.utc).isoformat()
         self.assertTrue(fb_local.official("de", {}, {"source": "tankerkoenig", "checked_at": ago(6)}, self.NOW))

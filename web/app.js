@@ -427,7 +427,7 @@ Object.assign(I18N.en, {
   rtFuelDiesel:'diesel', rtFuelPetrol:'petrol',
   rtTankH:'Border tip, {a} to {b}:', rtTankBefore:'{f} is about {c} cents per litre cheaper in {a}. Top up there before the border: up to about {l} L, about {s} saved, for example at {n} ({p}).',
   rtTankAfter:'{f} is about {c} cents per litre cheaper in {b}. The plan stops in {a}; you could skip that stop and fill in {b} instead: about {l} L, about {s} saved, for example at {n} ({p}). The reserve still holds on the way.', rtTankPlanned:'The plan already stops there.',
-  rtNoonHint:'Prices in Germany and Austria can only rise at 12:00 each day. Fuelling before noon is usually cheaper than just after.', rtNoonRisen:'Price may have risen at 12:00.'
+  rtNoonHint:'Prices here can only rise at 12:00 each day. Fuelling before noon is usually cheaper than just after.', rtNoonRisen:'Price may have risen at 12:00.'
 });
 Object.assign(I18N.sv, {
   rtAbout:'ca', rtCostHead:'Resan totalt: ca {c}.', rtCostHeadU:'Resan totalt: ca {c}, utan de avgifter som markerats som okända nedan.', rtCostNoFuel:'Resekostnad: inga pumppriser nära rutten, så bränslet kan inte prissättas. Avgifter listas nedan.',
@@ -444,7 +444,7 @@ Object.assign(I18N.sv, {
   rtFuelDiesel:'diesel', rtFuelPetrol:'bensin',
   rtTankH:'Gränstips, {a} till {b}:', rtTankBefore:'{f} är ca {c} öre per liter billigare i {a}. Fyll på där före gränsen: upp till ca {l} L, ca {s} sparat, till exempel hos {n} ({p}).',
   rtTankAfter:'{f} är ca {c} öre per liter billigare i {b}. Planen stannar i {a}; du kan hoppa över det stoppet och tanka i {b} i stället: ca {l} L, ca {s} sparat, till exempel hos {n} ({p}). Reserven räcker ändå på vägen.', rtTankPlanned:'Planen stannar redan där.',
-  rtNoonHint:'Priserna i Tyskland och Österrike kan bara höjas klockan 12.00 varje dag. Att tanka före klockan 12 är oftast billigare än strax efter.', rtNoonRisen:'Priset kan ha höjts klockan 12.00.'
+  rtNoonHint:'Priserna här kan bara höjas klockan 12.00 varje dag. Att tanka före klockan 12 är oftast billigare än strax efter.', rtNoonRisen:'Priset kan ha höjts klockan 12.00.'
 });
 
 // Route planner wave 3: energy strip, navigation export, return trip, backup pump, public AC verdict, departure hint (EN + SV written; DE/FR/ES fall back to English)
@@ -1070,7 +1070,7 @@ Object.assign(I18N.es, {
  "rtTankBefore": "{f} es unos {c} céntimos por litro más barato en {a}. Repostar allí antes de la frontera: hasta unos {l} L, unos {s} ahorrados, por ejemplo en {n} ({p}).",
  "rtTankAfter": "{f} es unos {c} céntimos por litro más barato en {b}. El plan para en {a}; podrías omitir esa parada y repostar en {b}: unos {l} L, unos {s} ahorrados, por ejemplo en {n} ({p}). La reserva se mantiene por el camino.",
  "rtTankPlanned": "El plan ya para allí.",
- "rtNoonHint": "Los precios en Alemania y Austria solo pueden subir a las 12:00 de cada día. Repostar antes del mediodía suele salir más barato que justo después.",
+ "rtNoonHint": "Aquí los precios solo pueden subir a las 12:00 de cada día. Repostar antes del mediodía suele salir más barato que justo después.",
  "rtNoonRisen": "El precio puede haber subido a las 12:00.",
  "rtStripH": "Batería y combustible a lo largo del viaje",
  "rtStripBatt": "La batería se agota hacia el km {x}.",
@@ -1761,7 +1761,7 @@ Object.assign(I18N.fr, {
  "rtTankBefore": "Le {f} est environ {c} centimes par litre moins cher en {a}. Faites le plein là-bas avant la frontière : jusqu'à environ {l} L, environ {s} d'économie, par exemple à {n} ({p}).",
  "rtTankAfter": "Le {f} est environ {c} centimes par litre moins cher en {b}. Le plan s'arrête en {a} ; vous pourriez sauter cet arrêt et faire le plein en {b} : environ {l} L, environ {s} d'économie, par exemple à {n} ({p}). La réserve tient toujours en chemin.",
  "rtTankPlanned": "Le plan s'y arrête déjà.",
- "rtNoonHint": "En Allemagne et en Autriche, les prix ne peuvent augmenter qu'à 12 h 00 chaque jour. Faire le plein avant midi est généralement moins cher que juste après.",
+ "rtNoonHint": "Ici, les prix ne peuvent augmenter qu'à 12 h 00 chaque jour. Faire le plein avant midi est généralement moins cher que juste après.",
  "rtNoonRisen": "Le prix a pu augmenter à 12 h 00.",
  "rtStripH": "Batterie et carburant pendant le trajet",
  "rtStripBatt": "La batterie est vide vers le km {x}.",
@@ -2378,7 +2378,7 @@ Object.assign(I18N.de, {
  "rtTankBefore": "{f} ist in {a} etwa {c} Cent pro Liter günstiger. Tanke dort vor der Grenze: bis zu etwa {l} L, etwa {s} gespart, zum Beispiel bei {n} ({p}).",
  "rtTankAfter": "{f} ist in {b} etwa {c} Cent pro Liter günstiger. Der Plan hält in {a}; du könntest diesen Stopp auslassen und stattdessen in {b} tanken: etwa {l} L, etwa {s} gespart, zum Beispiel bei {n} ({p}). Die Reserve reicht auf dem Weg weiterhin.",
  "rtTankPlanned": "Der Plan hält dort bereits an.",
- "rtNoonHint": "Die Preise in Deutschland und Österreich dürfen nur um 12:00 Uhr steigen. Vor Mittag zu tanken ist meist günstiger als kurz danach.",
+ "rtNoonHint": "Die Preise hier dürfen nur um 12:00 Uhr steigen. Vor Mittag zu tanken ist meist günstiger als kurz danach.",
  "rtNoonRisen": "Der Preis ist um 12:00 Uhr womöglich gestiegen.",
  "rtStripH": "Akku und Kraftstoff auf der Fahrt",
  "rtStripBatt": "Der Akku ist bei etwa km {x} leer.",
@@ -3265,7 +3265,7 @@ Object.assign(I18N.nl, {
  "rtTankBefore": "{f} is in {a} ongeveer {c} cent per liter goedkoper. Tank daar vóór de grens bij: tot ongeveer {l} L, ongeveer {s} bespaard, bijvoorbeeld bij {n} ({p}).",
  "rtTankAfter": "{f} is in {b} ongeveer {c} cent per liter goedkoper. Het plan stopt in {a}; je kunt die stop overslaan en in plaats daarvan in {b} tanken: ongeveer {l} L, ongeveer {s} bespaard, bijvoorbeeld bij {n} ({p}). De reserve blijft onderweg behouden.",
  "rtTankPlanned": "Het plan stopt daar al.",
- "rtNoonHint": "Prijzen in Duitsland en Oostenrijk mogen elke dag alleen om 12:00 uur stijgen. Tanken vóór het middaguur is meestal goedkoper dan net daarna.",
+ "rtNoonHint": "Prijzen hier mogen elke dag alleen om 12:00 uur stijgen. Tanken vóór het middaguur is meestal goedkoper dan net daarna.",
  "rtNoonRisen": "Prijs kan om 12:00 uur zijn gestegen.",
  "rtStripH": "Accu en brandstof onderweg",
  "rtStripBatt": "De accu is leeg bij ongeveer km {x}.",
@@ -4302,7 +4302,7 @@ Object.assign(I18N.it, {
  "rtTankBefore": "{f} costa circa {c} centesimi al litro in meno in {a}. Fai rifornimento lì prima del confine: fino a circa {l} L, risparmi circa {s}, ad esempio da {n} ({p}).",
  "rtTankAfter": "{f} costa circa {c} centesimi al litro in meno in {b}. Il piano prevede una sosta in {a}; potresti saltarla e fare rifornimento in {b}: circa {l} L, risparmi circa {s}, ad esempio da {n} ({p}). La riserva regge comunque lungo il tragitto.",
  "rtTankPlanned": "Il piano prevede già una sosta lì.",
- "rtNoonHint": "In Germania e in Austria i prezzi possono aumentare solo alle 12:00 di ogni giorno. Fare rifornimento prima di mezzogiorno di solito costa meno che subito dopo.",
+ "rtNoonHint": "Qui i prezzi possono aumentare solo alle 12:00 di ogni giorno. Fare rifornimento prima di mezzogiorno di solito costa meno che subito dopo.",
  "rtNoonRisen": "Il prezzo potrebbe essere salito alle 12:00.",
  "rtStripH": "Batteria e carburante lungo il viaggio",
  "rtStripBatt": "La batteria si esaurisce intorno al km {x}.",
@@ -5136,7 +5136,7 @@ function setLang(l) {
   lang = l;
   try { localStorage.setItem('efp_lang', l); } catch (_) {}
   localizeCN(); buildSelects();
-  applyStaticI18n(); curUi();
+  applyStaticI18n(); curUi(); de27Upd();
   updStatus();
   if (typeof renderMarkers === 'function') { renderMarkers(); renderBubbles(); }
   if (typeof renderLegend === 'function') { renderLegend(); renderCompare(); if (activeTab === 'route') renderRoute(); fillNavPref(); renderCarCard(); evAll(); updPeek(_peekBest); }
@@ -5368,7 +5368,7 @@ function minOfTrusted(s, f) {
 //    pump (agricultural diesel, a crowd entry), not what a driver will pay.
 const FRESH_H = 36, MEDIAN_FLOOR = 0.80, MIN_DATED = 20, DATED_SHARE = 0.15;
 // MTS-K (Germany's official feed) gives no price time, but it is the reference the undated ANWB lows are judged against.
-const isVerified = p => p.source === 'tankerkoenig' || isFresh(p);
+const isVerified = p => (p.source === 'tankerkoenig' && !deTaxCutPrice(p, Date.now())) || isFresh(p);
 function isFresh(p) { if (!p.updated_at) return false; const h = (Date.now() - tsDate(p.updated_at)) / 3600000; return h >= -1 && h <= FRESH_H; }
 const _dm = {};
 function priceStats(cc, key) {
@@ -6574,9 +6574,14 @@ function onNewData() {
 // ════════════════════════════════════════════════════
 let _vpt = null;
 function schedVP() { clearTimeout(_vpt); _vpt = setTimeout(checkVP, 150); }
+// Germany 2027 notice (web/de2027.js): on the map while Germany is in the middle of the screen; checked every minute so it switches on time
+let de27Here = false;
+function de27Upd() { window.DE27?.render(document.getElementById('de27'), lang, de27Here); }
+setInterval(de27Upd, 60000);
 function checkVP() {
   const b = map.getBounds(), z = map.getZoom();
   const here = z >= 5 ? centerCountry() : null;
+  de27Here = here === 'DE'; de27Upd();
   if (here && z >= 6) trackD('country_view', String(here).toUpperCase());   // the country in the middle of the screen, once per session
   for (const [cc, bbox] of Object.entries(CB)) {
     if (loaded.has(cc) || loading.has(cc)) continue;
@@ -6804,10 +6809,12 @@ function nearGo() { if (_nearBest) doNav(_nearBest.id); }
 // One piece of advice: the station where filling up costs least once the drive there and back is paid for, or "stay close" when the gain is too small.
 const REC_MIN_SAVE = 2, REC_MIN_N = 3;      // EUR (every advice country uses it); fewer checked prices than this is no basis for advice
 // Only prices a driver can rely on: Austria's and Germany's official feeds, official prices reported in the last 3 days (FR, PT) or 7 days (IT: stations must report every change and at least weekly).
+// A German price read before 1 Jan 2027 00:00 (Berlin) still has the tax cut in it: from then on it is no basis for advice.
+function deTaxCutPrice(p, now) { const end = Date.parse('2026-12-31T23:00:00Z'); return now >= end && !(Date.parse(p.checked_at) >= end); }
 function recOfficial(cc, s, p, now) {
   const src = String(p.source || s.source || ''), h = iso => iso ? (now - Date.parse(iso)) / 3600000 : Infinity;
   if (cc === 'AT') return /^e-?control/i.test(src);
-  if (cc === 'DE') return src === 'tankerkoenig' && h(p.checked_at) <= 12;
+  if (cc === 'DE') return src === 'tankerkoenig' && h(p.checked_at) <= 12 && !deTaxCutPrice(p, now);
   if (cc === 'FR') return /economie\.gouv\.fr/.test(src) && h(p.updated_at) <= 72;
   if (cc === 'PT') return src === 'dgeg.gov.pt' && h(p.updated_at) <= 72;
   if (cc === 'IT') return src === 'mimit.gov.it' && h(p.updated_at) <= 168;
@@ -9116,7 +9123,7 @@ const RT_ALT_SLOWER = 60;                // min: an alternative slower than this
 const RT_NEAR_KM = 15;                   // a crossing endpoint must lie this close to the route to count as on it
 const RT_TANK_DIFF = 0.03;               // EUR/L: below this the two sides of a border are the same price
 const RT_TANK_SAVE = 1;                  // EUR: below this a border tip is not shown
-const RT_NOON = { DE: { from: '2026-04-01' }, AT: { from: '2011-01-01', until: '2028-12-31' } };   // docs/NOON_RULE: rises only at 12:00 on the Europe/Berlin clock. Data, so a country can be switched off (or expire) without new code; other countries: no rule found, off.
+const RT_NOON = { DE: { from: '2026-04-01', until: '2026-12-31' }, AT: { from: '2011-01-01', until: '2028-12-31' } };   // docs/NOON_RULE: rises only at 12:00 on the Europe/Berlin clock. Data, so a country can be switched off (or expire) without new code; other countries: no rule found, off.
 const rtKm = (a, b, c, d) => { const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r * Math.cos((a + c) / 2 * r); return 6371 * Math.hypot(x, y); };
 // Routes worth offering next to the main one: not duplicates (same length and time), not more than RT_ALT_SLOWER min slower, at most 2.
 function rtKeepAlts(main, alts) {
@@ -9231,6 +9238,7 @@ function rtTank(cands, P, o, km) {
 }
 // R10. Noon rule: today is an ISO date; false when the country has no rule (or it has expired).
 const rtNoonOn = (cc, today) => { const c = RT_NOON[cc]; return !!c && today >= c.from && (!c.until || today <= c.until); };
+const rtBerlinDay = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));   // the rule starts and ends at midnight in Berlin, not in UTC
 function rtLastNoon(now) {               // most recent 12:00 on the Europe/Berlin clock, as a timestamp (shortcut: on the two DST change days the hour is off by one)
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(now)).map(x => [x.type, +x.value]));
   const off = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(now / 60000) * 60000;
@@ -9239,12 +9247,12 @@ function rtLastNoon(now) {               // most recent 12:00 on the Europe/Berl
 }
 // null = no note; 'hint' = a stop in DE/AT; 'risen' = also: the price was seen before the last noon, so it may have risen since (obs = timestamp, null when undated)
 function rtNoonNote(cc, obs, now) {
-  if (!rtNoonOn(cc, new Date(now).toISOString().slice(0, 10))) return null;
+  if (!rtNoonOn(cc, rtBerlinDay(now))) return null;
   return obs != null && obs < rtLastNoon(now) ? 'risen' : 'hint';
 }
 // R10b. Station note: null = no rule here; before = Berlin clock 00:00-12:00 (min = minutes to the next possible rise), else after the noon.
 function rtNoonClock(cc, now) {
-  if (!rtNoonOn(cc, new Date(now).toISOString().slice(0, 10))) return null;
+  if (!rtNoonOn(cc, rtBerlinDay(now))) return null;
   const min = Math.max(1, Math.round((rtLastNoon(now) + 864e5 - now) / 6e4));
   return { before: min <= 720, min };
 }
@@ -10564,13 +10572,14 @@ function rtRenderOut() {
   const used = `<br>${t(R.fb ? 'rtUsedFb' : 'rtUsed', { r: t(R.via === 'valhalla' ? 'rtProvVal' : 'rtProvOsrm') })}${R.ferry ? ' ' + t('rtFerryNote') : ''}`;
   const clr = `<button class="upd-line" style="margin-left:6px" data-on-click="rtClear()">${ico('close', 'sm')} ${t('rtClear')}</button>`;
   const best = R.best ? t('rtBest', { s: eur(R.best.saving) }) : t('rtNoBest', { s: eur(RT_MIN_SAVE) });
+  const deTxt = R.countries.includes('DE') && window.DE27?.text(lang, Date.now()), de27 = deTxt ? `<p class="rt-sum"><b>${esc(CNAMES.DE)}:</b> ${esc(deTxt)}</p>` : '';   // above the plan, not inside the folded details
   const notes = [used.slice(4), R.missing.length ? t('rtMissing', { c: R.missing.map(c => CNAMES[c] || c).join(', ') }) : '', R.nOut ? t('rtFiltNote', { n: R.nOut }) : '', R.stale.length ? t('rtStaleCty', { c: R.stale.map(c => CNAMES[c] || c).join(', ') }) : '', R.beyond ? t('rtBeyond', { n: R.beyond }) : '',
     R.segs ? '' : t('rtNoSegs'), I.withCar ? '' : t('rtNoCar', { c: trip.cons })].filter(Boolean).map(x => `<br>${x}`).join('');
   const fares = '<div id="rt-fares"></div>';
-  if (!R.rows?.length) { o.innerHTML = rtPlanHtml(R, `<p class="rt-sum">${sum}${notes}${clr}</p><p class="empty">${t('rtNone', { w: rt.w })}</p>${fares}`); rtRenderFares(); return; }
+  if (!R.rows?.length) { o.innerHTML = de27 + rtPlanHtml(R, `<p class="rt-sum">${sum}${notes}${clr}</p><p class="empty">${t('rtNone', { w: rt.w })}</p>${fares}`); rtRenderFares(); return; }
   const fl = cmpKey === 'diesel' ? 'Diesel' : '95';
   let sep = false;
-  o.innerHTML = rtPlanHtml(R, `<p class="rt-sum">${sum}<br><b>${fl}</b> · ${t('rtMedian', { p: rtPL(R.median) })}${notes}${clr}</p>
+  o.innerHTML = de27 + rtPlanHtml(R, `<p class="rt-sum">${sum}<br><b>${fl}</b> · ${t('rtMedian', { p: rtPL(R.median) })}${notes}${clr}</p>
     <h3 class="rt-oh">${t('rtOther')}</h3><p class="rt-sum" style="margin-top:0">${best}</p>
     ${R.rows.map((r, i) => {
       const d = r.ref - r.eur, s = r.saving;
@@ -10736,6 +10745,35 @@ function tripCalc() {
     <label>${t('tripAll')}</label>
     ${rows.map((r, i) => `<div class="trow${i === 0 ? ' best' : ''}"><span>${FLAGS[r.c] || ''} ${esc(CNAMES[r.c] || r.c)}</span><span class="d">${i ? '+' + money(r.cost - best.cost, 'EUR') : ''}</span><span>${money(r.cost, 'EUR')}</span></div>`).join('')}`;
 }
+// Price preview: tax changes and price caps of the next 21 days, from web/price_events.json, in the country's row of the overview.
+// PEV-PURE-BEGIN  (no DOM, no globals: extracted and tested by tools/test_de2027.js)
+const PEV_DAYS = 21, PEV_TZ = { GR: 'Europe/Athens', FI: 'Europe/Athens', EE: 'Europe/Athens', LV: 'Europe/Athens', LT: 'Europe/Athens', RO: 'Europe/Athens', BG: 'Europe/Athens', GB: 'Europe/London', IE: 'Europe/London', PT: 'Europe/London' };   // others: Berlin time
+// Only entries checked against a second source, never an undecided one; an entry leaves on its own date (local time of the country), when it is no longer a forecast. delta = local currency per litre, null = unknown.
+function pevFor(events, cc, fuel, now) {
+  const day = ms => new Intl.DateTimeFormat('en-CA', { timeZone: PEV_TZ[cc] || 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  const today = day(now), last = day(now + PEV_DAYS * 864e5), out = [];
+  for (const e of events) {
+    if (e.country !== cc || e.verification !== 'multi' || e.status === 'pending' || e.date <= today || e.date > last) continue;
+    const d = fuel === 'diesel' ? e.diesel_delta : e.petrol_delta;
+    const key = e.type === 'cap_start' ? 'pevCapStart' : e.type === 'cap_end' ? 'pevCapEnd' : e.type !== 'tax' || d === 0 ? null : d == null ? 'pevUnk' : d > 0 ? 'pevUp' : 'pevDown';
+    if (key) out.push({ key, date: e.date, currency: e.currency, delta: d, ext: e.status === 'auto_unless_extended' });
+  }
+  return out;
+}
+// PEV-PURE-END
+let pevData = null, pevAt = 0;
+function pevLoad() {   // once; after a failure again at the earliest a minute later
+  if (pevData || Date.now() - pevAt < 60000) return;
+  pevAt = Date.now();
+  fetch('price_events.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.events)) { pevData = j.events; if (cmpView !== 'trip') renderCompare(); } }).catch(() => {});
+}
+Object.assign(I18N.en, {"pevUp": "From {d}: up to about {x} if the tax or subsidy change is passed on in full.", "pevDown": "From {d}: down to about {x} if the tax or subsidy change is passed on in full.", "pevExt": "Applies unless the current relief is extended.", "pevUnk": "From {d}: tax change, amount unknown.", "pevCapStart": "From {d}: price cap starts. The maximum price is not available yet.", "pevCapEnd": "From {d}: price caps end, effect unknown."});
+Object.assign(I18N.de, {"pevUp": "Ab {d}: bis etwa {x} bei voller Weitergabe der Steuer- oder Zuschussänderung.", "pevDown": "Ab {d}: ab etwa {x} bei voller Weitergabe der Steuer- oder Zuschussänderung.", "pevExt": "Gilt, falls die Entlastung nicht verlängert wird.", "pevUnk": "Ab {d}: Steueränderung, Betrag unbekannt.", "pevCapStart": "Ab {d}: Preisdeckel startet. Der Höchstpreis ist noch nicht verfügbar.", "pevCapEnd": "Ab {d}: Höchstpreise enden, Auswirkung unbekannt."});
+Object.assign(I18N.sv, {"pevUp": "Från {d}: upp till cirka {x} om skatte- eller stödändringen slår igenom helt.", "pevDown": "Från {d}: ner till cirka {x} om skatte- eller stödändringen slår igenom helt.", "pevExt": "Gäller om lättnaden inte förlängs.", "pevUnk": "Från {d}: skatteändring, beloppet är okänt.", "pevCapStart": "Från {d}: pristaket börjar gälla. Högsta priset är inte tillgängligt ännu.", "pevCapEnd": "Från {d}: pristaken upphör, effekten är okänd."});
+Object.assign(I18N.fr, {"pevUp": "À partir du {d} : jusqu’à environ {x} si le changement de taxe ou d’aide est entièrement répercuté.", "pevDown": "À partir du {d} : jusqu’à environ {x} (baisse) si le changement de taxe ou d’aide est entièrement répercuté.", "pevExt": "Valable si l’allègement n’est pas prolongé.", "pevUnk": "À partir du {d} : changement de taxe, montant inconnu.", "pevCapStart": "À partir du {d} : début du plafonnement. Le prix maximal n’est pas encore disponible.", "pevCapEnd": "À partir du {d} : fin des prix plafonds, effet inconnu."});
+Object.assign(I18N.es, {"pevUp": "Desde el {d}: hasta unos {x} si el cambio de impuesto o ayuda se traslada por completo.", "pevDown": "Desde el {d}: baja hasta unos {x} si el cambio de impuesto o ayuda se traslada por completo.", "pevExt": "Se aplica si no se prorroga la rebaja actual.", "pevUnk": "Desde el {d}: cambio de impuesto, importe desconocido.", "pevCapStart": "Desde el {d}: empieza el tope de precios. El precio máximo aún no está disponible.", "pevCapEnd": "Desde el {d}: terminan los precios máximos, efecto desconocido."});
+Object.assign(I18N.it, {"pevUp": "Dal {d}: fino a circa {x} se la modifica di tassa o sussidio viene trasferita per intero.", "pevDown": "Dal {d}: giù fino a circa {x} se la modifica di tassa o sussidio viene trasferita per intero.", "pevExt": "Vale se l’agevolazione attuale non viene prorogata.", "pevUnk": "Dal {d}: modifica della tassa, importo sconosciuto.", "pevCapStart": "Dal {d}: parte il tetto ai prezzi. Il prezzo massimo non è ancora disponibile.", "pevCapEnd": "Dal {d}: finiscono i prezzi massimi, effetto sconosciuto."});
+Object.assign(I18N.nl, {"pevUp": "Vanaf {d}: tot ongeveer {x} als de wijziging van belasting of subsidie volledig wordt doorberekend.", "pevDown": "Vanaf {d}: omlaag tot ongeveer {x} als de wijziging van belasting of subsidie volledig wordt doorberekend.", "pevExt": "Geldt als de korting niet wordt verlengd.", "pevUnk": "Vanaf {d}: belastingwijziging, bedrag onbekend.", "pevCapStart": "Vanaf {d}: prijsplafond gaat in. De maximumprijs is nog niet beschikbaar.", "pevCapEnd": "Vanaf {d}: maximumprijzen vervallen, effect onbekend."});
 function renderCompare() {
   const el = document.getElementById('cmp-body');
   if (!el) return;
@@ -10760,6 +10798,12 @@ function renderCompare() {
     if (cur === 'EUR' || !q) return { main: p3(`€${v.toFixed(3)}`), alt: '' };
     const loc = p3(`${(v * q).toFixed(3)} ${curLbl(cur)}`), e = p3(`€${cEur(v * q, cur).toFixed(3)}`);
     return curMode === 'eur' ? { main: e, alt: loc } : { main: loc, alt: e }; };
+  pevLoad();
+  const pev = r => pevFor(pevData || [], r.cc, cmpKey, Date.now()).map(e => {
+    const q = rateOf(e.currency); if (e.delta != null && !q) return '';   // no exchange rate: no price rather than a wrong one
+    const d = new Date(e.date + 'T12:00:00Z').toLocaleDateString(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return `<div class="cmp-pev">${t(e.key, { d: esc(d), x: e.delta == null ? '' : `<b>${pv(r, r.st.median + e.delta / q).main}</b>` })}${e.ext ? ' ' + t('pevExt') : ''}</div>`;
+  }).join('');
   const cls = r => (r.cc === fCountry ? ' sel' : '') + (r.cc === myCountry ? ' me' : '') + (r.st.n < 30 ? ' few' : '');
 
   el.innerHTML = `
@@ -10776,7 +10820,7 @@ function renderCompare() {
         <div class="cmp-track">${ticks.map(v => `<span class="gl" style="left:${pos(v)}%"></span>`).join('')}
           <span class="rng" style="left:${pos(r.st.p10)}%;width:${(pos(r.st.p90) - pos(r.st.p10)).toFixed(2)}%"></span>
           <span class="dot" style="left:${pos(r.st.median)}%;background:${col}"></span></div>
-        <div class="cmp-val">${pv(r, r.st.median).main}${pv(r, r.st.median).alt ? `<small>${pv(r, r.st.median).alt}</small>` : ''}</div></div>`;
+        <div class="cmp-val">${pv(r, r.st.median).main}${pv(r, r.st.median).alt ? `<small>${pv(r, r.st.median).alt}</small>` : ''}</div>${pev(r)}</div>`;
     }).join('')}
     <p class="cmp-note">${t('cmpNote')}</p><p class="cmp-note fx-src"></p>`;
   fxSrcUpd();

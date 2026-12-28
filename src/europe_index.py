@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).parent))
-from seo_pages import CSS, DATA_DIR, SITE, breadcrumb_ld, write_sitemap  # noqa: E402
+from seo_pages import CSS, DATA_DIR, DE27, SITE, breadcrumb_ld, write_sitemap  # noqa: E402
 
 MIN_N = 300
 MAX_AGE_H = 36
@@ -483,7 +483,7 @@ def build_pair(a: str, b: str, elig, updated: str, image: str = "") -> str:
             f'Medians are country-wide; border-region prices can differ — check the <a href="/">live map</a> for the stations you would actually use.</p>'
             f'<h2>More comparisons</h2><ul class="links"><li><a href="/europe/">All European countries</a></li></ul>')
     ld = [breadcrumb_ld([("Home", SITE + "/"), ("Europe fuel price index", SITE + "/europe/"), (f"{na} vs {nb}", url)])]
-    return head(title, desc, url, ld, image=image) + body + foot(updated)
+    return head(title, desc, url, ld, image=image) + (DE27 if "DE" in (a, b) else "") + body + foot(updated)
 
 
 def write(path: Path, text: str) -> None:

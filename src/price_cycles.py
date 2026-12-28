@@ -108,12 +108,16 @@ def cheapest_windows(st: Optional[Dict[str, Any]], min_n: int = 8, width: int = 
     return sorted(out, key=lambda w: w["lvl"])[:top]
 
 
+DE_RESTART = datetime(2026, 12, 31, 23, tzinfo=timezone.utc)   # 1 Jan 2027 00:00 in Berlin: noon rule and tax cut end, the 2026 pattern no longer holds
+
+
 def build(prev: Dict[str, Any], meta: Dict[str, Any], now_utc: datetime) -> Optional[Dict[str, Any]]:
     """New file content, or None if nothing could be folded (caller then keeps the last good file).
     Each country is folded at ITS OWN meta fetched_at (when the data was really fetched), so a source that is only
     re-published between its refreshes adds nothing, and the hour slot is the hour the data came from."""
     series = {cc: {f: dict(s) for f, s in fs.items() if isinstance(s, dict)} for cc, fs in (prev.get("series") or {}).items()}
     folded = 0
+    cut = DE_RESTART.strftime("%Y-%m-%dT%H:%MZ")
     for c in meta.get("countries") or []:
         cc, stats = c.get("country"), c.get("stats_eur") or {}
         try:
@@ -126,6 +130,8 @@ def build(prev: Dict[str, Any], meta: Dict[str, Any], now_utc: datetime) -> Opti
             continue
         for f in FUELS:
             old = series.get(cc, {}).get(f)
+            if cc == "DE" and old and at >= DE_RESTART and old["t"] < cut:
+                old = None
             new = fold(old, (stats.get(f) or {}).get("median"), at, slot)
             if new:
                 series.setdefault(cc, {})[f] = new

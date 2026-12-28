@@ -2,6 +2,7 @@ import asyncio
 import os
 import sys
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -173,6 +174,13 @@ class TestMode(unittest.TestCase):
         with mock.patch.object(GermanyScraper, "_load_state", return_value=saved):
             out3 = run(sc3, [anwb_station(1, 52.5, 13.4)])
         self.assertEqual(out3[0]["grade"], "C")
+
+    def test_readings_from_before_the_tax_cut_ended_are_dropped(self):
+        cut = datetime(2026, 12, 31, 23, tzinfo=timezone.utc).timestamp()
+        for read, now, carried in ((cut - 3600, cut - 1, 1), (cut - 3600, cut, 0), (cut, cut + 3600, 1)):
+            sc, _ = make("test", FakeSession([]), ft=FakeTime(wall=now))
+            sc._state = {"readings": {"a": {"prices": [{"checked_at": datetime.fromtimestamp(read, timezone.utc).isoformat()}]}}}
+            self.assertEqual(sc._carry({}), carried)
 
     def test_carried_readings_do_not_feed_the_accuracy_meter(self):
         t = parse_tk_stations(tk_body((52.5, 13.4, 1.90, 1.85, 1.75)), lambda ft, v, u, octane=None: {"fuel_type": ft, "price": v, "currency": "EUR", "unit": u, "updated_at": None, "octane": octane})

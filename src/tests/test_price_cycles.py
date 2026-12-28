@@ -77,6 +77,20 @@ class Build(unittest.TestCase):
         self.assertIn("DE", b["series"])                    # country missing this run keeps its history
         self.assertEqual(pc.dec(b["series"]["SE"]["p95"]["c"], 9)[1], 2)
 
+    def test_germany_starts_again_in_2027(self):
+        def run(prev, at):
+            m = self.meta(["DE", "AT"])
+            for c in m["countries"]:
+                if c["status"] == "ok":
+                    c["fetched_at"] = at
+            return pc.build(prev, m, U(2027, 1, 1))
+        n = lambda d, cc: sum(pc.dec(d["series"][cc]["p95"]["c"], i)[1] for i in range(168))
+        a = run(run({}, "2026-12-31T20:00:00+00:00"), "2026-12-31T22:59:00+00:00")
+        self.assertEqual((n(a, "DE"), n(a, "AT")), (2, 2))
+        b = run(a, "2026-12-31T23:30:00+00:00")
+        self.assertEqual((n(b, "DE"), n(b, "AT")), (1, 3))
+        self.assertEqual(n(run(b, "2027-01-01T00:30:00+00:00"), "DE"), 2)      # only once
+
     def test_size_budget_all_countries(self):
         ccs = list(pc.TZ) + list(pc.NO_DST)
         t, d = U(2026, 1, 5, 0, 0), {}

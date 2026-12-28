@@ -347,6 +347,10 @@ def _country_en(cfg: Dict, cc: str) -> str:
 EUROPE_LINK = {"nb": "Drivstoffpriser land for land", "fi": "Polttoaineiden hinnat maittain", "sv": "Bränslepriser per land", "de": "Spritpreise nach Ländern", "fr": "Prix des carburants par pays", "es": "Precios de carburante por país", "pt": "Preços dos combustíveis por país", "da": "Brændstofpriser land for land", "nl": "Brandstofprijzen per land", "it": "Prezzi dei carburanti per paese", "pl": "Ceny paliw według krajów"}
 
 
+DE27 = ('<style>.de27:not([hidden]) { display:flex; gap:10px; align-items:flex-start; font-size:.9rem; background:var(--surf); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin:12px 0; } .de27 span { flex:1; } .de27 button { min-width:40px; min-height:40px; border:0; background:none; color:inherit; font-size:1.3rem; cursor:pointer; }</style><div data-de27 hidden class="de27"></div>'
+        '<script src="/de2027.js" defer></script>\n')   # Germany 2027 notice: web/de2027.js fills it and switches it off after 30 April 2027
+
+
 def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, jsonld: List[Dict],
          crumbs: str, modified: str, foot: str, og_image: str = "") -> str:
     x = TXT[cfg["lang"]]
@@ -381,7 +385,7 @@ def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, j
 <body>
 <header><a class="logo" href="/"><img src="/icon.svg" alt="" width="22" height="22" style="vertical-align:-4px"> EuroFuelPrices</a><a class="back" href="/">{escape(x['map'])}</a></header>
 {crumbs}
-<h1>{escape(h1)}</h1>
+{DE27 if canonical.startswith(SITE + "/de/") else ""}<h1>{escape(h1)}</h1>
 {body}
 <footer>
 <p>{foot}</p>

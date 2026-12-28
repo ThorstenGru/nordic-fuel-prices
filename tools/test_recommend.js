@@ -15,6 +15,8 @@ eq(recOfficial('DE', { source: 'tankerkoenig.de (MTS-K)' }, { source: 'tankerkoe
 eq(recOfficial('DE', { source: 'tankerkoenig.de (MTS-K)' }, { source: 'tankerkoenig', checked_at: ago(13) }, now), false);
 eq(recOfficial('DE', { source: 'tankerkoenig.de (MTS-K)' }, { source: 'anwb' }, now), false);
 eq(recOfficial('DE', { source: 'anwb.nl (ANWB POI API)' }, {}, now), false);
+{ const cut = Date.parse('2026-12-31T23:00:00Z'), p = ms => ({ source: 'tankerkoenig', checked_at: new Date(ms).toISOString() });   // read before the tax cut ended: valid until midnight, not after
+  eq(recOfficial('DE', {}, p(cut - 36e5), cut - 1), true); eq(recOfficial('DE', {}, p(cut - 36e5), cut), false); eq(recOfficial('DE', {}, p(cut), cut), true); }
 eq(recOfficial('AT', { source: 'e-control.at' }, { updated_at: null }, now), true);
 eq(recOfficial('FR', { source: 'data.economie.gouv.fr' }, { updated_at: ago(24) }, now), true);
 eq(recOfficial('FR', { source: 'data.economie.gouv.fr' }, { updated_at: ago(100) }, now), false);

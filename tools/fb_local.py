@@ -125,6 +125,9 @@ ADVICE = {
 }
 
 
+DE_TAX_CUT_END = datetime(2026, 12, 31, 23, tzinfo=timezone.utc)   # 1 Jan 2027 00:00 in Berlin
+
+
 def official(cc, s, p, now):
     """True for a price a driver can rely on: Austria's and Germany's official feeds, official prices of the last 3 days (FR, PT) or 7 days (IT: every change and at least weekly must be reported)."""
     src = str(p.get("source") or s.get("source") or "")
@@ -135,7 +138,8 @@ def official(cc, s, p, now):
     if cc == "at":
         return src.lower().startswith(("e-control", "econtrol"))
     if cc == "de":
-        return src == "tankerkoenig" and hours(p.get("checked_at")) <= 12
+        d = sp.parse_iso(p.get("checked_at"))
+        return src == "tankerkoenig" and hours(p.get("checked_at")) <= 12 and not d < DE_TAX_CUT_END <= now   # a price read before the tax cut ended is no longer true
     if cc == "fr":
         return "economie.gouv.fr" in src and hours(p.get("updated_at")) <= 72
     if cc == "pt":

@@ -23,6 +23,13 @@ def st98(i, p95, p98):
 
 
 class Plausibility(unittest.TestCase):
+    def test_a_nationwide_jump_is_not_flagged(self):   # Germany, 1 Jan 2027: the filters compare stations with each other, not with yesterday
+        S = crowd()
+        for s in S:
+            for p in s["prices"]:
+                p["price"] = round(p["price"] + 0.30, 3)
+        self.assertEqual(mark_implausible(S, "EUR"), {})
+
     def test_octane_order_country_level_slot(self):
         # one source's 98 has no 95 at the same station but sits below the country 95 median
         S = crowd() + [{"id": f"x{i}", "prices": [{"fuel_type": "98", "price": 1.50, "octane": 98, "source": "a"}]}

@@ -87,6 +87,7 @@ RURAL_SET = set(RURAL)
 # a station still has a real, dated MTS-K price. No extra request is made for this.
 METRO_WEIGHT = 2.0
 TK_TTL_H = {"metro": 8.0, "rural": 12.0}
+TAX_CUT_END = datetime(2026, 12, 31, 23, tzinfo=timezone.utc).timestamp()   # 1 Jan 2027 00:00 in Berlin: a price read before it still has the tax cut in it
 STATE_V = 1
 
 # Accuracy meter (A): every ANWB-versus-MTS-K difference is counted in 1-cent bins, per day, so we can say how far ANWB is off.
@@ -452,9 +453,12 @@ class GermanyScraper(BaseScraper):
                 continue
             ts = next((p.get("checked_at") for p in st.get("prices") or [] if p.get("checked_at")), None)
             try:
-                age_h = (now - datetime.fromisoformat(ts).timestamp()) / 3600
+                read = datetime.fromisoformat(ts).timestamp()
             except (TypeError, ValueError):
                 continue
+            if read < TAX_CUT_END <= now:
+                continue
+            age_h = (now - read) / 3600
             if 0 <= age_h <= TK_TTL_H["rural" if st.get("_stratum") == "rural" else "metro"]:
                 seen[sid] = dict(st, _carried=True)
                 carried += 1
