@@ -57,6 +57,7 @@ EXCLUDE_ANWB = os.environ.get("SEO_EXCLUDE_ANWB") == "1"   # kill switch: skip c
 from seo_text import COUNTRIES, MONTHS, TXT  # (country settings and page texts live in seo_text.py)
 import town_cards
 import cap_import
+import events_2027
 
 
 def slugify(name: str, lang: str) -> str:
@@ -387,6 +388,7 @@ def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, j
 <header><a class="logo" href="/"><img src="/icon.svg" alt="" width="22" height="22" style="vertical-align:-4px"> EuroFuelPrices</a><a class="back" href="/">{escape(x['map'])}</a></header>
 {crumbs}
 {DE27 if canonical.startswith(SITE + "/de/") else ""}<h1>{escape(h1)}</h1>
+{events_2027.notice_html([(canonical[len(SITE) + 1:].split("/")[0].upper(), "")], datetime.now(timezone.utc).date(), cfg["lang"])}
 {body}
 <footer>
 <p>{foot}</p>
@@ -536,6 +538,12 @@ def history_html(cc: str, cfg: Dict, x: Dict[str, str], labels: Dict[str, str]) 
         pts = " ".join(f"{px(i):.1f},{py(v):.1f}" for i, v in enumerate(ser[key]) if v is not None)
         if pts:
             lines += f'<polyline fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round" points="{pts}"/>'
+    t0, t1 = datetime.fromisoformat(dates[0]), datetime.fromisoformat(dates[-1])
+    for n, (day, label) in enumerate(events_2027.chart_marks(cfg.get("iso", cc).upper(), dates[0], dates[-1])):
+        # by date, not snapped to the next weekly value
+        mx = L + (W - L - R) * (datetime.fromisoformat(day) - t0) / (t1 - t0)
+        lines += (f'<line x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}" stroke="var(--text3)" stroke-dasharray="4 4"/>'
+                  f'<text x="{mx - 4:.1f}" y="{T + 10 + 13 * (n % 3)}" text-anchor="end" font-size="11" fill="var(--text3)">{escape(label)}</text>')
     axis = (f'<text x="{L}" y="{H - 8}" font-size="11" fill="var(--text3)">{escape(fmt_day(dates[0], cfg["lang"]) + " " + dates[0][:4])}</text>'
             f'<text x="{W - R}" y="{H - 8}" text-anchor="end" font-size="11" fill="var(--text3)">{escape(fmt_day(dates[-1], cfg["lang"]) + " " + dates[-1][:4])}</text>')
     title = f'{x["hist_h"]}: {labels.get("P95", "")} {ser["p"][-1]:.2f}, {labels.get("DIESEL", "")} {ser["d"][-1]:.2f} €/L ({dates[-1]})'

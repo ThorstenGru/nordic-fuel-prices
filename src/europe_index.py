@@ -14,6 +14,7 @@ the source grade so a grade-D/C median is never presented as equal to an officia
 """
 
 import csv
+import events_2027
 import io
 import json
 import os
@@ -258,17 +259,29 @@ def crumbs(items: List[Tuple[str, Optional[str]]]) -> str:
     return '<nav class="crumbs" aria-label="Breadcrumbs">' + " › ".join(parts) + "</nav>\n"
 
 
+def tax_mark(cc: str, today: str) -> str:
+    """Germany's 7-day change contains the end of the tax rebate until 8 January 2027."""
+    return "*" if cc == "DE" and "2027-01-01" <= today[:10] <= "2027-01-08" else ""
+
+
+def tax_note(today: str, lang: str = "en") -> str:
+    if not tax_mark("DE", today):
+        return ""
+    text = {"sv": "innehåller skatteändringen 1 januari", "de": "enthält Steueränderung vom 1. Januar", "da": "indeholder afgiftsændringen 1. januar"}
+    return f'<p class="note">* {text.get(lang, "includes the tax change of 1 January")}</p>'
+
+
 def ranking_table(elig, fuel: str, hist, today: str) -> str:
     rows = sorted(((v[fuel]["median"], cc) for cc, v in elig.items() if fuel in v))
     out = []
     for i, (m, cc) in enumerate(rows, 1):
         d = change_7d_value(hist, today, fuel, cc, m)
-        chg = "<td>–</td>" if d is None else f'<td class="{"up" if d > 0 else "dn"}">{d:+.3f}</td>'
+        chg = "<td>–</td>" if d is None else f'<td class="{"up" if d > 0 else "dn"}">{d:+.3f}{tax_mark(cc, today)}</td>'
         v = elig[cc][fuel]
         out.append(f'<tr><td>{i}</td><td class="n">{escape(NAMES[cc])}</td><td class="p">{eur(m)}</td>{chg}'
                    f'<td>{v["n"]}</td><td><span class="grade">{escape(str(v["grade"]))}</span></td></tr>')
     return ('<div class="tw"><table><thead><tr><th>#</th><th>Country</th><th>€/L (median)</th><th>7-day change</th>'
-            '<th>Stations</th><th>Grade</th></tr></thead><tbody>' + "".join(out) + "</tbody></table></div>")
+            '<th>Stations</th><th>Grade</th></tr></thead><tbody>' + "".join(out) + "</tbody></table></div>" + tax_note(today))
 
 
 def pair_rows(elig, a: str, b: str):
@@ -440,12 +453,12 @@ def build_index_lang(lang: str, elig, hist, today: str, updated: str) -> str:
         out = []
         for i, (m, cc) in enumerate(rows, 1):
             d = change_7d_value(hist, today, fuel, cc, m)
-            chg = "<td>–</td>" if d is None else f'<td class="{"up" if d > 0 else "dn"}">{d:+.3f}</td>'
+            chg = "<td>–</td>" if d is None else f'<td class="{"up" if d > 0 else "dn"}">{d:+.3f}{tax_mark(cc, today)}</td>'
             v = elig[cc][fuel]
             out.append(f'<tr><td>{i}</td><td class="n">{escape(nm.get(cc, NAMES[cc]))}</td><td class="p">{eur(m)}</td>{chg}'
                        f'<td>{v["n"]}</td><td><span class="grade">{escape(str(v["grade"]))}</span></td></tr>')
         return (f'<div class="tw"><table><thead><tr><th>#</th><th>{x["c"]}</th><th>{x["m"]}</th><th>{x["ch"]}</th><th>{x["st"]}</th><th>{x["g"]}</th></tr></thead>'
-                f'<tbody>{"".join(out)}</tbody></table></div>')
+                f'<tbody>{"".join(out)}</tbody></table></div>' + tax_note(today, lang))
 
     lo = min(((v["p95"]["median"], cc) for cc, v in elig.items() if "p95" in v), default=None)
     hi = max(((v["p95"]["median"], cc) for cc, v in elig.items() if "p95" in v), default=None)
@@ -467,6 +480,14 @@ def build_index_lang(lang: str, elig, hist, today: str, updated: str) -> str:
     return head(x["title"], x["desc"].format(n=n), url, ld, lang=lang, locale=x["locale"], back=x["back"], alts=alts) + body + foot_html
 
 
+def build_changes() -> str:
+    url = SITE + events_2027.CALENDAR
+    body = crumbs([("Home", "/"), ("Europe fuel price index", "/europe/"), ("Changes 2027", None)]) + events_2027.calendar_body(NAMES)
+    return (head("Fuel tax and price cap changes 2027 in Europe", "When fuel taxes, subsidies and price caps change in European countries in 2027, with sources.",
+                 url, [breadcrumb_ld([("Home", SITE + "/"), ("Changes 2027", url)])]) + body
+            + '<footer><p>No legal or tax advice; check the official source. <a href="/europe/">Europe fuel price index</a></p></footer>\n</body>\n</html>\n')
+
+
 def build_pair(a: str, b: str, elig, updated: str, image: str = "") -> str:
     rows = pair_rows(elig, a, b)
     url = f"{SITE}/europe/{pair_slug(a, b)}/"
@@ -477,6 +498,7 @@ def build_pair(a: str, b: str, elig, updated: str, image: str = "") -> str:
                   f'<td class="p">{vb - va:+.3f}</td><td class="p">{abs(vb - va) * FILL_L:.2f}</td></tr>' for label, va, vb, _ in rows)
     body = (crumbs([("Home", "/"), ("Europe fuel price index", "/europe/"), (f"{na} vs {nb}", None)])
             + f"<h1>Fuel prices: {escape(na)} vs {escape(nb)}</h1><p class=\"lede\">{escape(pair_sentence(a, b, rows))}</p>"
+            f"{events_2027.notice_html([(a, na), (b, nb)], datetime.now(timezone.utc).date())}"
             f'<div class="tw"><table><thead><tr><th>Fuel</th><th>{escape(na)} €/L</th><th>{escape(nb)} €/L</th><th>Difference (B − A)</th>'
             f'<th>{FILL_L} L fill-up gap (€)</th></tr></thead><tbody>{trs}</tbody></table></div>'
             f'<p class="note">Before you drive over the border just for fuel, weigh the extra distance: a 40 km detour in a car using 7 L/100 km burns about 2.8 L. '
@@ -564,6 +586,8 @@ def main(data_dir: Path = DATA_DIR, backup: Optional[Path] = None) -> int:
                 pimg = f"{SITE}/og/{pair_slug(a, b)}.png"
             write(data_dir / "europe" / pair_slug(a, b) / "index.html", build_pair(a, b, elig, updated, pimg))
             urls.append((f"{SITE}/europe/{pair_slug(a, b)}/", today))
+    write(data_dir / "europe" / "changes-2027" / "index.html", build_changes())
+    urls = urls + [(f"{SITE}{events_2027.CALENDAR}", today)]
     write_sitemap(data_dir / "sitemap-europe.xml", urls)
 
     add_to_sitemap_index(data_dir)
