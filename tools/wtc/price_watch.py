@@ -22,7 +22,7 @@ CHECKS = [
 
 
 def text_of(html):
-    t = re.sub(r"<script.*?</script[^>]*>|<style.*?</style[^>]*>", " ", html, flags=re.S)
+    t = re.sub(r"<script.*?</script[^>]*>|<style.*?</style[^>]*>", " ", html, flags=re.S | re.I)
     t = re.sub(r"<[^>]+>", " ", t)
     t = t.replace("&nbsp;", " ").replace("&gt;", ">")
     return re.sub(r"\s+", " ", t)
