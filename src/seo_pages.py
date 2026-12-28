@@ -56,6 +56,7 @@ EXCLUDE_ANWB = os.environ.get("SEO_EXCLUDE_ANWB") == "1"   # kill switch: skip c
 
 from seo_text import COUNTRIES, MONTHS, TXT  # (country settings and page texts live in seo_text.py)
 import town_cards
+import cap_import
 
 
 def slugify(name: str, lang: str) -> str:
@@ -436,6 +437,41 @@ def row_time(s: Dict, fuels: List[str], c: Ctx) -> str:
     return fmt_when(newest, c.lang)
 
 
+DE_CAP_FUEL = {"E10": "E10", "E5_95": "E5", "DIESEL": "DIESEL"}
+
+
+def de_cap_store() -> Dict:
+    try:
+        return json.loads(cap_import.STORE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def cap_note(c: "Ctx", station: Dict, fuel: str, price: float) -> str:
+    """German pages only, and only while an official maximum price is valid: the distance to it under the price."""
+    if c.cc != "de" or fuel not in DE_CAP_FUEL:
+        return ""
+    row = next((p for p in station.get("prices") or [] if p.get("fuel_type") == DE_CAP_FUEL[fuel] and p.get("price") == price), None)
+    d = cap_import.below_mills(de_cap_store(), station, row) if row else None
+    if d is None:
+        return ""
+    mw = " · Autobahn" if station.get("motorway") else ""
+    return f'<span class="sub">{round(d / 10)} ct unter dem Höchstpreis{mw}</span>'
+
+
+def cap_box(now: datetime) -> str:
+    """The three maximum prices on /de/, only while one is valid."""
+    row = cap_import.current(de_cap_store(), now)
+    if not row:
+        return ""
+    eur = lambda m: f"{m / 1000:.3f}".rstrip("0").replace(".", ",") + " €"
+    line = lambda p: f"Super E5 {eur(p['e5'])} · E10 {eur(p['e10'])} · Diesel {eur(p['diesel'])}"
+    since = datetime.fromisoformat(row["valid_from"].replace("Z", "+00:00")).astimezone(cap_import.BERLIN)
+    return (f'<div class="note"><strong>Höchstpreise seit {since:%d.%m.%Y, %H:%M} Uhr:</strong> {line(row["regular"])}<br>'
+            f'Autobahn: {line(row["motorway"])}<br>Quelle: MTS-K, Bundeskartellamt. Angaben ohne Gewähr. '
+            f'<a href="/de/spritpreisdeckel/">So funktioniert der Deckel</a></div>')
+
+
 def station_table(rows: List[Tuple[Dict, float]], c: Ctx, show_town: Optional[Dict[str, str]] = None) -> str:
     cfg, x = c.cfg, c.x
     present = [f for f, _ in cfg["fuels"] if any(fresh_price(s, f, c.now, cfg) for s, _ in rows)] or list(cfg["cheapest"])
@@ -454,7 +490,7 @@ def station_table(rows: List[Tuple[Dict, float]], c: Ctx, show_town: Optional[Di
         if show_town and s.get("id") in show_town:
             sub = f"{show_town[s['id']]} · {x['km'].format(d=f'{d:.0f}')}"
         cells = "".join(
-            f'<td class="p">{fmt_price(fp[0], cfg)}</td>' if (fp := fresh_price(s, f, c.now, cfg)) else '<td class="p">–</td>'
+            f'<td class="p">{fmt_price(fp[0], cfg)}{cap_note(c, s, f, fp[0])}</td>' if (fp := fresh_price(s, f, c.now, cfg)) else '<td class="p">–</td>'
             for f in present)
         body.append(f'<tr><td class="n">{escape(name)}<span class="sub">{escape(sub)}</span></td>{cells}'
                     f'<td>{row_time(s, present, c)}</td></tr>')
@@ -756,7 +792,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
         by_letter[disp[0].upper()].append(f'<li><a href="/{cc}/{slug}/">{escape(disp)}</a>{extra}</li>')
     towns_html = "".join(f'<h2>{escape(l)}</h2><ul class="links">{"".join(v)}</ul>' for l, v in sorted(by_letter.items()))
     rank_link = f'<p><a href="/{cc}/{cfg["rank"]["slug"]}/">{escape(cfg["rank"]["h1"])} →</a></p>' if cfg.get("rank") and town_lows else ""
-    hub_body = (f'<p class="lede">{(cfg.get("hub_lede") or x["hub_lede"]).format(n=len(hub_rows))}</p>' + rank_link + "".join(top)
+    hub_body = (f'<p class="lede">{(cfg.get("hub_lede") or x["hub_lede"]).format(n=len(hub_rows))}</p>' + rank_link + (cap_box(now) if cc == "de" else "") + "".join(top)
                 + history_html(cc, cfg, x, labels) + f"<h2>{escape(x['h_find'])}</h2>{towns_html}")
     (out / "index.html").write_text(
         page(cfg, cfg["hub_title"], (cfg.get("hub_desc") or x["hub_desc"]).format(n=len(hub_rows)), hub_url, cfg["hub"], hub_body,

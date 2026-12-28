@@ -106,6 +106,36 @@ def add(store: dict, caps: list[Cap], accept_jump: bool = False) -> int:
     return new
 
 
+STALE = timedelta(days=7)
+
+
+def current(store: dict, moment: datetime):
+    """Die zum Zeitpunkt geltende Fassung aus der gespeicherten Datei, oder None (gleiche Regel wie web/de2027.js)."""
+    if not store.get("enabled") or moment >= datetime.fromisoformat(store["end"].replace("Z", "+00:00")):
+        return None
+    live = [(datetime.fromisoformat(r["valid_from"].replace("Z", "+00:00")), r["published_on"], r) for r in store["caps"]]
+    live = [x for x in live if x[0] <= moment]
+    if not live:
+        return None
+    start, _, row = max(live, key=lambda x: (x[0], x[1]))
+    return row if moment - start < STALE else None
+
+
+def below_mills(store: dict, station: dict, price: dict):
+    """Zehntelcent unter dem Höchstpreis, der beim Lesen des Preises galt; None, wenn kein Vergleich möglich ist oder der Preis darüber liegt
+    (eine Markierung "darüber" wird bewusst nicht gezeigt, siehe docs/de-2027-inventory.md)."""
+    fuel = str(price.get("fuel_type", "")).lower()
+    read = price.get("checked_at") or price.get("updated_at")
+    if fuel not in FUELS or not read:
+        return None
+    row = current(store, datetime.fromisoformat(str(read).replace("Z", "+00:00")))
+    if not row:
+        return None
+    cap = row["motorway" if station.get("motorway") else "regular"][fuel]
+    d = cap - round(float(price["price"]) * 1000)
+    return d if d >= 0 else None
+
+
 def main(argv: list[str]) -> int:
     files = [a for a in argv if not a.startswith("--")]
     if len(files) != 1:

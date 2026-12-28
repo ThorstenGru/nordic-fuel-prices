@@ -6169,10 +6169,12 @@ function stBody(s) {
     const sp = sheetPrice(p.price, p.currency);
     const e10 = p.fuel_type === 'E10' ? ` <span title="E10" style="font-size:0.62rem;opacity:.75">${t('e10ok')}</span>` : '';
     const np = p.plausible === false;
-    const sus = np ? '' : suspectMsg(s.country, p);       // not flagged by the pipeline, but the data contradicts it: shown, marked, never ranked first
+    const sus = np ? '' : suspectMsg(s.country, p);
+    const cl = s.country === 'DE' && !np && window.DE27 ? window.DE27.capLine(s, p, lang) : '';       // not flagged by the pipeline, but the data contradicts it: shown, marked, never ranked first
     return `<tr class="${np ? 'np' : ''}"><td class="ft">${np ? ico('warn', 'sm') + ' ' : ''}${fuelLabel(p)}${e10}</td><td class="pr">${p3(sp.n)}</td><td class="un">${esc(sp.u)}${UNIT[p.unit]||''}${sp.alt ? `<small>${p3(esc(sp.alt))}${UNIT[p.unit]||''}</small>` : ''}</td></tr>`
       + (np ? `<tr class="np"><td class="pv npnote" colspan="3"><b>${npHead(p)}</b> — ${npWhy(p)}. ${t('npExcluded')}</td></tr>`
-            : (sus ? `<tr><td class="pv" colspan="3"><span class="sus-note">${ico('warn', 'sm')} ${sus}</span></td></tr>` : ''));
+            : (sus ? `<tr><td class="pv" colspan="3"><span class="sus-note">${ico('warn', 'sm')} ${sus}</span></td></tr>` : ''))
+      + (cl ? `<tr><td class="pv" colspan="3">${esc(cl)}</td></tr>` : '');
   }).join('') + (missing ? `<tr><td class="ft">${fFuel === 'P95' ? '95' : fFuel === 'P98' ? '98' : esc(fFuel)}</td><td colspan="2" style="text-align:right"><span class="nobadge">${t('noPriceRep')}</span></td></tr>` : '');
   const noP   = !s.prices?.length ? `<div style="margin:4px 0"><span class="nobadge">${t('noPriceRep')}</span></div>` : '';
   const src = (s.prices || []).filter(p => p.plausible !== false).map(p => { const pv = provHtml(p); return pv ? `<div class="pv-r"><b>${fuelLabel(p)}</b> ${pv}</div>` : ''; }).join('');

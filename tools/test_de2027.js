@@ -1,7 +1,7 @@
 // Tests for the Germany 2027 notice (web/de2027.js), the 21-day price preview (PEV-PURE block in web/app.js) and its data file.  node tools/test_de2027.js
 // The states and dates must not depend on the time zone of the device: the file runs itself again under two far-away zones.
 const fs = require('fs'), assert = require('assert'), eq = assert.strictEqual, cp = require('child_process');
-const { state, text, capAt, TXT } = require('../web/de2027.js');
+const { state, text, capAt, capLine, TXT } = require('../web/de2027.js');
 const src = fs.readFileSync(__dirname + '/../web/app.js', 'utf8').replace(/\r\n/g, '\n');
 const pure = n => { const m = src.match(new RegExp(`// ${n}-PURE-BEGIN[^\\n]*\\n([\\s\\S]*?)// ${n}-PURE-END`)); assert(m, n + ' block not found'); return m[1]; };
 const { pevFor } = new Function(pure('PEV') + '; return { pevFor };')();
@@ -21,6 +21,10 @@ eq(capAt(D, at('2027-01-07T10:59:59Z')).regular.e5, 2050); eq(capAt(D, at('2027-
 eq(state(at('2027-01-14T11:00:00Z'), D), 'cap_pending'); eq(state(at('2027-01-06T12:00:00Z'), { ...D, enabled: false }), 'cap_pending'); eq(state(at('2027-01-06T12:00:00Z'), { ...D, caps: [] }), 'cap_pending');
 eq(capAt({ ...D, caps: [cap('2027-04-30T10:00:00Z', 2050)] }, at('2027-04-30T22:00:00Z')), null);
 assert(/E5 2,05 € · E10 2,00 € · Diesel 2,25 €\. Autobahn: E5 2,40 €/.test(text('de', at('2027-01-06T12:00:00Z'), D)), text('de', at('2027-01-06T12:00:00Z'), D));
+// distance to the maximum: same fuel, the value valid when the price was read, never an "above" mark
+const pr = (fuel_type, price, checked_at = '2027-01-06T12:30:00Z') => ({ fuel_type, price, checked_at });
+eq(capLine({}, pr('E5', 1.93), 'de', D), '12 ct unter dem Höchstpreis'); eq(capLine({ motorway: true }, pr('E5', 2.33), 'de', D), '7 ct unter dem Höchstpreis · Autobahn: höherer Höchstpreis');
+for (const p of [pr('E5', 2.06), pr('98', 1.9), pr('E5', 1.93, null), pr('E5', 1.93, '2027-01-06T10:00:00Z')]) eq(capLine({}, p, 'de', D), '');
 for (const [l, x] of Object.entries(TXT)) assert.deepStrictEqual(Object.keys(x), Object.keys(TXT.en), l);
 
 // the noon rule ends for Germany at midnight in Berlin (not 01:00) and goes on in Austria

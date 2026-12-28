@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from cap_import import BERLIN, STORE, add, cap_at, parse, status  # noqa: E402
+from cap_import import BERLIN, STORE, add, below_mills, cap_at, parse, status  # noqa: E402
 
 SAMPLE = (Path(__file__).parent / "fixtures" / "mtsk-cap-sample.csv").read_bytes()   # official test package of 28 Dec 2026
 HEAD = SAMPLE.decode("utf-8-sig").splitlines()[0]
@@ -61,6 +61,16 @@ class CapImport(unittest.TestCase):
         for price, motorway, want in ((1979, False, "within"), (1980, False, "within"), (1989, False, "above"), (2330, True, "within"),
                                       (2339, True, "above"), (2100, None, "unknown"), (2339, None, "above")):
             self.assertEqual(status(price, 1980, 2330, motorway), want)
+
+    def test_distance_uses_the_cap_valid_when_read(self):
+        store = {"enabled": True, "end": "2027-04-30T22:00:00Z", "caps": []}
+        add(store, parse(feed(R1)))
+        row = {"fuel_type": "E5", "price": 1.93, "checked_at": "2027-01-06T12:30:00+00:00"}
+        self.assertEqual(below_mills(store, {}, row), 120)
+        self.assertEqual(below_mills(store, {"motorway": True}, dict(row, price=2.33)), 70)
+        for bad in (dict(row, price=2.06), dict(row, fuel_type="98"), dict(row, checked_at=None), dict(row, checked_at="2027-01-06T10:00:00+00:00")):
+            self.assertIsNone(below_mills(store, {}, bad))
+        self.assertIsNone(below_mills({**store, "enabled": False}, {}, row))
 
     def test_published_file_has_no_test_data(self):
         store = json.loads(STORE.read_text(encoding="utf-8"))
