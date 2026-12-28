@@ -27,7 +27,9 @@ os.makedirs(CACHE, exist_ok=True)
 
 
 def live(name, fresh=False):
-    p = os.path.join(CACHE, name)
+    p = os.path.normpath(os.path.join(CACHE, name))
+    if not p.startswith(CACHE + os.sep):      # the name comes from a request path: nothing outside the cache folder
+        raise ValueError(name)
     if fresh or not os.path.exists(p):
         req = urllib.request.Request(LIVE + name, headers={'User-Agent': 'efp-test-harness'})
         with urllib.request.urlopen(req, timeout=90) as r:
