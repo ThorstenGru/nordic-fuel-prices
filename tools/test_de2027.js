@@ -54,3 +54,7 @@ eq(pevFor([{ ...ev, date: '2027-01-18' }], 'CH', 'p95', now).length, 1); eq(pevF
 if (process.env.DE27_TZ) process.exit(0);
 for (const TZ of ['Pacific/Auckland', 'America/Los_Angeles']) cp.execFileSync(process.execPath, [__filename], { env: { ...process.env, TZ, DE27_TZ: '1' }, stdio: 'inherit' });
 console.log('test_de2027: ok');
+
+// the app must survive a cached older de2027.js (broke tapping German stations on 2026-12-28)
+const appSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'web', 'app.js'), 'utf8');
+if (/DE27\.(capLine|text|render)\(/.test(appSrc)) throw new Error('call window.DE27 functions with ?.(');

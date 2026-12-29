@@ -16,15 +16,15 @@ for (const [file, konst] of [['vehicles.json', 'VEH_V'], ['vehicles_eea.json', '
   if (fix) { js = js.replace(re, `$1${+m[2] + 1}$3${hash}`); jsChanged = true; console.log(`${file}: ${konst} ${m[2]} -> ${+m[2] + 1}`); }
   else { console.error(`${file} changed (hash ${m[4]} -> ${hash}) but ${konst} was not bumped. Run: node tools/check_data_versions.js --fix`); bad++; }
 }
-// app.js is loaded as app.js?v=<hash>: the version in the URL must follow the file, or returning visitors keep the old script.
-// (written last: the version bumps above edit app.js and so change its hash)
 if (jsChanged) fs.writeFileSync(path.join(root, 'app.js'), js);
-{
-  const hash = hashOf('app.js'), re = /(src="app\.js\?v=)([0-9a-f]{10})(")/, m = html.match(re);
-  if (!m) { console.error('index.html: no <script src="app.js?v=..."> found'); bad++; }
+// the scripts are loaded as <name>.js?v=<hash>: the version in the URL must follow the file, or a cache (browser, Cloudflare: 4 h) serves the old one
+// next to a new app.js. app.js goes last: the version bumps above edit it and so change its hash.
+for (const file of ['de2027.js', 'app.js']) {
+  const hash = hashOf(file), re = new RegExp(`(src="${file.replace('.', '\\.')}\\?v=)([0-9a-f]{10})(")`), m = html.match(re);
+  if (!m) { console.error(`index.html: no <script src="${file}?v=..."> found`); bad++; }
   else if (m[2] !== hash) {
-    if (fix) { fs.writeFileSync(path.join(root, 'index.html'), html.replace(re, '$1' + hash + '$3')); console.log('app.js: v ' + m[2] + ' -> ' + hash); }
-    else { console.error('app.js changed (v ' + m[2] + ' -> ' + hash + ') but index.html was not updated. Run: node tools/check_data_versions.js --fix'); bad++; }
+    if (fix) { html = html.replace(re, '$1' + hash + '$3'); fs.writeFileSync(path.join(root, 'index.html'), html); console.log(file + ': v ' + m[2] + ' -> ' + hash); }
+    else { console.error(file + ' changed (v ' + m[2] + ' -> ' + hash + ') but index.html was not updated. Run: node tools/check_data_versions.js --fix'); bad++; }
   }
 }
 if (bad) process.exit(1);

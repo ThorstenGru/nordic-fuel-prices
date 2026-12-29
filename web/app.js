@@ -6170,7 +6170,7 @@ function stBody(s) {
     const e10 = p.fuel_type === 'E10' ? ` <span title="E10" style="font-size:0.62rem;opacity:.75">${t('e10ok')}</span>` : '';
     const np = p.plausible === false;
     const sus = np ? '' : suspectMsg(s.country, p);
-    const cl = s.country === 'DE' && !np && window.DE27 ? window.DE27.capLine(s, p, lang) : '';       // not flagged by the pipeline, but the data contradicts it: shown, marked, never ranked first
+    const cl = s.country === 'DE' && !np && window.DE27?.capLine?.(s, p, lang) || '';       // not flagged by the pipeline, but the data contradicts it: shown, marked, never ranked first
     return `<tr class="${np ? 'np' : ''}"><td class="ft">${np ? ico('warn', 'sm') + ' ' : ''}${fuelLabel(p)}${e10}</td><td class="pr">${p3(sp.n)}</td><td class="un">${esc(sp.u)}${UNIT[p.unit]||''}${sp.alt ? `<small>${p3(esc(sp.alt))}${UNIT[p.unit]||''}</small>` : ''}</td></tr>`
       + (np ? `<tr class="np"><td class="pv npnote" colspan="3"><b>${npHead(p)}</b> — ${npWhy(p)}. ${t('npExcluded')}</td></tr>`
             : (sus ? `<tr><td class="pv" colspan="3"><span class="sus-note">${ico('warn', 'sm')} ${sus}</span></td></tr>` : ''))
@@ -6578,7 +6578,7 @@ let _vpt = null;
 function schedVP() { clearTimeout(_vpt); _vpt = setTimeout(checkVP, 150); }
 // Germany 2027 notice (web/de2027.js): on the map while Germany is in the middle of the screen; checked every minute so it switches on time
 let de27Here = false;
-function de27Upd() { window.DE27?.render(document.getElementById('de27'), lang, de27Here); }
+function de27Upd() { window.DE27?.render?.(document.getElementById('de27'), lang, de27Here); }
 setInterval(de27Upd, 60000);
 function checkVP() {
   const b = map.getBounds(), z = map.getZoom();
@@ -10574,7 +10574,7 @@ function rtRenderOut() {
   const used = `<br>${t(R.fb ? 'rtUsedFb' : 'rtUsed', { r: t(R.via === 'valhalla' ? 'rtProvVal' : 'rtProvOsrm') })}${R.ferry ? ' ' + t('rtFerryNote') : ''}`;
   const clr = `<button class="upd-line" style="margin-left:6px" data-on-click="rtClear()">${ico('close', 'sm')} ${t('rtClear')}</button>`;
   const best = R.best ? t('rtBest', { s: eur(R.best.saving) }) : t('rtNoBest', { s: eur(RT_MIN_SAVE) });
-  const deTxt = R.countries.includes('DE') && window.DE27?.text(lang, Date.now()), de27 = deTxt ? `<p class="rt-sum"><b>${esc(CNAMES.DE)}:</b> ${esc(deTxt)}</p>` : '';   // above the plan, not inside the folded details
+  const deTxt = R.countries.includes('DE') && window.DE27?.text?.(lang, Date.now()), de27 = deTxt ? `<p class="rt-sum"><b>${esc(CNAMES.DE)}:</b> ${esc(deTxt)}</p>` : '';   // above the plan, not inside the folded details
   // tax or price rule changes on the way within the next 3 days (Germany has its own notice above until May)
   pevLoad();
   const rtPev = R.countries.flatMap(c => pevFor(pevData || [], c, 'p95', Date.now()).filter(e => Date.parse(e.date) - Date.now() < 3 * 864e5)
