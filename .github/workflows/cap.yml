@@ -1,0 +1,63 @@
+# German maximum fuel price: imports CSV files uploaded to inbox/, checks every evening that a value is there, and can fetch it itself.
+# The fetch is OFF until Mobilithek has agreed to automated use of the address: set the repository variable DE_CAP_FETCH to "on".
+name: Spritpreisdeckel
+
+on:
+  push:
+    branches: [main]
+    paths: ['inbox/*.csv']
+  schedule:
+    - cron: "30 19 * * *"      # 20:30 German winter time
+  workflow_dispatch:
+    inputs:
+      accept_jump:
+        description: Accept a change of more than 25 ct (check the value first)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: de-cap
+
+jobs:
+  cap:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write       # to start Deploy Web: a commit made by a workflow does not start it
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          ref: main
+      - name: Fetch from Mobilithek
+        if: ${{ vars.DE_CAP_FETCH == 'on' }}
+        continue-on-error: true
+        run: curl -fsS --max-time 60 -o inbox/fetched-$(date +%F).csv https://mobilithek.info/mdp-api/mdp-conn-server/v1/publication/1070746357198643200/file/noauth
+      - name: Import
+        id: import
+        continue-on-error: true
+        env:
+          JUMP: ${{ inputs.accept_jump && '--accept-jump' || '' }}
+        run: |
+          shopt -s nullglob
+          python3 src/cap_inbox.py import inbox/*.csv $JUMP
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- web/de_price_cap.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/de_price_cap.json
+          git commit -m "Spritpreisdeckel: new official value"
+          git pull --rebase
+          git push
+          gh workflow run deploy-web.yml
+      - name: Rejected file
+        if: ${{ steps.import.outcome == 'failure' }}
+        run: exit 1
+      - name: Is a value missing?
+        if: ${{ github.event_name == 'schedule' }}
+        run: python3 src/cap_inbox.py check
