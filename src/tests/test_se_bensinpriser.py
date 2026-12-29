@@ -135,6 +135,29 @@ class RateLimitStopsEveryone(unittest.TestCase):
         self.assertEqual(sum(1 for c in station_calls if "/by" in c or "/stad" in c) <= 1, True)
 
 
+class TimeBudget(unittest.TestCase):
+    """A slow site must not cost the whole country: reading stops at the budget and the sweden.py timeout stays above it."""
+    def test_no_list_page_is_requested_after_the_budget(self):
+        import asyncio
+        calls = []
+
+        async def fake_get(session, url, as_json=False):
+            calls.append(url)
+            return {"stations": [{"link": "/station/a", "lat": 1, "lng": 2, "countyLink": "x-lan", "communeLink": "ort", "tiers": {"price95": 2}}]}
+        orig, orig_budget = b._get, b.BUDGET_S
+        b._get, b.BUDGET_S = fake_get, 0
+        try:
+            with self.assertRaises(RuntimeError):   # nothing read
+                asyncio.run(b.fetch(None, entry))
+        finally:
+            b._get, b.BUDGET_S = orig, orig_budget
+        self.assertEqual(len(calls), 1)   # the overview only
+
+    def test_budget_leaves_room_below_the_country_timeout(self):
+        from scrapers.sweden import SwedenScraper
+        self.assertLess(b.BUDGET_S + 200, SwedenScraper.TIMEOUT_S)
+
+
 class Communes(unittest.TestCase):
     def test_only_communes_with_a_current_price_for_the_fuel_are_read(self):
         doc = {"stations": [

@@ -15,6 +15,7 @@ the scraper that calls this runs every 3 hours.
 import asyncio
 import html
 import re
+import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
@@ -30,6 +31,7 @@ MAX_PAGES = 8            # the biggest commune has 26 priced stations (2 pages);
 DELAY_S = 1.0            # pause before every request
 CONCURRENCY = 1          # one request at a time: with three at once the site answered 429 (too many requests)
 ACTIVE_FUELS = ("95", "98", "diesel")   # 98 adds about 16 communes; diesel (about 450 stations, ~100 more requests) replaced ANWB, whose diesel list prices spread 18-26 SEK where the real ones sit within 1 SEK
+BUDGET_S = 1200          # stop reading after this and keep the rows; must stay well under SwedenScraper.TIMEOUT_S, which drops the whole country
 MAX_AGE = timedelta(days=3)   # the site's own rule: a price is current for at most 3 days
 PRICE_MIN, PRICE_MAX = 8.0, 45.0   # SEK per litre, plausibility band
 
@@ -150,7 +152,8 @@ async def fetch(session: aiohttp.ClientSession, price_entry: Callable[..., Dict]
     if not idx:
         raise RuntimeError("bensinpriser.nu overview unreadable")
     sem = asyncio.Semaphore(CONCURRENCY)
-    limited = asyncio.Event()   # set by the first 429: every other task stops asking, what was read so far is kept
+    limited = asyncio.Event()   # set by the first 429 or the time budget: every other task stops asking, what was read so far is kept
+    start = time.monotonic()
 
     async def commune_rows(fuel: str, county: str, commune: str) -> List[Dict[str, Any]]:
         rows: List[Dict[str, Any]] = []
@@ -158,6 +161,10 @@ async def fetch(session: aiohttp.ClientSession, price_entry: Callable[..., Dict]
         for n in range(MAX_PAGES):
             async with sem:
                 if limited.is_set():
+                    break
+                if time.monotonic() - start >= BUDGET_S:
+                    limited.set()
+                    print(f"[SE/bensinpriser] time budget of {BUDGET_S} s used up; stopping, keeping the rows read so far")
                     break
                 await asyncio.sleep(DELAY_S)
                 try:
@@ -181,7 +188,7 @@ async def fetch(session: aiohttp.ClientSession, price_entry: Callable[..., Dict]
     stations = build_stations(rows_by_fuel, idx, price_entry, today)
     n_rows = sum(len(r) for r in rows_by_fuel.values())
     print(f"[SE/bensinpriser] {n_rows} price rows, {len(stations)} current stations, "
-          f"{sum(1 for s in stations if s['lat'] is not None)} with coordinates")
+          f"{sum(1 for s in stations if s['lat'] is not None)} with coordinates, {time.monotonic() - start:.0f} s")
     if not stations:
         raise RuntimeError("bensinpriser.nu: no current prices")
     return stations

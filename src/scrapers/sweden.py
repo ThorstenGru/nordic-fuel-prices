@@ -174,7 +174,7 @@ class SwedenScraper(BaseScraper):
     SOURCE     = "openstreetmap.org + bensinpriser.nu + anwb.nl"
     CONFIDENCE = 0.70
     GRADE      = "D"
-    TIMEOUT_S = 900        # the bensinpriser.nu pages take about 4 minutes; the default 10 minutes would be tight next to OSM and ANWB
+    TIMEOUT_S = 1500       # a normal run took 843-869 s (2026-12-29) and 900 was too tight; _bensinpriser.BUDGET_S stops the page reading earlier
     REFRESH_MINUTES = 180  # bensinpriser.nu is read page by page (about 100 requests a run): every 3 hours, as the old feed refreshed
 
     async def fetch_stations(self) -> List[Dict[str, Any]]:
