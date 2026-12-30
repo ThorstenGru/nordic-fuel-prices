@@ -628,6 +628,52 @@ def footer_html(c: Ctx, unofficial: bool = False) -> str:
     return " ".join(parts)
 
 
+# ── search extras (2026-12-30) ───────────────────────────────────────────────
+
+BIG_TOWNS = 4              # neighbour comparison: the towns with most stations in each country (about 50 in all)
+OFFICIAL_CC = ("at", "de", "fr", "it", "pt")   # price in the description only where tools/fb_local.official can vouch for it
+
+
+def price_lead(cc: str, cfg: Dict, rows: List[Tuple[Dict, float]], now: datetime, fetched: datetime) -> str:
+    """'Diesel 1,79 €: station (30 Dec). ' from official prices only, else ''."""
+    labels = dict(cfg["fuels"])
+    if cc not in OFFICIAL_CC or "DIESEL" not in labels:
+        return ""
+    tools = str(Path(__file__).resolve().parent.parent / "tools")
+    if tools not in sys.path:
+        sys.path.append(tools)
+    from fb_local import official
+    best = None
+    for s, _ in rows:
+        ok = [p for p in s.get("prices") or [] if official(cc, s, p, now)]
+        fp = fresh_price({**s, "prices": ok}, "DIESEL", now, cfg)
+        if fp and (best is None or fp[0] < best[0]):
+            best = (fp[0], fp[1], s)
+    if not best:
+        return ""
+    day = fmt_day((best[1] or fetched).date().isoformat(), cfg["lang"])
+    return f"{labels['DIESEL']} {money(best[0], cfg)}: {station_label(best[2])[0]} ({day}). "
+
+
+def neighbour_table(t: Town, nb: List[Town], cc: str, c: Ctx) -> str:
+    """Cheapest price here against the surrounding towns."""
+    cfg = c.cfg
+    fuels = list(cfg["cheapest"])[:2]
+    labels = dict(cfg["fuels"])
+    trs = []
+    for o in [t] + nb:
+        cells = ""
+        for f in fuels:
+            vals = [fp[0] for s, _ in o["rows"] if (fp := fresh_price(s, f, c.now, cfg))]
+            cells += f'<td class="p">{escape(money(min(vals), cfg)) if vals else "–"}</td>'
+        name = f'<strong>{escape(o["display"])}</strong>' if o is t else f'<a href="/{cc}/{o["slug"]}/">{escape(o["display"])}</a>'
+        km = "" if o is t else f' <span class="sub" style="display:inline">{haversine_km(t["lat"], t["lon"], o["lat"], o["lon"]):.0f} km</span>'
+        trs.append(f'<tr><td class="n">{name}{km}</td>{cells}</tr>')
+    head = "".join(f"<th>{escape(labels[f])}</th>" for f in fuels)
+    return (f"<h2>{escape(c.x['h_nearby'])}</h2><div class=\"tw\"><table><thead><tr><th></th>{head}</tr></thead>"
+            f"<tbody>{''.join(trs)}</tbody></table></div>")
+
+
 # ── build one country ────────────────────────────────────────────────────────
 
 def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str, str]]]:
@@ -700,10 +746,13 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
     town_lows: List[Tuple[str, str, int, Optional[float], Optional[float]]] = []
 
     trend_out: Dict[str, Dict[str, Dict[str, float]]] = {}
+    big = {t["slug"] for t in sorted(towns, key=lambda t: -len(t["rows"]))[:BIG_TOWNS]}
     for t in sorted(towns, key=lambda t: t["name"]):
         name, disp, slug, rows = t["name"], t["display"], t["slug"], t["rows"]
         canonical = f"{SITE}/{cc}/{slug}/"
         priced_rows = [(s, d) for s, d in rows if has_price(s, now, cfg)]
+        nb = sorted((o for o in towns if o is not t),
+                    key=lambda o: haversine_km(t["lat"], t["lon"], o["lat"], o["lon"]))[:8]
         body = []
         if priced_rows:
             body.append(f'<p class="lede">{escape(x["lede"].format(n=len(priced_rows), total=len(rows), town=disp))}</p>')
@@ -711,6 +760,8 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
             newest = max((fp[1] for s, _ in priced_rows for f, _l in cfg["fuels"] if (fp := fresh_price(s, f, now, cfg)) and fp[1]), default=None)
             trust = f'{x["checked"]} {modified}' + (f' · {x["latest"]} {fmt_when(newest, lang)}' if newest else "")
             body.append(f'<p class="note">{escape(trust)}</p>')
+            if slug in big and nb:
+                body.append(neighbour_table(t, nb, cc, c))
             body.append(summary_cards(rows, c, previous_medians(trend.get(slug, {}), today_s), med))
             body.append(f"<h2>{escape(x['h_stations'].format(town=disp))}</h2>")
             body.append(station_table(rows, c))
@@ -722,7 +773,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
             faq = faq_items(c, disp, rows, priced_rows, modified)
             if faq:
                 body.append(f"<h2>{escape(x['faq_h'])}</h2>" + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq))
-            desc = x["d_priced"].format(town=disp, n=len(priced_rows))
+            desc = price_lead(cc, cfg, priced_rows, now, fetched) + x["d_priced"].format(town=disp, n=len(priced_rows))
             low = min((fp[0] for s, _ in priced_rows if (fp := fresh_price(s, cfg["cheapest"][0], now, cfg))), default=None)
             hub_rows.append((disp, slug, low))
             town_lows.append((disp, slug, len(priced_rows),
@@ -745,9 +796,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
             desc = x["d_none"].format(town=disp)
             hub_rows.append((disp, slug, None))
 
-        nb = sorted((o for o in towns if o is not t),
-                    key=lambda o: haversine_km(t["lat"], t["lon"], o["lat"], o["lon"]))[:8]
-        if nb:
+        if nb and not (priced_rows and slug in big):   # big towns already link these in the comparison table
             links = "".join(
                 f'<li><a href="/{cc}/{o["slug"]}/">{escape(o["display"])}</a> <span class="sub" style="display:inline">'
                 f'{haversine_km(t["lat"], t["lon"], o["lat"], o["lon"]):.0f} km · {len(o["rows"])} {escape(x["stns"])}</span></li>' for o in nb)
