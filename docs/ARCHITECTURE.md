@@ -82,7 +82,7 @@ Static companion pages: `about.html` (methodology, grading, regulatory research)
 
 - **Town pages** (`seo_pages.py`): per country a hub and one page per town (≥3 stations and at least one fresh price). Two town models: `places` (stations assigned to the nearest OSM place; SE, AT) and `city` (feed's own city names; the rest). Text is localised (sv, de, fr, es, pt, da, nl); timestamps are shown honestly (`snapshot` / `fetched` / `price`). Footers state the source and a note when it is unofficial. JSON-LD: BreadcrumbList + ItemList of GasStation.
 - **Europe index** (`europe_index.py`): trust filter — status ok, data <36 h old, ≥30 priced stations per fuel; grade shown on every row. Pages: `/europe/`, `/europe/{sv,de,da}/` (hreflang), `/europe/fuel-prices-<a>-vs-<b>/` (37 pairs), each with an `og:image` card from Pillow (skipped silently if Pillow is missing). Dataset JSON-LD points to the open data.
-- **Sitemaps:** `sitemap.xml` (static), `sitemap-seo.xml` (index) → `sitemap-<cc>.xml`, `sitemap-europe.xml`. Submitted to Google Search Console and Bing Webmaster Tools (2026-11-11); IndexNow pings once a day.
+- **Sitemaps:** `sitemap.xml` (static), `sitemap-seo.xml` (index) → `sitemap-<cc>.xml`, `sitemap-europe.xml`. Submitted to Google Search Console and Bing Webmaster Tools (2026-11-11); IndexNow sends each URL once a day, a few per scrape run.
 - **Analytics:** Cloudflare Web Analytics beacon on every page (no cookies).
 
 ## 7. Cloudflare

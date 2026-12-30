@@ -202,7 +202,7 @@ jobs:
         continue-on-error: true
         run: python src/corridors.py
 
-      - name: IndexNow ping (once a day, free; never fails the deploy)
+      - name: IndexNow ping (each URL once a day, a few per run; never fails the deploy)
         continue-on-error: true
         run: python src/indexnow.py
 

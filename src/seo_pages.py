@@ -358,6 +358,8 @@ DE27 = ('<style>.de27:not([hidden]) { display:flex; gap:10px; align-items:flex-s
 def page(cfg: Dict, title: str, desc: str, canonical: str, h1: str, body: str, jsonld: List[Dict],
          crumbs: str, modified: str, foot: str, og_image: str = "") -> str:
     x = TXT[cfg["lang"]]
+    if len(desc) < 120:
+        desc = f"{desc} {x['desc_tail']}"
     europe = "/europe/" + (cfg["lang"] + "/" if cfg["lang"] in ("sv", "de", "da") else "")
     ld = "\n".join('<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False).replace("</", "<\\/") + '</script>' for o in jsonld)   # a name containing </script> must not end the block
     return f"""<!DOCTYPE html>

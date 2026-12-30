@@ -18,7 +18,7 @@ Already existed (not rebuilt): sitemap index + robots, JSON-LD on pages, Search 
 - NL town pages; Europe index in sv/de/da with hreflang; Danish postal districts merged.
 - 37 border-pair pages, each with its own share picture (`/og/<page>.png`, Pillow, skipped silently if unavailable).
 - `/se/billigaste-orter/` ranking of Swedish towns by lowest price.
-- IndexNow (`src/indexnow.py`, key file in `web/`): daily ping at 07:00 UTC for Europe pages and country hubs.
+- IndexNow (`src/indexnow.py`, key file in `web/`): Europe pages, corridors and country hubs, each once a day, 10 per scrape run.
 - Search Console and Bing Webmaster Tools: sitemaps submitted/imported 2026-11-11.
 
 ## Facebook and automation (2026-11-11, end of day)

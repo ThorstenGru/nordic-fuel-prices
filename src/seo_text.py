@@ -380,3 +380,18 @@ FB_TXT: Dict[str, Dict[str, str]] = {
 }
 for _lang, _d in FB_TXT.items():
     TXT[_lang].update(_d)
+
+# Added 2026-12-30 (Bing: short meta descriptions): appended by page() when a description is under 120 characters.
+DESC_TAIL: Dict[str, str] = {
+    "sv": "Gratis karta med mackar i hela Europa – utan konto och reklam.",
+    "de": "Kostenlose Karte mit Tankstellen in ganz Europa – ohne Konto, ohne Werbung.",
+    "fr": "Carte gratuite des stations dans toute l’Europe, sans compte ni publicité.",
+    "es": "Mapa gratuito de gasolineras de toda Europa, sin cuenta ni publicidad.",
+    "pt": "Mapa gratuito de postos em toda a Europa, sem conta nem publicidade.",
+    "da": "Gratis kort med tankstationer i hele Europa – uden konto og reklamer.",
+    "nl": "Gratis kaart met tankstations in heel Europa, zonder account of reclame.",
+    "it": "Mappa gratuita dei distributori in tutta Europa, senza account né pubblicità.",
+    "pl": "Darmowa mapa stacji w całej Europie – bez konta i bez reklam.",
+}
+for _lang, _d in DESC_TAIL.items():
+    TXT[_lang]["desc_tail"] = _d

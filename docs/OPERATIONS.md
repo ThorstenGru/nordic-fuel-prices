@@ -12,7 +12,7 @@ How to run, monitor and repair EuroFuelPrices. Written 2026-11-11. Architecture:
 | Facebook daily post | `Facebook — daily post and replies` | 07:00 UTC (retry 11:00 UTC) | One post on the Page; log committed to `docs/facebook/post_log.csv` |
 | Facebook weekly video | `Facebook — weekly video` | Sunday 16:00 UTC | 9:16 clip (Pillow + ffmpeg, `tools/fb_weekly.py`) posted by the Page; manual run = dry run that attaches the mp4 as an artifact. Video upload to the Page not yet exercised live (first post 2026-11-15) |
 | Facebook replies | same workflow | every hour at :30 | Replies to "comment your town" comments |
-| IndexNow ping | in the Scrape job | once a day (07:00–07:14 UTC window) | Bing & co. told about Europe pages and hubs |
+| IndexNow ping | in the Scrape job | each URL once a day, 10 per run | Bing & co. told about Europe pages and hubs |
 | Stale-data alarm | Cloudflare Worker `efp-watchdog` | every 30 min | Phone notification via ntfy if prices are >3 h old; repeats every 6 h |
 | Routing proxy | Cloudflare Worker `efp-route` | on request | `/api/route` |
 
