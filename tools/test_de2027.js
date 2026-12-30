@@ -45,7 +45,7 @@ eq(keys('DE', 'p95', at('2026-12-31T23:59:59+01:00')), 'pevUp,pevCapStart'); eq(
 eq(keys('NO', 'diesel'), 'pevDown'); eq(keys('NO', 'p95'), 'pevUp');
 eq(keys('CZ', 'p95'), 'pevCapEnd');                        // a zero change is not shown, the end of the caps is
 eq(keys('CH', 'p95'), ''); eq(keys('LT', 'diesel'), '');   // one source only / undecided
-eq(pevFor(events, 'PL', 'p95', now)[0].ext, true);
+eq(pevFor(events, 'PL', 'p95', now)[0].ext, false);
 eq(keys('GR', 'p95', at('2027-01-08T00:00:00+02:00')), '');   // midnight in Athens, still 7 January in Berlin
 const ev = { country: 'CH', date: '2027-01-01', type: 'tax', petrol_delta: null, diesel_delta: 0, currency: 'CHF', status: 'confirmed', verification: 'multi' };
 eq(pevFor([ev], 'CH', 'p95', now)[0].key, 'pevUnk'); eq(pevFor([ev], 'CH', 'diesel', now).length, 0);

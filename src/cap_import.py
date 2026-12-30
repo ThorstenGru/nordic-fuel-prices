@@ -93,7 +93,7 @@ MAX_JUMP = 250                  # Zehntelcent gegenüber dem vorigen Wert: darü
 
 def add(store: dict, caps: list[Cap], accept_jump: bool = False) -> int:
     """Neue Fassungen anhängen; gibt die Zahl der neuen zurück. ValueError bei einem zu großen Sprung."""
-    new = 0
+    new, first, clean = 0, not store["caps"], True
     for c in sorted((c for c in caps if not c.is_test), key=lambda c: c.valid_from):
         row = {"published_on": c.published_on.isoformat(), "valid_from": c.valid_from.strftime("%Y-%m-%dT%H:%M:%SZ"), "regular": c.regular, "motorway": c.motorway}
         if row in store["caps"]:
@@ -103,6 +103,11 @@ def add(store: dict, caps: list[Cap], accept_jump: bool = False) -> int:
             raise ValueError("Änderung über 25 ct: prüfen, dann --accept-jump")
         store["caps"].append(row)
         new += 1
+        clean = clean and not c.warnings
+    # The first official value switches the display on (owner's approval 2026-12-30). Only the first one: "enabled": false set later stays off.
+    # shortcut: a first file with warnings stays off until someone sets "enabled": true by hand; the evening check mails about it.
+    if first and new and clean:
+        store["enabled"] = True
     return new
 
 

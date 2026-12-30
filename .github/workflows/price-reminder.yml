@@ -1,0 +1,28 @@
+# On the days a government decision is due this run fails on purpose, so GitHub mails the owner. Then check it and update web/price_events.json.
+name: Price decision reminder
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Is a decision due today?
+        run: |
+          case "$(date -u +%F)" in
+            2026-12-31) what="Romania diesel 1-15 Jan, Portugal weekly discount, Ireland NORA levy, Serbia excise" ;;
+            2027-01-04) what="Serbia excise, Turkey excise indexation" ;;
+            2027-01-05) what="Germany first maximum price, Croatia and Montenegro weekly prices" ;;
+            2027-01-07) what="Greece fuel subsidies" ;;
+            2027-01-12) what="Lithuania diesel excise vote" ;;
+            2027-01-15) what="Romania diesel 16-31 Jan" ;;
+            2027-01-28) what="Poland VAT and caps, Spain rebate, Serbia cap, Croatia excise, Romania crisis regime" ;;
+            2027-02-25) what="Ireland excise step 1, Luxembourg rebate, Latvia reserve fee" ;;
+            2027-03-29) what="Austria price guarantee, Cyprus excise" ;;
+            *) echo "nothing due today"; exit 0 ;;
+          esac
+          echo "::error::Check today: $what. Then update web/price_events.json."
+          exit 1

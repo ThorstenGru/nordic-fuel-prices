@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-28",
+ "as_of": "2026-12-30",
  "unit": "Landeswährung pro Liter inkl. MwSt., volle Weitergabe angenommen",
  "events": [
   {
@@ -196,7 +196,7 @@
    "currency": "EUR",
    "status": "pending",
    "verification": "single",
-   "note": "Geltendes Recht; Regierungsvorschlag: Diesel nur +0,0303",
+   "note": "Geltendes Recht; Seimas stimmt erst am 12.01. über Diesel nur +0,0303 ab",
    "source_url": "https://www.fuel-prices.eu/news/2027-01-01-fuel-changes/"
   },
   {
@@ -258,26 +258,14 @@
    "country": "PL",
    "date": "2027-01-01",
    "type": "tax",
-   "petrol_delta": 1.19,
-   "diesel_delta": 1.32,
+   "petrol_delta": 0.3,
+   "diesel_delta": 0.3,
    "currency": "PLN",
-   "status": "auto_unless_extended",
+   "status": "confirmed",
    "verification": "multi",
-   "note": "8 % MwSt. und niedrige Akzise enden; Entscheidung am 29.12.2026",
-   "source_url": "https://globenergia.pl/ceny-paliw-styczen-2027-decyzja-cpn/"
-  },
-  {
-   "id": "PL-2027-01-01-cap_end",
-   "country": "PL",
-   "date": "2027-01-01",
-   "type": "cap_end",
-   "petrol_delta": null,
-   "diesel_delta": null,
-   "currency": "PLN",
-   "status": "auto_unless_extended",
-   "verification": "multi",
-   "note": "Höchstpreise enden, falls nicht verlängert",
-   "source_url": "https://globenergia.pl/przedluzenie-programu-cpn-ceny-paliw-2027/"
+   "note": "Am 29.12. beschlossen: Akzise kehrt zurück (ca. +0,30), 8 % MwSt. und Höchstpreise bleiben bis 31.01.",
+   "source_url": "https://tvn24.pl/biznes/z-kraju/rzad-zdecydowal-w-sprawie-programu-cpn-jakie-zmiany-w-programie-od-1-stycznia-2027-roku-co-z-akcyza-i-stawka-vat-st9408810",
+   "source_url_2": "https://www.gramwzielone.pl/trendy/20392505/cena-paliwa-styczen-2027-program-cpn"
   },
   {
    "id": "PT-2027-01-01-tax",
@@ -303,20 +291,7 @@
    "currency": "RON",
    "status": "pending",
    "verification": "single",
-   "note": "Dieselsenkung wird halbmonatlich geprüft; ohne Verlängerung +0,339",
-   "source_url": "https://www.fuel-prices.eu/news/2027-01-01-fuel-changes/"
-  },
-  {
-   "id": "RS-2027-01-01-cap_end",
-   "country": "RS",
-   "date": "2027-01-01",
-   "type": "cap_end",
-   "petrol_delta": null,
-   "diesel_delta": null,
-   "currency": "RSD",
-   "status": "auto_unless_extended",
-   "verification": "single",
-   "note": "Deckel läuft am 31.12. aus; Akzisesenkung galt bis 27.12.",
+   "note": "Dieselsenkung wird halbmonatlich geprüft (nächste Entscheidung um den 31.12.); ohne Verlängerung +0,339",
    "source_url": "https://www.fuel-prices.eu/news/2027-01-01-fuel-changes/"
   },
   {
@@ -331,6 +306,20 @@
    "verification": "multi",
    "note": "Steuer steigt; Antrag auf Senkung gescheitert",
    "source_url": "https://bensinpriserna.se/guide-skatt-pa-bensin-och-diesel/"
+  },
+  {
+   "id": "MD-2027-01-01-tax",
+   "country": "MD",
+   "date": "2027-01-01",
+   "type": "tax",
+   "petrol_delta": null,
+   "diesel_delta": null,
+   "currency": "MDL",
+   "status": "confirmed",
+   "verification": "multi",
+   "note": "Akzise Benzin +10 %, Diesel +20 % (Gesetz 247/2026); Betrag je Liter nicht bestätigt",
+   "source_url": "https://www.deschide.md/acciza-la-motorina-creste-din-2027-statul-promite-compensarea-integrala-pentru-agricultori",
+   "source_url_2": "https://www.fuel-prices.eu/breakdown/calendar/"
   },
   {
    "id": "DE-2027-01-06-cap_start",
@@ -360,6 +349,34 @@
    "source_url_2": "https://www.ieidiseis.gr/oikonomia/936279/paratasi-epidotisis-kaysimon-eos-7-ianoyarioy-2027-ti-ischyei-gia-venzini-petrelaio-kinisis-kai-thermansis/"
   },
   {
+   "id": "PL-2027-02-01-cap_end",
+   "country": "PL",
+   "date": "2027-02-01",
+   "type": "cap_end",
+   "petrol_delta": null,
+   "diesel_delta": null,
+   "currency": "PLN",
+   "status": "auto_unless_extended",
+   "verification": "multi",
+   "note": "Höchstpreise bis 31.01.2027 verlängert",
+   "source_url": "https://tvn24.pl/biznes/z-kraju/rzad-zdecydowal-w-sprawie-programu-cpn-jakie-zmiany-w-programie-od-1-stycznia-2027-roku-co-z-akcyza-i-stawka-vat-st9408810",
+   "source_url_2": "https://www.gramwzielone.pl/trendy/20392505/cena-paliwa-styczen-2027-program-cpn"
+  },
+  {
+   "id": "RS-2027-02-01-cap_end",
+   "country": "RS",
+   "date": "2027-02-01",
+   "type": "cap_end",
+   "petrol_delta": null,
+   "diesel_delta": null,
+   "currency": "RSD",
+   "status": "auto_unless_extended",
+   "verification": "multi",
+   "note": "Höchstpreis-Verordnung bis 31.01.2027 verlängert; Stand der Akzise unbestätigt",
+   "source_url": "https://mondo.rs/Info/Ekonomija/a2332389/vlada-srbije-produzila-uredbu-o-ogranicenju-cene-benzina-i-dizela.html",
+   "source_url_2": "https://www.b92.net/biz/srbija/vesti/297026/cene-dizela-i-benzina-i-dalje-pod-kontrolom-drzave-uredba-produzena-do-kraja-januara/vest"
+  },
+  {
    "id": "ES-2027-02-01-tax",
    "country": "ES",
    "date": "2027-02-01",
@@ -384,6 +401,34 @@
    "verification": "single",
    "note": "Reduzierter Akzisesatz endet; wöchentlicher Höchstpreis läuft weiter",
    "source_url": "https://www.fuel-prices.eu/breakdown/calendar/"
+  },
+  {
+   "id": "PL-2027-02-01-tax",
+   "country": "PL",
+   "date": "2027-02-01",
+   "type": "tax",
+   "petrol_delta": 0.9,
+   "diesel_delta": 1.02,
+   "currency": "PLN",
+   "status": "auto_unless_extended",
+   "verification": "multi",
+   "note": "8 % MwSt. endet (geschätzt nach Ministerangaben)",
+   "source_url": "https://tvn24.pl/biznes/z-kraju/rzad-zdecydowal-w-sprawie-programu-cpn-jakie-zmiany-w-programie-od-1-stycznia-2027-roku-co-z-akcyza-i-stawka-vat-st9408810",
+   "source_url_2": "https://www.gramwzielone.pl/trendy/20392505/cena-paliwa-styczen-2027-program-cpn"
+  },
+  {
+   "id": "RO-2027-02-01-tax",
+   "country": "RO",
+   "date": "2027-02-01",
+   "type": "tax",
+   "petrol_delta": 0,
+   "diesel_delta": null,
+   "currency": "RON",
+   "status": "auto_unless_extended",
+   "verification": "multi",
+   "note": "Krisenregelung endet: Dieselsenkung und Margendeckel fallen weg",
+   "source_url": "https://trans.info/ro/acciza-motorina-prelungire-31-ianuarie-2027-511015",
+   "source_url_2": "https://www.fuel-prices.eu/breakdown/calendar/"
   },
   {
    "id": "IE-2027-02-28-tax",
@@ -445,9 +490,9 @@
    "petrol_delta": 0.0833,
    "diesel_delta": 0.0833,
    "currency": "EUR",
-   "status": "auto_unless_extended",
+   "status": "confirmed",
    "verification": "single",
-   "note": "Reduzierte Akzise endet",
+   "note": "Reduzierte Akzise endet; Verlängerung bis 31.03. vom Parlament beschlossen",
    "source_url": "https://www.fuel-prices.eu/breakdown/calendar/"
   },
   {
@@ -573,8 +618,7 @@
   "SK"
  ],
  "open_questions": [
-  "HU: Stand der Preisregulierung",
-  "SI: Stand der Preisregulierung",
-  "SK: keine Angaben gefunden"
+  "SI: Regulierung laut Presse seit Mitte Dezember 2026 beendet, nicht amtlich geprüft",
+  "SK: Margendeckel 10 ct seit 01.10.2026, kein Enddatum gefunden"
  ]
 }

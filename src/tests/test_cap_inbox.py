@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from cap_import import Cap, add  # noqa: E402
 from cap_inbox import main, missing  # noqa: E402
 
 at = lambda d, h=19: datetime(2027, 1, d, h, 30, tzinfo=timezone.utc)   # noqa: E731
@@ -24,6 +25,18 @@ class Alarm(unittest.TestCase):
         self.assertIn("no new value", missing(store(5), at(7)))
         self.assertIn("is off", missing(store(5, 6, enabled=False), at(6)))
         self.assertIn("no valid", missing(store(), at(6)))
+
+    def test_only_the_first_clean_value_switches_the_display_on(self):
+        cap = lambda d, warn=(), test=False: Cap(at(d).date(), at(d + 1, 11), P, P, test, warn)   # noqa: E731
+        for first, on in ((cap(5), True), (cap(5, ("x",)), False), (cap(5, test=True), False)):
+            s = {"enabled": False, "caps": []}
+            add(s, [first])
+            self.assertIs(s["enabled"], on)
+        s = {"enabled": False, "caps": []}
+        add(s, [cap(5)])
+        s["enabled"] = False                                             # emergency switch
+        add(s, [cap(6)])
+        self.assertIs(s["enabled"], False)
 
     def test_a_broken_file_fails_the_run(self):
         self.assertEqual(main(["import", __file__]), 1)
