@@ -630,8 +630,17 @@ def footer_html(c: Ctx, unofficial: bool = False) -> str:
 
 # ── search extras (2026-12-30) ───────────────────────────────────────────────
 
+SITEMAP_MIN_PRICED = 3     # thinner town pages stay online but are not offered to search engines, unless Bing had already shown them
 BIG_TOWNS = 4              # neighbour comparison: the towns with most stations in each country (about 50 in all)
 OFFICIAL_CC = ("at", "de", "fr", "it", "pt")   # price in the description only where tools/fb_local.official can vouch for it
+
+
+def bing_pages() -> set:
+    """Static snapshot "cc/slug" of town pages in Bing Webmaster Tools, 2026-12-30."""
+    try:
+        return set((SEED_DIR / "bing_pages.txt").read_text(encoding="utf-8").split())
+    except OSError:
+        return set()
 
 
 def price_lead(cc: str, cfg: Dict, rows: List[Tuple[Dict, float]], now: datetime, fetched: datetime) -> str:
@@ -746,6 +755,7 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
     town_lows: List[Tuple[str, str, int, Optional[float], Optional[float]]] = []
 
     trend_out: Dict[str, Dict[str, Dict[str, float]]] = {}
+    seen_by_bing = bing_pages()
     big = {t["slug"] for t in sorted(towns, key=lambda t: -len(t["rows"]))[:BIG_TOWNS]}
     for t in sorted(towns, key=lambda t: t["name"]):
         name, disp, slug, rows = t["name"], t["display"], t["slug"], t["rows"]
@@ -819,7 +829,8 @@ def build_country(cc: str, cfg: Dict, now: datetime) -> Optional[List[Tuple[str,
                  crumbs_html(lang, [(x["home"], "/"), (cfg["hub"], hub_url), (disp, None)]), modified, foot,
                  og_image=town_cards.ensure(DATA_DIR, SITE, cc, slug, disp, _country_en(cfg, cc), lang) or ""),
             encoding="utf-8")
-        urls.append((canonical, lastmod))
+        if len(priced_rows) >= SITEMAP_MIN_PRICED or f"{cc}/{slug}" in seen_by_bing:
+            urls.append((canonical, lastmod))
 
     rk = cfg.get("rank")
     if rk and town_lows:
@@ -956,7 +967,8 @@ def retire_missing(cc: str, out: Path, hub_url: str) -> None:
         return
     gone = set()
     for body, rx in ((_prev_json(f"{TREND_BASE}/sitemap-{cc}.xml"), rf"<loc>{re.escape(SITE)}/{cc}/([^/<]+)/</loc>"),
-                     (_prev_json(f"{TREND_BASE}/{cc}/retired.json"), None)):
+                     (_prev_json(f"{TREND_BASE}/{cc}/retired.json"), None),
+                     (_prev_json(f"{TREND_BASE}/{cc}/towns.json"), None)):   # towns left out of the sitemap still need their redirect
         if not body:
             continue
         try:
