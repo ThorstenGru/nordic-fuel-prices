@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Mitt elpris (privat) — EuroFuelPrices</title>
+<!-- Private page. The content is in elpris-page.json and elpris-data.json, encrypted with AES-256-GCM; without the password they are unreadable. connect-src http: is for the owner's meter at home. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' http:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="theme.css">
+<style>
+*, *::before, *::after { box-sizing:border-box; }
+body { max-width:420px; margin:0 auto; padding:12vh 20px 60px; line-height:1.55; font-size:16px; }
+form { background:var(--surf); border:1px solid var(--border); border-radius:16px; padding:18px; }
+h1 { font-size:1.4rem; margin:18px 0 12px; } label { display:block; font-weight:600; margin:0 0 4px; }
+input, button { width:100%; min-height:46px; font:inherit; color:var(--ink); background:var(--surf2); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+button { font-weight:700; cursor:pointer; margin-top:12px; } a { color:var(--blue); } #msg { margin:12px 0 0; } #msg:empty { display:none; }
+:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+</style>
+</head>
+<body>
+<a href="index.html"><img src="logo.svg" alt="EuroFuelPrices" height="30"></a>
+<h1>Mitt elpris</h1>
+<form id="f" hidden>
+  <input name="username" autocomplete="username" value="mitt-elpris" hidden>
+  <label for="pw">Lösenord</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button id="go">Lås upp</button>
+</form>
+<p id="msg" role="status">Öppnar …</p>
+<noscript>Sidan kräver JavaScript.</noscript>
+<script>
+(() => {   // keep everything inside: the decrypted page replaces this document and defines its own names
+  const $ = id => document.getElementById(id), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), S = crypto.subtle;
+  const file = n => fetch(n + '?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(Error('net')));
+  const files = () => Promise.all([file('elpris-data.json'), file('elpris-page.json')]);
+  const ask = m => { $('f').hidden = false; $('msg').textContent = m; $('go').disabled = false; };
+  const open = async (raw, two) => {
+    const k = await S.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const [data, page] = await Promise.all(two.map(async o => new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, k, b64(o.ct)))));
+    try { localStorage.setItem('efp_key', btoa(String.fromCharCode(...raw))); } catch (_) {}   // stay unlocked on this device
+    window.MINE = JSON.parse(data); document.open(); document.write(page); document.close();
+  };
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault(); $('go').disabled = true; $('msg').textContent = 'Öppnar …'; let two;
+    try { two = await files(); } catch (_) { return ask('Ingen kontakt. Försök igen.'); }
+    try {
+      const enc = new TextEncoder(), pw = $('pw').value.trim().toLowerCase();
+      await open(new Uint8Array(await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('eurofuelprices/mitt-elpris/1'), iterations: 600000 }, await S.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']), 256)), two);
+    } catch (_) { ask('Fel lösenord.'); }
+  });
+  let old = null; try { old = localStorage.getItem('efp_key'); } catch (_) {}
+  if (!old) return ask('');
+  files().then(two => open(b64(old), two).catch(() => { localStorage.removeItem('efp_key'); ask('Skriv lösenordet igen.'); }), () => ask('Ingen kontakt. Ladda om sidan.'));
+})();
+</script>
+</body>
+</html>
